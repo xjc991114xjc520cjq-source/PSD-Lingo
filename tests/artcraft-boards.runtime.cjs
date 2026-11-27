@@ -30,5 +30,5 @@ for(const kind of ['photocraft','vectorcraft'])test(kind+': 重名异尺寸画�
   await assert.rejects(workflow.read(source),/多画板/);
   await fs.writeFile(path.join(directory,'result.json'),JSON.stringify({kind,outputs,sourceUnchanged:await doc.verifySource(),structuralExport:'passed',visualAcceptance:'pending',fullWorkflow:'blocked-pending-overview'},null,2));
   console.log('Evidence:',directory);
- }finally{doc.close();}
+ }catch(error){await fs.writeFile(path.join(directory,'result.json'),JSON.stringify({kind,status:'failed',error:error.message,visualAcceptance:'not-run',fullWorkflow:'blocked'},null,2));throw error;}finally{doc.close();}
 });

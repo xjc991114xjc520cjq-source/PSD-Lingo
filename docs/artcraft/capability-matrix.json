@@ -312,10 +312,11 @@
       "id": "all_board_export",
       "photocraft": "failed-missing-scoped-rpc",
       "vectorcraft": "two-board-dimensions-pass",
-      "productWorkflow": "gated-pending-overview-and-full-acceptance",
+      "productWorkflow": "vector-positive-integer-disjoint-overview-and-background-pass-run-gated",
       "visualAcceptance": "pending",
       "evidence": [
-        "work/evidence/boards/vectorcraft-kN5dAa"
+        "work/evidence/boards/vectorcraft-kN5dAa",
+        "work/evidence/overview/vectorcraft-RZlZfM/verified.json"
       ]
     },
     {
@@ -323,9 +324,9 @@
       "photocraft": "catalog-and-memory-pass-native-roundtrip-failed",
       "vectorcraft": "single-canvas-electron-preview-save-pass",
       "fullWorkflow": "incomplete",
-      "visualAcceptance": "core-transparent-preview-defect-reported",
+      "visualAcceptance": "synthetic-vector-panel-viewed-after-core-fix-full-acceptance-pending",
       "evidence": [
-        "work/evidence/ui-1795780756728/verified.json"
+        "work/evidence/ui-1795781149747/verified.json"
       ]
     },
     {
@@ -370,9 +371,15 @@
   "coreDefects": [
     {
       "id": "transparent-typography-proof-background",
-      "status": "reported-awaiting-commit",
+      "status": "integrated-and-retested",
       "threadId": "01a21bc2-d20b-7022-8ebf-6d653bbddc55",
-      "evidence": "work/evidence/ui-1795780547953/vectorcraft/typography.png"
+      "evidence": [
+        "work/typography-transparency/verified.json",
+        "work/evidence/ui-1795781149747/verified.json",
+        "work/evidence/ui-1795781149747/vectorcraft/typography.png"
+      ],
+      "developmentCommit": "a95fd5897eaecc6ff981dffd30fc446a12589ecb",
+      "localCommit": "4a84eb1"
     }
   ]
 }

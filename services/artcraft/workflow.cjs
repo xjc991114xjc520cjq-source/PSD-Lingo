@@ -17,9 +17,13 @@ class ArtcraftWorkflow{
   const doc=await this.document(kind,file);
   try{
    const metadata=await doc.open(file);
-   if(metadata.artboards.length>1)throw Error('ArtCraft 多画板整体预览与完整流程尚待验收，已停止导入');
    if(metadata.bitsPerChannel!==8||metadata.colorMode!==3)throw Error('ArtCraft 当前导入流程只接受实际 8 位 RGB 文档');
-   let image;if(preview){const output=path.join(doc.directory,'preview.png');await doc.exportImage(output);image='data:image/png;base64,'+(await fs.readFile(output)).toString('base64');}
+   const overview=metadata.artboards.length>1||metadata.artboards.some(b=>b.box[0]!==0||b.box[1]!==0);
+   let image;
+   if(overview){
+    const geometry=require('./overview.cjs').overviewGeometry(metadata);Object.assign(metadata,geometry);
+    if(preview)image=(await require('./overview.cjs').exportOverview(doc,metadata,this.nativeImage)).image;
+   }else if(preview){const output=path.join(doc.directory,'preview.png');await doc.exportImage(output);image='data:image/png;base64,'+(await fs.readFile(output)).toString('base64');}
    await doc.verifySource();return {path:file,name:path.basename(file),fingerprint:doc.sourceHash,format:metadata.format,metadata,preview:image};
   }finally{doc.close();}
  }
@@ -42,8 +46,10 @@ class ArtcraftWorkflow{
    if(options.fingerprint&&doc.sourceHash!==options.fingerprint)throw Error('原稿已变化');
    await this.applyActions(doc,options.textActions,metadata,ids.map(layerId=>({layerId})));
    for(const id of ids){if(!metadata.layers.some(l=>l.id===id))throw Error('背景预览文字不存在：'+id);await doc.session.execute('layer.setProps',doc.kind==='photocraft'?{layer:id,visible:false}:{id,visible:false});}
-   const output=path.join(doc.directory,'background.png');await doc.exportImage(output);await doc.verifySource();
-   return 'data:image/png;base64,'+(await fs.readFile(output)).toString('base64');
+   let image;
+   if(metadata.artboards.length>1||metadata.artboards.some(b=>b.box[0]!==0||b.box[1]!==0))image=(await require('./overview.cjs').exportOverview(doc,metadata,this.nativeImage)).image;
+   else{const output=path.join(doc.directory,'background.png');await doc.exportImage(output);image='data:image/png;base64,'+(await fs.readFile(output)).toString('base64');}
+   await doc.verifySource();return image;
   }finally{doc.close();}
  }
  async run(plan,outputDirectory){
@@ -55,7 +61,7 @@ class ArtcraftWorkflow{
    try{
     if(await hashFile(file.path)!==file.fingerprint)throw Error('原稿已变化，请重新导入');
     doc=await this.document(kind,file.path);const before=await doc.open(file.path);
-    if(before.artboards.length>1)throw Error('ArtCraft 多画板整体预览与完整流程尚待验收，已停止制作');
+    if(before.artboards.length>1||before.artboards.some(b=>b.box[0]!==0||b.box[1]!==0))throw Error('ArtCraft 多画板或偏移画板的完整制作流程尚待验收，已停止制作');
     if(file.deliveryBoards?.length&&(file.deliveryBoards.length!==1||file.deliveryBoards[0].crop.some((v,i)=>Math.abs(v-[0,0,before.width,before.height][i])>.01)))throw Error('ArtCraft 当前交付图片仅接通完整单画布；局部裁切尚待验收');
     require('../../native-text-objects.cjs').validateTextActions(file.textActions,{layers:before.layers,jobs:file.jobs});
     for(const job of [...file.jobs,...(file.mixedTextEdits||[])]){

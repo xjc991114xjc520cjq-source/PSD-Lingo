@@ -45,4 +45,8 @@ PhotoCraft 新补丁 `patches/photocraft/0002-scoped-artboards.patch`（源码�
 
 ## 字体与排版续验
 
-已补真实对齐、颜色、PPI/变换后的字号与行距，字体目录按后端隔离，接通普通单画布字体面板及共享交付核验。1067 Node 通过；8 项真实引擎运行测试通过，其中字体比例只验证内存修改。Electron 字体流程 VectorCraft 通过，PhotoCraft 因 font_style 保存重开丢失失败，因此整套 Electron 退出失败。最新证据 work/evidence/ui-1795780756728/verified.json。PhotoCraft 已写第三项源码补丁，仍未编译。透明原图在字体面板深色背景下难辨的本体缺陷已汇报功能开发聊天，等待具体修复提交。完整记录见 ../../practice-records/2026-11-27-artcraft-font-layout/实施与验收.md；全部功能目标仍未完成。
+已补真实对齐、颜色、PPI/变换后的字号与行距，字体目录按后端隔离，接通普通单画布字体面板及共享交付核验。1067 Node 通过；8 项真实引擎运行测试通过，其中字体比例只验证内存修改。Electron 字体流程 VectorCraft 通过，PhotoCraft 因 font_style 保存重开丢失失败，因此整套 Electron 退出失败。最新证据 work/evidence/ui-1795780756728/verified.json。PhotoCraft 已写第三项源码补丁，仍未编译。透明原图在字体面板深色背景下难辨的本体缺陷，已合入功能开发提交 a95fd58（本分支 4a84eb1）；透明预览专项及实际 VectorCraft 字体流程复验通过，已查看棋盘背景截图。最新界面证据 work/evidence/ui-1795781149747/verified.json，PhotoCraft 原有失败仍保留。完整记录见 ../../practice-records/2026-11-27-artcraft-font-layout/实施与验收.md；全部功能目标仍未完成。
+
+## 多画板预览续验
+
+VectorCraft 正整数坐标、不重叠画板现已逐板导出并按原坐标合成完整透明预览；背景预览也覆盖所有画板，不再只显示首板。真实 Electron 验证两个重名异尺寸画板、整体330×110、逐板像素与独立导出相等、间隔透明、两板文字隐藏及源哈希，证据 work/evidence/overview/vectorcraft-RZlZfM/verified.json；已查看 comparison.png。负坐标、非整数、重叠和超1600万整体像素仍拒绝。PhotoCraft 缺RPC仍失败；多画板及偏移画板的制作导出仍有明确门禁，未声称完整流程通过。最新1068项Node及8项基础真实引擎运行通过，不代表多画板制作或客户成稿验收。

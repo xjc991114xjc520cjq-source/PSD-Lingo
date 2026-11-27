@@ -78,6 +78,27 @@ class ArtcraftDocument {
   const current=(await this.inspect()).layers.find(l=>l.id===id);if(!current)throw Error('排版后文字对象丢失');
   this.addWarnings(await this.session.execute(this.kind==='photocraft'?'type.edit':'object.move',this.kind==='photocraft'?{layer:id,move:[p.box[0]-current.box[0],p.box[1]-current.box[1]]}:{ids:[id],dx:p.box[0]-current.box[0],dy:p.box[1]-current.box[1]}));
  }
+ async createText(job){
+  const metadata=await this.inspect(),board=require('./creation.cjs').creationBoard(job,metadata),p=job.previewLayout;
+  // Resolve the exact installed face before mutating the document; family fallback is forbidden.
+  const face=await this.resolveFont(p.font),text=normalizeText(p.text);
+  const created=await this.session.execute(this.kind==='photocraft'?'type.create':'text.create',{
+   text,x:p.box[0],y:p.box[1],...this.fontParams(face),
+   size:this.kind==='photocraft'?p.size/(metadata.resolution/72):p.size,color:job.nativeCreation.color,
+   ...(this.kind==='photocraft'?{align:job.alignment,name:job.name||'新增文字'}:{justify:job.alignment})
+  });
+  this.addWarnings(created);const id=created.layer??created.id;
+  if(!Number.isInteger(id)||id<=0||metadata.layers.some(l=>l.id===id))throw Error('Craft 未返回唯一新增文字身份');
+  if(this.kind==='photocraft'&&board.id!==-1)await this.session.execute('layer.moveTo',{layer:id,target:board.id,position:'into'});
+  // Moving into a PhotoCraft artboard may shift coordinates; position by actual glyph bounds afterwards.
+  await this.applyPreview(id,{...p,font:face.name});await this.verifyFont(id,face);
+  const after=await this.inspect(),layer=after.layers.find(l=>l.id===id);
+  const color='rgb('+job.nativeCreation.color.slice(1).match(/../g).map(v=>parseInt(v,16)).join(',')+')';
+  if(!layer?.supported||layer.original!==text||layer.alignment!==job.alignment||layer.color!==color||Math.abs(layer.size-p.size)>.05||Math.abs(layer.leading-p.leading)>.05||Math.abs(layer.tracking-p.tracking)>.05||Math.abs(layer.box[0]-p.box[0])>.05||Math.abs(layer.box[1]-p.box[1])>.05)throw Error('Craft 新增文字的文案、样式或实际位置核验失败');
+  if(layer.boardId!==board.id||!require('../../board-identity.cjs').contains(p.box,layer.box))throw Error('Craft 新增文字实际字形超出批准范围或画板归属不符');
+  if(this.kind==='photocraft'&&board.id!==-1&&!layer.enginePath.slice(0,-1).includes(board.id))throw Error('PhotoCraft 新增文字未归入目标画板组');
+  return {workspaceLayerId:job.layerId,layerId:id,boardId:board.id};
+ }
  async resolveFont(name){
   this.fonts||=require('./fonts.cjs').readCatalog(this.session,this.kind);
   const catalog=await this.fonts,matches=catalog.filter(f=>f.name===name||f.postscriptName===name);

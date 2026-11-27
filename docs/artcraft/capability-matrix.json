@@ -141,10 +141,10 @@
     },
     {
       "id": "create_text",
-      "photocraft": "not-verified",
-      "vectorcraft": "not-verified",
+      "photocraft": "native-roundtrip-failed-font-style",
+      "vectorcraft": "document-api-native-roundtrip-tested",
       "productWorkflow": "not-connected",
-      "evidence": []
+      "evidence": ["practice-records/2026-11-27-artcraft-creation/实施与验收.md"]
     },
     {
       "id": "set_text_presence",

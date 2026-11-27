@@ -19,9 +19,9 @@ function auditTargets(file,records){
  for(const e of file.mixedTextEdits||[]){const l=file.layers.find(l=>l.id===e.layerId);if(!l||!records.some(r=>r.id===e.recordId))throw Error('混合改字来源失效，无法审阅');if(!targets.some(t=>t.id===l.id))targets.push({...l,recordId:e.recordId,artworkOnly:true});}
  const hidden=(file.artworkHides||[]).map(e=>({edit:e,object:file.artworkObjects?.find(o=>o.objectId===e.objectId&&o.sourceIdentity===e.sourceIdentity)}));
  if(hidden.some(h=>!h.object))throw Error('隐藏对象缺少已验证来源，无法审阅');
- for(const {object:o} of hidden)targets.push({id:'artwork:'+o.objectId,box:o.box,boardId:o.boardId,boardBox:o.boardBox,boardNames:o.boardNames,artworkOnly:true});
+ for(const {object:o} of hidden)targets.push({id:'artwork:'+o.objectId,box:o.box,...(o.boardKey?{boardKey:o.boardKey}:{}),boardId:o.boardId,boardBox:o.boardBox,boardNames:o.boardNames,artworkOnly:true});
  for(const a of textActionsFor(file)){const l=file.layers.find(l=>l.id===a.layerId);if(!targets.some(t=>t.id===l.id))targets.push({...l,artworkOnly:true,boardBox:l.boardBox||[0,0,file.width,file.height],boardNames:l.boardNames?.length?l.boardNames:['画布']});}
- for(const b of file.composedBoards||[])targets.push({id:'artboard:'+b.id,boardId:b.boardId??b.id,box:b.box,boardBox:b.box,boardNames:[b.name],artworkOnly:true});
+ for(const b of file.composedBoards||[])targets.push({id:'artboard:'+b.id,...(b.boardKey?{boardKey:b.boardKey}:{}),boardId:b.boardId??b.id,box:b.box,boardBox:b.box,boardNames:[b.name],artworkOnly:true});
  return {targets,hidden};
 }
 function deliveryBoardsFor(file,records){const {targets}=auditTargets(file,records);return boardGroups(file,targets).map(g=>({name:g.name,...boardFields(g),crop:g.crop}));}
@@ -33,7 +33,7 @@ async function auditDesignFile({file,records,fitText,buildRequest,getVisual,call
  async function prepareJob(i){const started=Date.now();
   if(isCancelled())throw Error('任务已变化，整页审阅结果已丢弃');const g=groups[i];onProgress({label:`准备审验图片 ${i+1}/${groups.length} · 已审 ${completed}/${groups.length}`,current:completed,total:groups.length});
   const intersects=b=>b[0]<g.crop[0]+g.crop[2]&&b[0]+b[2]>g.crop[0]&&b[1]<g.crop[1]+g.crop[3]&&b[1]+b[3]>g.crop[1];
-  const belongs=l=>l.boardNames?.length||l.boardId!=null||l.boardBox?belongsToBoard(l,g,groups):Array.isArray(l.box)&&intersects(l.box);
+  const belongs=l=>l.boardKey||l.boardNames?.length||l.boardId!=null||l.boardBox?belongsToBoard(l,g,groups):Array.isArray(l.box)&&intersects(l.box);
   const composedBoard=file.composedBoards?.find(b=>belongsToBoard({boardId:b.boardId??b.id,boardNames:[b.name],boardBox:b.box},g,groups));
   const scopedFile={...file,layers:file.layers.filter(belongs),containers:(file.containers||[]).filter(c=>intersects(c.box))};
   const seed=targets.find(l=>g.ids.includes(l.id)),layer=seed.artworkOnly?file.layers.find(l=>l.visible!==false&&belongs(l)):seed;

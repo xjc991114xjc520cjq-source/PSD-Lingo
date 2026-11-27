@@ -2,6 +2,27 @@
 
 目标仍在进行：两款引擎作为新增后端覆盖灵搭现有完整流程；保留 Photoshop / Illustrator；未测试和失败的流程不得记为完成。功能清单见 capability-matrix.json。
 
+## 当前结论（2026-11-28，优先于下方历史进展）
+
+独立分支已接通两引擎的合成小样导入、改字、字体、原生新增、项目恢复、预览、保存重开和JPG；VectorCraft追加受限图形目录/局部对照/隐藏/撤销/恢复/逐板交付。Sparkit全量1123项Node回归通过。原生像素、结构通过与确定性审验不表示客户设计通过，也不能证明整体比Adobe更快或更好。
+
+PhotoCraft源码补丁已实际编译，最新试验源码c82ca171673f0dda09b0c9a78f86916db349f076、development CPU CLI SHA256 `97B7CEDB502F46D9EBD4D12B87D1B4A3C3525BA4E72BAEC2EFDDDF63E0E2DA1F`。此前字体款式、锁定读取、逐板RPC及持久ID缺口已在该试验构建修复并经真实界面/原生重开复验。最终Clippy、Wasm23 crates+HEIF和panic_hunt通过；全包最终重跑及release语料仍待终态。详见[source-build.md](source-build.md)。
+
+**试验构建目前只通过测试显式executable参数注入；普通main.cjs仍按安装目录选择官方引擎。** 未替换D:/ArtCraft安装版，不能把试验构建通过说成正式主程序默认已获得这些补丁。待源码/语料门禁完成，仍需接入并验收实际主程序的受控试验引擎路径与失败恢复，再决定交付方式。Adobe默认路由保持。
+
+最新真实证据（均在忽略work目录，不提交二进制/原稿/运行日志）：
+
+| 范围 | 证据 |
+| --- | --- |
+| 最终源码双引擎组合、保存重开与预览像素 | work/evidence/combined-preview-1795805966691/verified.json |
+| 最终源码Photo普通界面新增/移动重测/撤销/项目恢复/JPG | work/evidence/creation-ui-1795805966701/verified.json |
+| 最终源码Photo实际助手改字+新增→最终JPG确定性审验 | work/evidence/assistant-final-photo-1795805993810/verified.json |
+| 最终源码Photo双同名板/144dpi/持久ID/逐板JPG | work/evidence/creation-workflow/photocraft-jN9hmP/verified.json |
+| Vector图形实际界面及当前图/JPG像素 | work/evidence/artwork-ui-1795805363270/verified.json |
+| Vector图形和文字候选原生重开、来源/漏板/冲突拒绝 | work/evidence/artwork-1795805966700/verified.json |
+
+SKU/赠品/产品、深层智能对象、完整多语言/自动布局路径、部分容器及复杂画板、真实Adobe格式往返保真、暂停恢复广度、性能和客户视觉验收仍未完成。集成分支未发布。下方内容保留早期失败和排查历史；判断当前结果应使用上述最新证据及实施记录。
+
 工作树：`C:/Users/JC/.codex/worktrees/sparkit-artcraft-backends/PSD-Lingo`，分支 `codex/artcraft-backends`。起点 `fa555d7` / 0.3.111；已合入开发提交 `4c6b4f1`（本分支 `c5adf8f`），当前基线 0.3.112。软件功能开发聊天为 `01a21bc2-d20b-7022-8ebf-6d653bbddc55`，仅通过具体提交协调，不复制其未提交修改。
 
 ## 当前实现和证据

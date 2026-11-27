@@ -516,16 +516,18 @@ const adobeProductCopyEngine=require('./services/sku-product-copy-engine.cjs').c
 const craftProductCopyEngine=require('./services/artcraft/product-copy.cjs').createProductCopyEngine({workflow:craft,readMapping:id=>productMappings.read(id)});
 const craftArtboardEngine=require('./services/artcraft/artboards.cjs').createArtboardEngine({workflow:craft});
 const productCopyEngine=require('./services/artcraft/product-copy-router.cjs').productCopyRouter(adobeProductCopyEngine,craftProductCopyEngine);
-const nativeTextEngine=require('./services/native-text-engine.cjs').createNativeTextEngine({onIssue:issue=>captureDiagnostic({kind:'native-object',operation:'inspect_native_text',...issue}),engine:{execute:(...a)=>sku().execute(...a),run:(...a)=>sku().run(...a),get plans(){return sku().plans;}}});
+const adobeNativeTextEngine=require('./services/native-text-engine.cjs').createNativeTextEngine({onIssue:issue=>captureDiagnostic({kind:'native-object',operation:'inspect_native_text',...issue}),engine:{execute:(...a)=>sku().execute(...a),run:(...a)=>sku().run(...a),get plans(){return sku().plans;}}});
+const craftNativeTextEngine=require('./services/artcraft/native-text.cjs').createNativeTextEngine({workflow:craft});
+const nativeTextEngine=require('./services/artcraft/native-text-router.cjs').nativeTextRouter(adobeNativeTextEngine,craftNativeTextEngine);
 const productTemplateEngine=require('./services/sku-product-template-engine.cjs').createProductTemplateEngine({directory:()=>path.join(app.getPath('userData'),'sku-template-scans'),helperPath,readMapping:id=>productMappings.read(id)});
 async function runArtboards({source,plan,directory,prepared,onProgress,previewBoardIds,reusableBoards,metadataOnly,nativeText,boardIds,nativeTextScanId,productMapping,regions,templateInput,templateInputs,templateAction,templateArgs}){
  if(importedMetadata.get(source.path)?.metadata?.backend==='artcraft'){
   if(psBusy||batchBusy)throw Error('原生文件任务正在运行，请稍后生成画板');
   if(imported.get(source.path)!==source.fingerprint||await hashFile(source.path)!==source.fingerprint)throw Error('画板模板未导入或已经变化，请重新导入');
-  if(nativeText||templateInput||templateInputs||plan?.productTemplate||plan?.nativeTextScanId||!metadataOnly&&!plan)throw Error('ArtCraft 深层原生文字及产品模板流程尚未接通验收');
+  if(templateInput||templateInputs||plan?.productTemplate||!metadataOnly&&!plan)throw Error('ArtCraft 产品模板流程尚未接通验收');
   psBusy=true;try{
-   if(metadataOnly){if(!productMapping)return await craftArtboardEngine.inspect({source});const mapping=await productMappings.read(productMapping);return await craftProductCopyEngine.inspect({source,mapping,regions});}
-   const engine=plan.productCopyScanId?craftProductCopyEngine:craftArtboardEngine;
+   if(metadataOnly){if(nativeText)return await craftNativeTextEngine.inspect({source,boardIds,scanId:nativeTextScanId});if(!productMapping)return await craftArtboardEngine.inspect({source});const mapping=await productMappings.read(productMapping);return await craftProductCopyEngine.inspect({source,mapping,regions});}
+   const engine=plan.nativeTextScanId?craftNativeTextEngine:plan.productCopyScanId?craftProductCopyEngine:craftArtboardEngine;
    if(prepared){await engine.validate({source,plan});if(await hashFile(prepared.output)!==prepared.fingerprint)throw Error('原生工作副本已变化，请更新计划后重新生成');for(const a of prepared.artifactFingerprints||[])if(await hashFile(a.path)!==a.hash)throw Error('原生核验图已变化，不能复用');return {...prepared,reused:true};}
    return await engine.run({source,plan,directory,onProgress});
   }finally{psBusy=false;}

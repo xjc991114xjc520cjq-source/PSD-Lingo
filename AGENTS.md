@@ -1,5 +1,7 @@
 # 灵搭 Sparkit 软件开发
 
+- 2026-11-27：字体面板透明预览补丁a95fd58独立交付ArtCraft分支，前后共用透明背景选择，保留原图/JPG及裁切alpha。14项字体Node、真实Electron透明黑/白字截图像素与原字体面板、正式包启动关闭重开通过；准备Windows0.3.113，公开状态以work/releases/0.3.113/public-verified.json为准。未调用Adobe或模型，不代表Craft引擎完整验收。
+
 - 2026-11-27：准备0.3.112，SKU主表与独立赠品表支持本任务说明列，模板独立imageNote原型按图片下方居中合组，空白清理、不跨产品继承、多赠品明确归属及可用槽位保护。1061项Node、真实Electron列设置/记录恢复/助手交接与后台PS单赠品有/无说明、双赠品保存重开/JPG通过；学习rev18，未重新生成55张客户整批。见practice-records/2026-11-27-gift-image-note/实施与验收.md；公开状态以work/releases/0.3.112/public-verified.json为准。
 
 - 2026-11-27：准备0.3.108，产品核对重选/持久撤销/候选排重/具体空项提示、完整画板可缩放预览、成功对应ID恢复与同任务重新确认已接入。1030项Node、实际Electron恢复/助手/记录及后台PS双680×900保存重开JPG与缓存通过；AI真实连接通过。PS DCOM冷启超时补有界预检/自定义安装普通启动，画板目标激活修复保持严格尺寸。对端连接未自然复现、客户整稿未重跑。见practice-records/2026-11-27-product-recovery/实施与验收.md；正式状态以work/releases/0.3.108/public-verified.json为准。

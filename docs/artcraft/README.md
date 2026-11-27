@@ -70,3 +70,5 @@ VectorCraft 正整数坐标、不重叠画板现已逐板导出并按原坐标�
 a27eff07→23bf3b7后，真实VectorCraft新增文字的立即保存/打开、撤销重做、批准来源恢复及普通运行到原生重开/JPG已通过；证据work/evidence/creation-ui-1795795825041/verified.json。a804fd8→ec6562b后，PhotoCraft普通改字助手完整交付恢复通过，work/evidence/assistant-photocraft-canvas-180d2626f2a946ee8e02e2bc76a64aff/verified.json。上述两项共享阻塞已消除。
 
 PhotoCraft新增文字仍失败：浏览器批准框高度22，引擎实际栅格字形高24，且横坐标整数像素量化，与严格布局合同不符；诊断证据见新增文字验收记录最新追加。没有通过放宽校验掩盖差异，原有font_style保存重开丢失也仍在。1093项Node回归通过。未完成全部业务、未发布。
+
+原生新增文字测量后台追加：previewCreations现在可返回真实引擎字形框及实际整稿PNG，保持原字号和批准区域，拒绝过小区域/伪造文案/源变化。实际两引擎测量验证通过，work/evidence/creation-measurement-1795797142056/verified.json；PhotoCraft测量提案可通过制作字形核验，但仍在font_style重开丢失处失败。此接口尚未接入业务预览，不能称PhotoCraft新增流程已修复；下一步需接通renderer/preload/IPC与实际助手预览。完整记录见新增文字验收记录最新追加。

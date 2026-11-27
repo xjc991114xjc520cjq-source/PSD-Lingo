@@ -114,5 +114,33 @@ class ArtcraftWorkflow{
   }
   return results;
  }
+ async previewCreations(plan){
+  // A measured preview is a new plan proposal. run() continues to verify its exact bounds.
+  require('../../core.cjs').validatePlan(plan);
+  const proposal=structuredClone(plan),previews=[];
+  for(const file of proposal.files){
+   this.assertSupported(file);
+   if(file.backend!=='artcraft'||!file.jobs.length||file.jobs.some(j=>!j.nativeCreation)||file.mixedTextEdits?.length||file.typographyEdits?.length||file.textActions?.length)throw Error('Craft 原生新增文字预览暂需仅含新增文字的独立计划');
+   const doc=await this.document(file.engine||selectedEngine(file.path,'artcraft'),file.path);
+   try{
+    const before=await doc.open(file.path);if(doc.sourceHash!==file.fingerprint)throw Error('原稿已变化，请重新导入');
+    if(before.bitsPerChannel!==8||before.colorMode!==3)throw Error('ArtCraft 当前预览流程只接受实际 8 位 RGB 文档');
+    // Creation selects the new temporary object. Selection is transient preview UI state.
+    const unselectedTree=nodes=>(nodes||[]).map(({selected,...n})=>({...n,children:unselectedTree(n.children)}));
+    const sourceSnapshot=require('./snapshot.cjs').snapshot({...before,raw:{...before.raw,layers:unselectedTree(before.raw.layers)}}),created=[];
+    for(const job of file.jobs){const measured=await doc.createText(job,{measureLayout:true});job.previewLayout=measured.previewLayout;created.push(measured);}
+    const after=await doc.inspect();
+    let image;
+    if(after.artboards.length>1||after.artboards.some(b=>b.box[0]!==0||b.box[1]!==0))image=(await require('./overview.cjs').exportOverview(doc,after,this.nativeImage)).image;
+    else{const output=path.join(doc.directory,'creation-preview.png');await doc.exportImage(output);require('./raster-warnings.cjs').assertRasterWarnings(doc.exportWarnings,'png');image='data:image/png;base64,'+(await fs.readFile(output)).toString('base64');}
+    // Remove our temporary additions before comparing container bounds as well as source leaves.
+    for(const c of created)await doc.session.execute('layer.delete',doc.kind==='photocraft'?{layer:c.layerId}:{id:c.layerId});
+    const restored=await doc.inspect();restored.raw.layers=unselectedTree(restored.raw.layers);
+    require('./snapshot.cjs').assertSnapshot(sourceSnapshot,require('./snapshot.cjs').snapshot(restored),'预览保留原始对象');
+    await doc.verifySource();previews.push({path:file.path,fingerprint:file.fingerprint,image,createdLayers:created});
+   }finally{doc.close();}
+  }
+  require('../../core.cjs').validatePlan(proposal);return {plan:proposal,previews};
+ }
 }
 module.exports={ArtcraftWorkflow,selectedEngine};

@@ -363,6 +363,17 @@
         "work/evidence/assistant-photocraft-identity-9b383d369ce74ce89a632d153048bacf/verified.json",
         "work/evidence/assistant-vectorcraft-duplicate-48c1b9de372045ca86be664d21034583/verified.json"
       ]
+    },
+    {
+      "id": "native-creation-glyph-preview-proposal",
+      "status": "both-engines-real-backend-measurement-tested",
+      "productWorkflow": "not-connected-to-renderer-preload-ipc",
+      "photocraftProduction": "measured-layout-passes-but-font-style-native-roundtrip-still-fails",
+      "vectorcraftProduction": "measured-layout-native-roundtrip-passes",
+      "evidence": [
+        "work/evidence/creation-measurement-1795797142056/verified.json",
+        "work/evidence/assistant-vectorcraft-measurement-regression-cf7f4c587ba5429b96a8195f3a51f8ad/verified.json"
+      ]
     }
   ],
   "enginePatches": [

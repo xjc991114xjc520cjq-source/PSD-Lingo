@@ -78,8 +78,14 @@ class ArtcraftDocument {
   const current=(await this.inspect()).layers.find(l=>l.id===id);if(!current)throw Error('排版后文字对象丢失');
   this.addWarnings(await this.session.execute(this.kind==='photocraft'?'type.edit':'object.move',this.kind==='photocraft'?{layer:id,move:[p.box[0]-current.box[0],p.box[1]-current.box[1]]}:{ids:[id],dx:p.box[0]-current.box[0],dy:p.box[1]-current.box[1]}));
  }
- async createText(job){
-  const metadata=await this.inspect(),board=require('./creation.cjs').creationBoard(job,metadata),p=job.previewLayout;
+ async createText(job,{measureLayout=false}={}){
+  const metadata=await this.inspect(),board=require('./creation.cjs').creationBoard(job,metadata);
+  const frame=job.position?[job.position.x,job.position.y,job.box[2],job.box[3]]:job.box;
+  if(measureLayout&&!require('../../board-identity.cjs').contains(board.box,frame))throw Error('Craft 新增文字的排版区域超出目标画板');
+  // Measurement happens in a disposable document before approving the native preview.
+  // Raster glyphs occupy integer pixels; keep the initial anchor on that grid too.
+  const p=structuredClone(job.previewLayout);
+  if(measureLayout&&this.kind==='photocraft')p.box=[Math.round(frame[0]),Math.round(frame[1]),...p.box.slice(2)];
   // Resolve the exact installed face before mutating the document; family fallback is forbidden.
   const face=await this.resolveFont(p.font),text=normalizeText(p.text);
   const created=await this.session.execute(this.kind==='photocraft'?'type.create':'text.create',{
@@ -95,6 +101,12 @@ class ArtcraftDocument {
   // VectorCraft's document bounds include the whole font line, not just visible glyphs.
   // Measure a disposable outline copy; the delivered object remains editable type.
   let glyphBox=await this.inkBounds(id);
+  if(measureLayout){
+   let x=frame[0]+(job.alignment==='center'?(frame[2]-glyphBox[2])/2:job.alignment==='right'?frame[2]-glyphBox[2]:0),y=frame[1];
+   if(this.kind==='photocraft'){x=Math.round(x);y=Math.round(y);}
+   p.box=[x,y,glyphBox[2],glyphBox[3]];
+   if(!require('../../board-identity.cjs').contains(frame,p.box))throw Error('Craft 实际字形超出批准排版区域，请调整区域或字号后重新预览');
+  }
   this.addWarnings(await this.session.execute(this.kind==='photocraft'?'type.edit':'object.move',this.kind==='photocraft'?{layer:id,move:[p.box[0]-glyphBox[0],p.box[1]-glyphBox[1]]}:{ids:[id],dx:p.box[0]-glyphBox[0],dy:p.box[1]-glyphBox[1]}));
   glyphBox=await this.inkBounds(id);
   const after=await this.inspect(),layer=after.layers.find(l=>l.id===id);
@@ -108,7 +120,7 @@ class ArtcraftDocument {
    throw Error('Craft 新增文字实际字形超出批准范围或画板归属不符');
   }
   if(this.kind==='photocraft'&&board.id!=null&&!layer.enginePath.slice(0,-1).includes(board.id))throw Error('PhotoCraft 新增文字未归入目标画板组');
-  return {workspaceLayerId:job.layerId,layerId:id,...require('../../board-identity.cjs').boardFields(board),glyphBox};
+  return {workspaceLayerId:job.layerId,layerId:id,...require('../../board-identity.cjs').boardFields(board),glyphBox,...(measureLayout?{previewLayout:{...p,box:glyphBox}}:{})};
  }
  async inkBounds(id){
   if(this.kind==='photocraft'){const layer=(await this.inspect()).layers.find(l=>l.id===id);if(!layer)throw Error('字形测量对象不存在');return layer.box;}

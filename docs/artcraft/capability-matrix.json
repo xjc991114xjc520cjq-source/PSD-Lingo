@@ -143,7 +143,7 @@
       "id": "create_text",
       "photocraft": "actual-assistant-and-ordinary-native-preview-pixel-match;production-font-style-roundtrip-failed",
       "vectorcraft": "actual-assistant-native-roundtrip-delivery-tested",
-      "productWorkflow": "vector-assistant-and-ui-undo-redo-project-recovery-passed;photo-native-preview-and-recovery-passed-production-font-roundtrip-failed;combined-edit-plans-incomplete",
+      "productWorkflow": "vector-assistant-ui-recovery-and-combined-backend-native-delivery-passed;photo-combined-preview-passed-production-font-style-and-runtime-id-mapping-failed;full-scope-incomplete",
       "evidence": [
         "practice-records/2026-11-27-artcraft-creation/实施与验收.md"
       ]
@@ -367,16 +367,29 @@
     {
       "id": "native-creation-glyph-preview-proposal",
       "status": "both-engines-real-backend-measurement-tested",
-      "productWorkflow": "photocraft-actual-sidebar-and-ordinary-ui-native-pixel-match-and-recovery-tested",
+      "productWorkflow": "photocraft-sidebar-existing-plus-new-text-native-pixel-match;other-combinations-backend-only",
       "photocraftProduction": "measured-layout-passes-but-font-style-native-roundtrip-still-fails",
       "vectorcraftProduction": "measured-layout-native-roundtrip-passes",
       "evidence": [
         "work/evidence/creation-measurement-1795797142056/verified.json",
         "work/evidence/assistant-vectorcraft-measurement-regression-cf7f4c587ba5429b96a8195f3a51f8ad/verified.json",
         "work/evidence/assistant-photocraft-native-preview-7c510370a70646718421240a506f4a88/verified.json",
-        "work/evidence/creation-ui-1795799384136/verified.json"
+        "work/evidence/creation-ui-1795799384136/verified.json",
+        "work/evidence/combined-preview-1795799921110/verified.json",
+        "work/evidence/assistant-photocraft-combined-preview-4fc37c7aa58641d8b75a2bcc07f50084/verified.json"
       ],
-      "scope": "new-text-only-jobs-with-retained-unbound-source-objects;combined-workflow-incomplete"
+      "scope": "new-text-plus-existing-copy-font-hide-clear;vector-mixed-spans-backend-tested;other-workflows-incomplete"
+    },
+    {
+      "id": "photocraft-cross-session-layer-identities",
+      "status": "failed-runtime-handles-renumber-after-clear",
+      "persistentPsdIds": "verified-present-and-retained-for-existing-objects",
+      "adapterMapping": "not-implemented",
+      "nativeDelivery": "rejected-no-successful-receipt",
+      "evidence": [
+        "work/evidence/combined-preview-1795799921110/verified.json",
+        "work/evidence/combined-preview-1795799921110/photocraft/persistent-psd-ids.json"
+      ]
     }
   ],
   "enginePatches": [

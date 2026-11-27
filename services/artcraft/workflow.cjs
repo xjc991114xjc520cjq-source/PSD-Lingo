@@ -36,6 +36,29 @@ class ArtcraftWorkflow{
   require('../../native-text-objects.cjs').validateTextActions(actions,{layers:metadata.layers,jobs});
   for(const a of actions)await doc.session.execute(a.mode==='clear'?'layer.delete':'layer.setProps',doc.kind==='photocraft'?{layer:a.layerId,...(a.mode==='hidden'?{visible:false}:{})}:{id:a.layerId,...(a.mode==='hidden'?{visible:false}:{})});
  }
+ async preflightEdits(doc,file,before){
+    require('../../native-text-objects.cjs').validateTextActions(file.textActions,{layers:before.layers,jobs:file.jobs});
+    for(const job of [...file.jobs,...(file.mixedTextEdits||[])]){
+     if(job.nativeCreation){require('./creation.cjs').creationBoard(job,before);await doc.resolveFont(job.previewLayout.font);continue;}
+     const l=before.layers.find(l=>l.id===job.layerId);
+     if(!l||!l.supported||l.original!==job.original)throw Error('原始文字或可编辑状态已变化：'+job.layerId);
+     if(!job.spans&&(l.font!==job.font||l.size!==job.size||JSON.stringify(l.box)!==JSON.stringify(job.box)))throw Error('文字层元数据校验失败：'+job.layerId);
+    }
+    require('../typography.cjs').validateTypographyEdits(file.typographyEdits);
+    for(const edit of file.typographyEdits||[]){const layer=before.layers.find(l=>l.id===edit.layerId);if(!layer||!layer.supported||layer.original!==edit.original||layer.font!==edit.font)throw Error('字体修改的原始对象已变化');await doc.resolveFont(edit.typography.font);}
+ }
+ async applyEdits(doc,file,before){
+  await this.preflightEdits(doc,file,before);const createdLayers=[];
+    for(const job of [...file.jobs,...(file.mixedTextEdits||[])]){
+     if(job.nativeCreation){createdLayers.push(await doc.createText(job));continue;}
+     await doc.replace(job.layerId,{...job,target:job.previewLayout?.text??job.target});if(job.previewLayout)await doc.applyPreview(job.layerId,job.previewLayout);
+    }
+    const writtenJobs=file.jobs.map(job=>{const created=createdLayers.find(l=>l.workspaceLayerId===job.layerId);if(!created)return job;const {nativeCreation,...written}=job;return {...written,layerId:created.layerId};});
+    require('../typography.cjs').validateTypographyEdits(file.typographyEdits);
+    for(const edit of file.typographyEdits||[]){const layer=before.layers.find(l=>l.id===edit.layerId);if(!layer||!layer.supported||layer.original!==edit.original||layer.font!==edit.font)throw Error('字体修改的原始对象已变化');await doc.applyTypography(edit.layerId,edit.typography);}
+    await this.applyActions(doc,file.textActions,before,file.jobs);
+  return {createdLayers,writtenJobs};
+ }
  async background(file,ids,options={}){
   this.assertSupported({...options,jobs:[]});
   if(options.mixedTextEdits?.length)throw Error('ArtCraft 混合文字背景预览尚未接通验收');
@@ -69,21 +92,7 @@ class ArtcraftWorkflow{
     if(multi)require('./overview.cjs').overviewGeometry(before);
     const selection=require('./delivery.cjs').deliverySelection(file,before);
     if((multi||file.deliveryBoards?.length)&&!this.nativeImage)throw Error('ArtCraft 逐画板交付需要实际图片解码支持');
-    require('../../native-text-objects.cjs').validateTextActions(file.textActions,{layers:before.layers,jobs:file.jobs});
-    for(const job of [...file.jobs,...(file.mixedTextEdits||[])]){
-     if(job.nativeCreation){require('./creation.cjs').creationBoard(job,before);await doc.resolveFont(job.previewLayout.font);continue;}
-     const l=before.layers.find(l=>l.id===job.layerId);
-     if(!l||!l.supported||l.original!==job.original)throw Error('原始文字或可编辑状态已变化：'+job.layerId);
-     if(!job.spans&&(l.font!==job.font||l.size!==job.size||JSON.stringify(l.box)!==JSON.stringify(job.box)))throw Error('文字层元数据校验失败：'+job.layerId);
-    }
-    for(const job of [...file.jobs,...(file.mixedTextEdits||[])]){
-     if(job.nativeCreation){createdLayers.push(await doc.createText(job));continue;}
-     await doc.replace(job.layerId,{...job,target:job.previewLayout?.text??job.target});if(job.previewLayout)await doc.applyPreview(job.layerId,job.previewLayout);
-    }
-    const writtenJobs=file.jobs.map(job=>{const created=createdLayers.find(l=>l.workspaceLayerId===job.layerId);if(!created)return job;const {nativeCreation,...written}=job;return {...written,layerId:created.layerId};});
-    require('../typography.cjs').validateTypographyEdits(file.typographyEdits);
-    for(const edit of file.typographyEdits||[]){const layer=before.layers.find(l=>l.id===edit.layerId);if(!layer||!layer.supported||layer.original!==edit.original||layer.font!==edit.font)throw Error('字体修改的原始对象已变化');await doc.applyTypography(edit.layerId,edit.typography);}
-    await this.applyActions(doc,file.textActions,before,file.jobs);
+    const applied=await this.applyEdits(doc,file,before);createdLayers.push(...applied.createdLayers);const writtenJobs=applied.writtenJobs;
     const expected=require('./snapshot.cjs').snapshot(await doc.inspect());
     const destination=outputDirectory||path.dirname(file.path);await fs.mkdir(destination,{recursive:true});
     const stem=path.basename(file.path,path.extname(file.path))+'-ArtCraft-'+crypto.randomUUID();
@@ -120,7 +129,7 @@ class ArtcraftWorkflow{
   const proposal=structuredClone(plan),previews=[];
   for(const file of proposal.files){
    this.assertSupported(file);
-   if(file.backend!=='artcraft'||!file.jobs.length||file.jobs.some(j=>!j.nativeCreation)||file.mixedTextEdits?.length||file.typographyEdits?.length||file.textActions?.length)throw Error('Craft 原生新增文字预览暂需仅含新增文字的独立计划');
+   if(file.backend!=='artcraft'||!file.jobs.some(j=>j.nativeCreation))throw Error('Craft 原生新增文字预览需要包含新增文字计划');
    const doc=await this.document(file.engine||selectedEngine(file.path,'artcraft'),file.path);
    try{
     const before=await doc.open(file.path);if(doc.sourceHash!==file.fingerprint)throw Error('原稿已变化，请重新导入');
@@ -128,17 +137,20 @@ class ArtcraftWorkflow{
     // Creation selects the new temporary object. Selection is transient preview UI state.
     const unselectedTree=nodes=>(nodes||[]).map(({selected,...n})=>({...n,children:unselectedTree(n.children)}));
     const sourceSnapshot=require('./snapshot.cjs').snapshot({...before,raw:{...before.raw,layers:unselectedTree(before.raw.layers)}}),created=[];
-    for(const job of file.jobs){const measured=await doc.createText(job,{measureLayout:true});job.previewLayout=measured.previewLayout;created.push(measured);}
+    await this.preflightEdits(doc,file,before);
+    for(const job of file.jobs.filter(j=>j.nativeCreation)){const measured=await doc.createText(job,{measureLayout:true});job.previewLayout=measured.previewLayout;created.push(measured);}
+    if(doc.warnings.length)throw Error('引擎报告格式差异，需核验：'+doc.warnings.join('；'));
+    // Remove our temporary additions before comparing container bounds as well as source leaves.
+    for(const c of created)await doc.session.execute('layer.delete',doc.kind==='photocraft'?{layer:c.layerId}:{id:c.layerId});
+    const restored=await doc.inspect();restored.raw.layers=unselectedTree(restored.raw.layers);
+    require('./snapshot.cjs').assertSnapshot(sourceSnapshot,require('./snapshot.cjs').snapshot(restored),'预览保留原始对象');
+    const applied=await this.applyEdits(doc,file,before);
     if(doc.warnings.length)throw Error('引擎报告格式差异，需核验：'+doc.warnings.join('；'));
     const after=await doc.inspect();
     let image;
     if(after.artboards.length>1||after.artboards.some(b=>b.box[0]!==0||b.box[1]!==0))image=(await require('./overview.cjs').exportOverview(doc,after,this.nativeImage)).image;
     else{const output=path.join(doc.directory,'creation-preview.png');await doc.exportImage(output);require('./raster-warnings.cjs').assertRasterWarnings(doc.exportWarnings,'png');image='data:image/png;base64,'+(await fs.readFile(output)).toString('base64');}
-    // Remove our temporary additions before comparing container bounds as well as source leaves.
-    for(const c of created)await doc.session.execute('layer.delete',doc.kind==='photocraft'?{layer:c.layerId}:{id:c.layerId});
-    const restored=await doc.inspect();restored.raw.layers=unselectedTree(restored.raw.layers);
-    require('./snapshot.cjs').assertSnapshot(sourceSnapshot,require('./snapshot.cjs').snapshot(restored),'预览保留原始对象');
-    await doc.verifySource();previews.push({path:file.path,fingerprint:file.fingerprint,image,createdLayers:created});
+    await doc.verifySource();previews.push({path:file.path,fingerprint:file.fingerprint,image,createdLayers:applied.createdLayers});
    }finally{doc.close();}
   }
   require('../../core.cjs').validatePlan(proposal);return {plan:proposal,previews};

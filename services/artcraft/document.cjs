@@ -99,7 +99,10 @@ class ArtcraftDocument {
   glyphBox=await this.inkBounds(id);
   const after=await this.inspect(),layer=after.layers.find(l=>l.id===id);
   const color='rgb('+job.nativeCreation.color.slice(1).match(/../g).map(v=>parseInt(v,16)).join(',')+')';
-  if(!layer?.supported||layer.original!==text||layer.alignment!==job.alignment||layer.color!==color||Math.abs(layer.size-p.size)>.05||Math.abs(layer.leading-p.leading)>.05||Math.abs(layer.tracking-p.tracking)>.05||Math.abs(glyphBox[0]-p.box[0])>.05||Math.abs(glyphBox[1]-p.box[1])>.05)throw Error('Craft 新增文字的文案、样式或实际位置核验失败');
+  if(!layer?.supported||layer.original!==text||layer.alignment!==job.alignment||layer.color!==color||Math.abs(layer.size-p.size)>.05||Math.abs(layer.leading-p.leading)>.05||Math.abs(layer.tracking-p.tracking)>.05||Math.abs(glyphBox[0]-p.box[0])>.05||Math.abs(glyphBox[1]-p.box[1])>.05){
+   await fs.writeFile(path.join(this.directory,'creation-mismatch.json'),JSON.stringify({job,board,actual:layer,glyphBox},null,2));
+   throw Error('Craft 新增文字的文案、样式或实际位置核验失败');
+  }
   if(layer.boardId!==board.id||!require('../../board-identity.cjs').contains(p.box,glyphBox)){
    await fs.writeFile(path.join(this.directory,'creation-mismatch.json'),JSON.stringify({job,board,actual:layer,glyphBox},null,2));
    throw Error('Craft 新增文字实际字形超出批准范围或画板归属不符');

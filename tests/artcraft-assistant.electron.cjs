@@ -5,7 +5,7 @@ const craftKind=process.env.SPARKIT_CRAFT_TEST_ENGINE;
 if(!['photocraft','vectorcraft'].includes(craftKind)||!process.env.SPARKIT_NATIVE_OUTPUT)throw Error('Explicit Craft engine and fresh output required');
 const multiBoard=craftKind==='vectorcraft';
 const createScenario=/^creation/.test(process.env.SPARKIT_CRAFT_TEST_SCENARIO||''),createBoth=process.env.SPARKIT_CRAFT_TEST_SCENARIO==='creation';
-const deliveredBoards=createScenario?(createBoth?2:1):multiBoard?2:1;
+const deliveredBoards=createScenario?(createBoth&&multiBoard?2:1):multiBoard?2:1;
 const root=path.resolve(__dirname,'..'),out=process.env.SPARKIT_NATIVE_OUTPUT;let win,integration;
 app.setPath('userData',out+'/profile');app.on('window-all-closed',()=>{});
 app.whenReady().then(async()=>{

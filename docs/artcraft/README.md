@@ -64,3 +64,9 @@ VectorCraft 正整数坐标、不重叠画板现已逐板导出并按原坐标�
 本体2f454af已合入为e36c9e6，保留Craft路由并重建界面。真实VectorCraft助手现可在两块同名画板新增文字（第二板原为空）、保留旧文字、原生保存重开及逐板最终JPG交付审验；actor和审验结论仍为确定性测试。新增文字定位按实际可见轮廓测量，临时轮廓副本核对后删除，交付保留可编辑文字；常规已有文字的applyPreview仍沿用原有对象框定位，不能据新增文字专项宣称所有排版完全一致。
 
 真实撤销/重做已通过，项目保存后立即重开连续复现工作记录actionSession竞态，恢复未通过；已交功能开发修复。PhotoCraft无画板PSD按统一canvas键而不伪造原生ID，但共享boardGroups尚丢失该键，助手最终导出被拒；此问题也已交接。PhotoCraft直接后台新增计划继续因font_style原生重开失败，未用前端问题掩盖引擎失败。1085项Node与8项基础引擎运行测试通过；完整目标仍未完成，未发布。详细证据见 ../../practice-records/2026-11-27-artcraft-creation/实施与验收.md。
+
+## 保存恢复及canvas补丁复验（2026-11-28追加）
+
+a27eff07→23bf3b7后，真实VectorCraft新增文字的立即保存/打开、撤销重做、批准来源恢复及普通运行到原生重开/JPG已通过；证据work/evidence/creation-ui-1795795825041/verified.json。a804fd8→ec6562b后，PhotoCraft普通改字助手完整交付恢复通过，work/evidence/assistant-photocraft-canvas-180d2626f2a946ee8e02e2bc76a64aff/verified.json。上述两项共享阻塞已消除。
+
+PhotoCraft新增文字仍失败：浏览器批准框高度22，引擎实际栅格字形高24，且横坐标整数像素量化，与严格布局合同不符；诊断证据见新增文字验收记录最新追加。没有通过放宽校验掩盖差异，原有font_style保存重开丢失也仍在。1093项Node回归通过。未完成全部业务、未发布。

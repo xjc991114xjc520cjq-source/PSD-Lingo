@@ -141,10 +141,12 @@
     },
     {
       "id": "create_text",
-      "photocraft": "native-roundtrip-failed-font-style",
+      "photocraft": "actual-assistant-glyph-fit-failed-and-backend-native-roundtrip-failed-font-style",
       "vectorcraft": "actual-assistant-native-roundtrip-delivery-tested",
-      "productWorkflow": "vector-assistant-passed-project-recovery-blocked-shared-race;photo-canvas-grouping-and-font-roundtrip-failed",
-      "evidence": ["practice-records/2026-11-27-artcraft-creation/实施与验收.md"]
+      "productWorkflow": "vector-assistant-and-ui-undo-redo-project-recovery-passed;photo-browser-raster-glyph-fit-and-font-roundtrip-failed",
+      "evidence": [
+        "practice-records/2026-11-27-artcraft-creation/实施与验收.md"
+      ]
     },
     {
       "id": "set_text_presence",
@@ -434,6 +436,26 @@
         "status": "project-restore-toast-wait-timeout-root-cause-unconfirmed",
         "followup": "added-toast-event-history-and-failure-state-capture-later-complete-run-passed"
       }
+    },
+    {
+      "id": "work-record-action-session-race",
+      "status": "integrated-and-real-vectorcraft-project-recovery-retested",
+      "developmentCommit": "a27eff07bf50720494376daefba45074148a198a",
+      "localCommit": "23bf3b7",
+      "evidence": [
+        "work/work-record-race-ui/verified.json",
+        "work/evidence/creation-ui-1795795825041/verified.json"
+      ]
+    },
+    {
+      "id": "canvas-board-key-dropped-by-grouping",
+      "status": "integrated-and-real-photocraft-ordinary-sidebar-retested",
+      "developmentCommit": "a804fd8d2f85a74c69f203b7142c16bf0cf4ab43",
+      "localCommit": "ec6562b",
+      "evidence": [
+        "work/evidence/assistant-photocraft-canvas-180d2626f2a946ee8e02e2bc76a64aff/verified.json",
+        "work/evidence/assistant-photocraft-creation-diagnostic-47d4c709e4ce4e01becaba16191745fa/error.txt"
+      ]
     }
   ]
 }

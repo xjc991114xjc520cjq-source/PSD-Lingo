@@ -14,3 +14,19 @@ test('未授权的映射文字和代理对起点被拒绝',()=>{
  assert.throws(()=>mapRuns('vectorcraft','😀abc','x',[{text:'😀abc',style:{size:12}}],[{text:'x',sourceStart:1}]),/代理对/);
  assert.throws(()=>mapRuns('vectorcraft','abc','x',[],[{text:'y',sourceStart:0}]),/目标不一致/);
 });
+
+test('writing into an empty native text object keeps its insertion style and still rejects missing style evidence',()=>{
+ const style={font_family:'Arial',font_style:'Bold',size:27,tracking:31};
+ const runs=mapRuns('vectorcraft','','Restored',[{text:'',style}]);
+ assert.equal(runs.length,1);assert.equal(runs[0].text,'Restored');assert.deepEqual(runs[0].style,style);
+ assert.throws(()=>mapRuns('vectorcraft','','Restored',[]),/无法定位完整原字符样式/);
+});
+
+test('empty Vector range reads its proven native insertion style and rejects absent or ambiguous evidence',async()=>{
+ const {ArtcraftDocument}=require('../services/artcraft/document.cjs'),style={font_family:'Arial',font_style:'Bold',size:27};
+ for(const runs of [[{text:'',style}],[],[{text:'x',style}],[{text:'',style},{text:'',style}]]){
+  const calls=[],doc={kind:'vectorcraft',session:{execute:async(method,args)=>{calls.push([method,args]);return method==='text.getRange'?{text:'',runs:[],length:0}:{kind:{runs}};}}};
+  if(runs.length===1&&runs[0].text===''){const result=await ArtcraftDocument.prototype.text.call(doc,7);assert.deepEqual(result.runs,[{text:'',style}]);assert.notEqual(result.runs,runs);assert.deepEqual(calls.map(c=>c[1]),[{id:7},{id:7}]);}
+  else await assert.rejects(ArtcraftDocument.prototype.text.call(doc,7),/缺少原生插入样式/);
+ }
+});

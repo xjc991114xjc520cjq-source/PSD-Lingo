@@ -175,3 +175,7 @@ VectorCraft独立新增文字已接通原生测量预览；此前只对关联容
 ### Craft普通文字批量替换
 
 已接通source backend路由及scanId固定provider、真实CLI扫描/试改/应用/原生保存重开/逐板JPG、取消恢复；保留Adobe原provider及共享全部冲突防线。Photo PSD/PSB真实renderer/preload/IPC保存打开重扫和导出通过，证据work/evidence/craft-bulk-psd-1795818102087、craft-bulk-psb-1795818139444。共享恢复空copyAdjustment缺陷已合入独立补丁0d361cd后复验，1168 Node与36项冲突Electron通过。限定普通单字符样式，嵌套和混合样式未完成。Vector非空原生路径通过；空文字AI保存仍失败，源码读写修复正在编译，不记为完成。详细记录practice-records/2026-11-28-craft-bulk/实施与验收.md。未改正式引擎/调用Adobe/外部模型/发布集成版。
+
+### VectorCraft源码空文字修复已完成限定复验
+
+独立源码CLI SHA256 B8DD0BE04AEF3DD97CE2361DAF2CC7443704AA0226BC1AC298908C6CE07DEC0D；两补丁见patches/vectorcraft，1405项EPS与格式通过。五类独立空白文字的原生保存重开/全样式保留/再次写入通过work/evidence/vector-empty-1795819291407。最终bulk真实界面/项目恢复/全部JPG/空目标/取消恢复通过work/evidence/craft-bulk-ai-1795819327317；1170 Node通过。此前官方CLI空目标失败保留，源码仅显式环境路径使用。线程空白、完整Vector源码门禁与全部业务仍未完成；不据此声称全面优于Adobe或可正式交付。

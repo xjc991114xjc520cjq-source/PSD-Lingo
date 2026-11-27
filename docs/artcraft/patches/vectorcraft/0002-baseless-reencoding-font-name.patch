@@ -1,0 +1,16 @@
+diff --git a/crates/eps/src/import/text.rs b/crates/eps/src/import/text.rs
+index 5868aa9..07449ff 100644
+--- a/crates/eps/src/import/text.rs
++++ b/crates/eps/src/import/text.rs
+@@ -55,6 +55,11 @@ pub fn family_style(name: &str) -> (String, String) {
+         Some((base, n)) if !base.is_empty() && !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => base,
+         _ => name,
+     };
++    // A re-encoding marker without a base is not an installed font name. FontDb's
++    // punctuation-insensitive index would otherwise turn "*1" into a face named "1".
++    if name.strip_prefix('*').is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())) {
++        return (name.to_string(), "Regular".to_string());
++    }
+     if let Some(face) = vectorcraft_text::FontDb::global().find_postscript(name) {
+         return (face.family.clone(), face.style.clone());
+     }

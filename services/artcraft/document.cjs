@@ -43,7 +43,15 @@ class ArtcraftDocument {
   const mode=raw.mode||raw.colorMode,colorMode={Rgb:3,Cmyk:4,Gray:1,Grayscale:1,Lab:9}[mode];
   return {width,height,bitsPerChannel:this.kind==='photocraft'?raw.depth:8,colorMode,resolution:raw.resolution||72,layers,containers,artboards:actualBoards,artworkObjects,nativeVectorRoots,nativeVectorThreads,nativePhotoShapes,format:this.kind==='vectorcraft'?'AI':path.extname(this.source||'.psd').slice(1).toUpperCase(),backend:'artcraft',engine:this.kind,engineWarnings:[...this.warnings],engineUnsupported:nodes.filter(n=>/smart/i.test(n.kind)).map(n=>({id:n.id,name:n.name,reason:'嵌套对象处理尚待接通验收'})),raw};
  }
- text(id){return this.session.execute(this.kind==='photocraft'?'type.info':'text.getRange',this.kind==='photocraft'?{layer:id}:{id});}
+ async text(id){
+  const result=await this.session.execute(this.kind==='photocraft'?'type.info':'text.getRange',this.kind==='photocraft'?{layer:id}:{id});
+  if(this.kind==='vectorcraft'&&result.text===''&&result.runs?.length===0){
+   const node=await this.session.execute('document.node',{id}),runs=node.kind?.runs;
+   if(!Array.isArray(runs)||runs.length!==1||runs[0].text!==''||!runs[0].style)throw Error('空文字缺少原生插入样式');
+   return {...result,runs:structuredClone(runs)};
+  }
+  return result;
+ }
  async replace(id,{original,target,spans,scale=1,anchor='left'}){
   const current=normalizeText((await this.text(id)).text);
   if(current!==normalizeText(original))throw Error('原文已变化，不能继续写入');

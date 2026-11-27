@@ -21,7 +21,7 @@ function mapRuns(kind,original,target,runs,spans){
  }
  const mapped=[];
  for(let i=0;i<dst.length;i++){
-  const style=source.find(r=>mapping[i]>=r.start&&mapping[i]<r.end)?.style;
+  const style=src.length===0?source[0]?.style:source.find(r=>mapping[i]>=r.start&&mapping[i]<r.end)?.style;
   if(!style)throw Error('无法定位完整原字符样式');
   const key=JSON.stringify(style),last=mapped.at(-1);
   if(last?.key===key){last.end=i+1;last.text+=dst[i];}else mapped.push({start:i,end:i+1,text:dst[i],style,key});

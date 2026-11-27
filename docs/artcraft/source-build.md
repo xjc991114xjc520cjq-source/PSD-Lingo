@@ -41,3 +41,13 @@ C盘增量缓存已移到D:/PSD-Lingo/work/artcraft-target/photocraft-gnu-increm
 追加a986bee最终Wasm终态0，23 crates及HEIF通过，work/photocraft-after-cancel-wasm.log。
 
 四核心包完整复跑最终终态0：在a986beea8668cac1a08fa675f111071d260cd800执行 `cargo +1.95.0-x86_64-pc-windows-gnu test -p photocraft-io -p photocraft-text -p photocraft-engine -p photocraft-automation --lib --tests`，45个测试目标共6287通过、0失败、42忽略。完整日志work/photocraft-after-cancel-complete-tests.log，汇总work/photocraft-after-cancel-complete-verified.json。旧两次exit101/6286通过1失败的记录保留；此次以同一最终源码实际整条命令成功关闭取消时序失败，不以139专项替代整套命令。42项忽略测试未转成通过；四包不是未运行的其他crate。CLI仍为c82ca17实际构建/原SHA256，a986bee仅测试同步差异，不冒称已重编CLI。release语料依旧原session81372运行、未有终态。
+
+追加release语料终态：原长任务自然结束exit0，45个测试目标7361通过、0失败、43忽略，源码a986beea8668cac1a08fa675f111071d260cd800。证据work/photocraft-release-corpus.log及work/photocraft-release-corpus-verified.json。此前等待记录保留；不把43忽略计入通过，不以此替代所有crate的门禁。
+
+## VectorCraft 0.24.1独立源码构建
+
+原始归档位于work/engines/vectorcraft-0.24.1，不是独立Git库。补丁以原归档源文件生成，docs/artcraft/patches/vectorcraft/0001修复独立空文字/纯空白AI写入和读回及原首run样式保留；0002修复无base重编码标记*1误匹配系统字体。两补丁在独立原始源码切片index通过git apply --cached --check，不提交完整引擎或二进制。正常变换/样式/几何守卫保持，纯空白thread仍不支持。
+
+使用上文相同GNU工具链/真实gcc异常库映射与进程TEMP；Set-Location改为work/engines/vectorcraft-0.24.1，CARGO_TARGET_DIR设D:/PSD-Lingo/work/artcraft-target/vectorcraft-gnu。实际执行cargo +1.95.0-x86_64-pc-windows-gnu test -p vectorcraft-eps --lib（1405通过、0失败、0忽略，work/vector-empty-eps-final.log），随后build -p vectorcraft-cli（exit0，work/vector-empty-cli-build.log）。rustfmt --check通过work/vector-empty-format-final.log。
+
+试验CLI：D:/PSD-Lingo/work/artcraft-target/vectorcraft-gnu/debug/vectorcraft-cli.exe，SHA256 B8DD0BE04AEF3DD97CE2361DAF2CC7443704AA0226BC1AC298908C6CE07DEC0D。通过SPARKIT_VECTORCRAFT_EXE仅对本进程注入；不替换D:/ArtCraft。实际空白→保存重开→重新写入及完整bulk界面/交付验证见2026-11-28-craft-bulk记录。EPS库不等于整个源码workspace，Clippy/Wasm/全语料无通过证据。

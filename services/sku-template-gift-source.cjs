@@ -8,7 +8,7 @@ function joinGiftRows(mapping,rows,config){
   if(b.action!=='use')return b;
   const matches=rows.filter(r=>b.code?norm(r.code)===norm(b.code):norm(r.name)===norm(b.productName));
   if(!matches.length&&config.unmatchedPolicy!=='none')throw Error('赠品表未找到产品：'+b.productName+'；请明确是否无赠品');
-  if(new Set(matches.map(r=>r.fields[0].value.trim())).size>1)throw Error('赠品表同一产品有冲突记录：'+b.productName);
+  if(new Set(matches.map(r=>JSON.stringify([r.fields[0].value.trim(),r.fields[0].note?.value||'',r.fields[0].note?.giftName||'']))).size>1)throw Error('赠品表同一产品有冲突记录：'+b.productName);
   const f=matches[0]?.fields[0]||{key:config.field,role:'gift',state:'missing',value:'',digest:digest(''),cell:'unmatched'};
   return {...b,fields:[...b.fields,{...f,sourceSheet:config.sheet,sourceWorkbookFingerprint:config.workbook.fingerprint}]};
  })}};
@@ -17,7 +17,7 @@ async function withGiftSource(mapping,config){
  if(!config)return mapping;
  if(!config.workbook?.path||!config.workbook.fingerprint)throw Error('赠品对照表需使用本任务已附加文件');
  const bytes=await fs.readFile(config.workbook.path);if(digest(bytes)!==config.workbook.fingerprint)throw Error('赠品对照表已变化，请更新本任务的赠品配置');
- const book=await require('../translation-workbook.cjs').readTranslationWorkbook(bytes),rows=require('../sku-product-matching.cjs').productRows(book,{sheet:config.sheet,nameColumn:config.nameColumn||'A',codeColumn:config.codeColumn||'B',rowStart:config.rowStart||2,rowEnd:config.rowEnd||100000,fields:[{key:config.field,column:config.valueColumn,role:'gift'}]});
+ const book=await require('../translation-workbook.cjs').readTranslationWorkbook(bytes),rows=require('../sku-product-matching.cjs').productRows(book,{sheet:config.sheet,nameColumn:config.nameColumn||'A',codeColumn:config.codeColumn||'B',rowStart:config.rowStart||2,rowEnd:config.rowEnd||100000,fields:[{key:config.field,column:config.valueColumn,role:'gift',...(config.noteColumn?{noteColumn:config.noteColumn}:{}),...(config.noteGiftNameColumn?{noteGiftNameColumn:config.noteGiftNameColumn}:{})}]});
  return joinGiftRows(mapping,rows,config);
 }
 module.exports={joinGiftRows,withGiftSource};

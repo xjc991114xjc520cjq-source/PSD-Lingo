@@ -38,7 +38,8 @@ function createProductCopyEngine({workflow,readMapping}){
  const validate=async({source,plan})=>{
   const scan=scans.get(plan.productCopyScanId);if(!scan||!samePath(scan.source.path,source.path)||scan.source.fingerprint!==source.fingerprint)throw Error('产品文字定位已失效，请重新inspect_product_copy');
   const mapping=await mappingFor(source,scan.mappingId);if(mapping.approved.approvalDigest!==scan.approvalDigest)throw Error('产品对应批准已变化');
-  const rebuilt=productCopyPlan(scan.metadata,mapping,{boards:plan.productFieldDecisions,outputFormat:plan.outputFormat,documentName:plan.documentName},mappingRecords(mapping));
+  if(JSON.stringify(scan.regions)!==JSON.stringify(plan.productCopyRegions))throw Error('产品扫描范围与批准计划不一致');
+  const rebuilt=productCopyPlan(scan.metadata,mapping,{boards:plan.productFieldDecisions,outputFormat:plan.outputFormat,documentName:plan.documentName,regions:plan.productCopyRegions},mappingRecords(mapping));
   if(JSON.stringify(rebuilt)!==JSON.stringify(plan))throw Error('产品计划与批准字段或原生定位不一致');
   const format=path.extname(source.path).slice(1).toUpperCase();if(plan.outputFormat!=='auto'&&plan.outputFormat!==format)throw Error('PhotoCraft 产品文案保存必须保留原稿PSD/PSB格式');
   return {scan,mapping,format};
@@ -63,7 +64,7 @@ function createProductCopyEngine({workflow,readMapping}){
   const {scan,mapping,format}=await validate({source,plan});
   const doc=await w().document('photocraft',source.path);let verification;
   try{
-   const before=await doc.open(source.path);assertSnapshot(scan.baseline,snapshot(before),'产品扫描原稿');check(doc);
+   const before=await doc.open(source.path);assertSnapshot(scan.baseline,snapshot(before),'产品扫描原稿');check(doc);const fresh=productMetadata(before,mapping,scan.regions);assertSnapshot(fresh.layers,scan.metadata.layers,'产品扫描文字身份');assertSnapshot(fresh.artboards,scan.metadata.artboards,'产品扫描画板身份');
    if(scan.metadata.productCopyScanIssues.length)throw Error('产品扫描含未接通或归属不明对象，请先处理：'+scan.metadata.productCopyScanIssues.map(i=>i.reason).join('；'));
    const sourceImages=await doc.exportBoards(path.join(doc.directory,'source-boards'),{format:'jpg'});require('./raster-warnings.cjs').assertRasterWarnings(doc.exportWarnings,'jpg');
    onProgress({label:'在 PhotoCraft 副本中修改批准产品文案，保存重开并核验',indeterminate:true});

@@ -768,14 +768,17 @@
     "integrationChange": "VectorCraft standalone native creations now use the same native-measured proposal as PhotoCraft and container-linked Vector creations"
   },
   "photoCraftProductCopy": {
-    "status": "native-and-renderer-preview-delivery-verified;shared-undo-and-project-restoration-failed",
+    "status": "bounded-native-and-renderer-preview-delivery-undo-project-restoration-verified;duplicate-name-plan-failed",
     "completeWorkflow": false,
     "scope": "8-bit-RGB-PSD-PSB-native-board-owned-horizontal-RGB-text;approved-product-fields-only",
-    "nodeRegression": 1154,
-    "nodeLog": "work/product-copy-node.log",
-    "evidence": ["work/evidence/craft-product-copy-1795814835939/verified.json", "work/evidence/craft-product-copy-1795814835939/psd/ui-verified.json", "work/evidence/craft-product-copy-1795814835939/psd/duplicate-name-verified.json"],
+    "nodeRegression": 1159,
+    "nodeLog": "work/product-copy-recovery-node.log",
+    "evidence": ["work/evidence/craft-product-copy-1795815167225/verified.json", "work/evidence/craft-product-copy-1795815167225/psd/ui-verified.json", "work/evidence/craft-product-copy-1795815167225/psd/duplicate-name-verified.json"],
     "verified": ["persistent-board-and-layer-identity", "rebuild-plan-from-current-approval", "source-hash-unchanged", "all-character-source-style-mapping", "left-center-right-ink-anchors", "actual-glyph-contained-in-approved-region", "preserve-layer-names-and-untargeted-structure", "save-reopen-full-snapshot", "three-board-JPEG-delivery", "skipped-board-identical-JPEG", "product-imagery-identical-pixels", "serialized-scan-restoration", "forged-plan-and-stale-workbook-rejected", "prepared-copy-hashes-and-current-approval-rechecked", "real-renderer-preload-IPC-configure-preview-and-delivered-visual"],
-    "failed": ["configure-product-copy-undo-history-reset-after-layer-ID-change", "normal-project-open-does-not-rebuild-product-scan-directory", "shared-original-name-uniqueness-rejects-distinct-same-name-product-boards"],
+    "sharedPatch": "e5d261a8a147c873d58fbd07af8a0663190a54e4 integrated as 2b2662a",
+    "recoveryVerified": ["undo-original-directory", "redo-stable-scan-and-plan", "actual-ordinary-open-rebuilds-approved-regional-scan-with-new-ID", "restored-preview-identical-pixels", "changed-workbook-open-refused-and-workspace-preserved", "tampered-restored-native-layer-id-rejected"],
+    "regressionEvidence": ["work/evidence/creation-ui-1795815206482/verified.json"],
+    "failed": ["shared-original-name-uniqueness-rejects-distinct-same-name-product-boards"],
     "reportedTo": "01a21bc2-d20b-7022-8ebf-6d653bbddc55",
     "pending": ["shared-fix-integration-and-real-engine-reverification", "full-main-process-licensing-and-settings", "nested-smart-object-copy", "duplicate-original-board-names-in-shared-plan", "product-templates-and-gifts", "full-SKU-and-customer-visual-acceptance"],
     "adobe": "original-provider-and-legacy-continuations-retained"

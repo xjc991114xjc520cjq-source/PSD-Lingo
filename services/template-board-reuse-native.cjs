@@ -1,10 +1,10 @@
 // Cached documents are read-only donors. Never close a document owned by the user.
-const native=String.raw`
+const native=require('./native-board-identity.cjs').native+String.raw`
 function reuseBoard(d,ab,b,cached,pool){
  var entry=null;for(var i=0;i<pool.length;i++)if(pool[i].path===cached.output)entry=pool[i];
  if(!entry){var before=tplDocs(),donor=app.open(new File(cached.output));entry={path:cached.output,doc:donor,owned:!tplKnown(donor,before)};pool.push(entry);}
  var donor=entry.doc;if(!donor.saved)throw Error('已完成画板副本有未保存修改，请先处理：'+b.name);
- var layer=null;for(var i=0;i<donor.layers.length;i++)if(donor.layers[i].name===b.name){if(layer)throw Error('已完成画板名称不唯一：'+b.name);layer=donor.layers[i];}
+ var layer=findBoardRecord(donor,{id:cached.nativeRecord&&cached.nativeRecord.id,name:b.name,box:b.box});
  if(!layer||!near(rect(layer),b.box))throw Error('已完成画板缓存结构失效：'+b.name);
  app.activeDocument=d;d.activeLayer=ab;app.activeDocument=donor;
  var retained=layer.duplicate(ab,ElementPlacement.PLACEBEFORE);app.activeDocument=d;

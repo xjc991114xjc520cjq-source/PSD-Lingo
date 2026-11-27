@@ -12,4 +12,17 @@ function fixture(format='PSD',source='source.psd'){
  const ordinary={...structuredClone(metadata),artboards:boards.map(b=>({...b,id:b.id+3})),layers:[{...l,id:4,boardId:5}]};delete ordinary.productCopyScanId;
  return {mapping,records,file,args,metadata,ordinary};
 }
-module.exports={fixture};
+function duplicateFixture(format='PSD',source='source.psd'){
+ const f=fixture(format,source);
+ for(const b of f.mapping.source.boards)b.name='Same';
+ f.mapping.approved.boards=f.mapping.source.boards.map(b=>({...structuredClone(f.mapping.approved.boards[0]),boardId:b.id,boardName:b.name,allowReuse:true}));
+ f.records=mappingRecords(f.mapping);
+ f.metadata.artboards=structuredClone(f.mapping.source.boards);
+ f.metadata.layers=f.metadata.artboards.map((b,i)=>({...structuredClone(f.metadata.layers[0]),id:i?'sku:other':'sku:stable',boardId:b.id,boardNames:[b.name],boardBox:b.box,nativePath:[i,0],box:[b.box[0]+20,220,100,40]}));
+ f.args.boards=f.metadata.layers.map((l,i)=>({boardId:l.boardId,copyRegion:[0,.6,1,.4],changes:[{layerId:l.id,original:l.original,recordIds:[f.records[i].id],prefix:'$',anchor:'right',reason:'approved price'}],omissions:[]}));
+ f.args.regions={2:[0,.6,1,.4],5:[0,.6,1,.4]};
+ Object.assign(f.file,structuredClone(f.metadata));f.file.artboardPlan=productCopyPlan(f.file,f.mapping,f.args,f.records);
+ f.ordinary={...structuredClone(f.metadata),artboards:f.metadata.artboards.map(b=>({...b,id:b.id+3})),layers:f.metadata.layers.map((l,i)=>({...l,id:4+i*3,boardId:l.boardId+3}))};delete f.ordinary.productCopyScanId;
+ return f;
+}
+module.exports={fixture,duplicateFixture};

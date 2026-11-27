@@ -33,3 +33,5 @@ Set-Location (Join-Path $taskRoot 'work/engines/photocraft-0.23.1')
 C盘增量缓存已移到D:/PSD-Lingo/work/artcraft-target/photocraft-gnu-incremental-archive-20261128，释放约19GB；不移动源码或改写工具链默认设置。可恢复缓存不是源码交付物，未纳入Git。
 
 最终试验CLI重建终态0（2分36秒），源码c82ca171673f0dda09b0c9a78f86916db349f076，SHA256 97B7CEDB502F46D9EBD4D12B87D1B4A3C3525BA4E72BAEC2EFDDDF63E0E2DA1F。显式注入路径的真实双引擎组合预览/保存重开/像素相等通过work/evidence/combined-preview-1795805966691/verified.json；Photo实际renderer新增/撤销重做/项目恢复/位置重测/保存重开JPG通过work/evidence/creation-ui-1795805966701/verified.json；真实助手Photo已有改字+新增→最终JPG审验通过work/evidence/assistant-final-photo-1795805993810/verified.json（确定性actor与审验，0外部模型）。此哈希属于新构建，不覆盖旧1af30fa构建的历史证据；正式安装版仍不变。release语料尚无终态，整套后端未验收完成。
+
+九补丁已做从上游d186edd的独立index完整重放。最终tree fc51eda48f73e22f2c7520fb1de223a28c617e73与c82ca17相同，证据work/photocraft-patch-replay.json。补丁必须保留git format-patch原生字节（0003含真实源CR）；仓库.gitattributes仅对patch文件禁止自动改写，原有设计技能LF规则保持。

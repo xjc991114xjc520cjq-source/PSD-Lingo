@@ -1,3 +1,12 @@
+From 3e07eb21e61d52ce29b2011db8da3e4a2f74b815 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local>
+Date: Fri, 27 Nov 2026 19:09:41 +0800
+Subject: [PATCH] fix: expose layer lock flags through inspection
+
+---
+ crates/engine/src/inspect.rs | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
 diff --git a/crates/engine/src/inspect.rs b/crates/engine/src/inspect.rs
 index 722e8b5..8dd9819 100644
 --- a/crates/engine/src/inspect.rs
@@ -30,3 +39,6 @@ index 722e8b5..8dd9819 100644
      #[test]
      fn layer_inspect_reports_text_runs_and_full_effect_data() {
          let text = photocraft_doc::TextLayer {
+-- 
+2.56.0.windows.4
+

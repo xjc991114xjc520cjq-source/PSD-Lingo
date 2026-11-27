@@ -1,3 +1,5 @@
 services/design-skills/** text eol=lf
 services/design-skill-manifest.json text eol=lf
 services/design-plugins/** text eol=lf
+# Preserve Git-produced patch bytes, including literal source CR and context whitespace.
+docs/artcraft/patches/**/*.patch -text -whitespace

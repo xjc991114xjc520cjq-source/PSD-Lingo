@@ -1,6 +1,6 @@
 # 本机 PhotoCraft 源码构建
 
-当前源码为忽略目录 `work/engines/photocraft-0.23.1`，七项可移植补丁见 `patches/photocraft/`（第五项修正字体夹具整数字重类型，第六项修正取消测试的工作内存规模，第七项等价简化三处格式谓词）。安装版与试编译产物分离；只有实际编译、专项、格式/结构/样式重开及业务验收通过后，才可将试编译产物用于集成。准备工具链不代表引擎修复已通过。
+当前源码为忽略目录 `work/engines/photocraft-0.23.1`，九项可移植补丁见 `patches/photocraft/`（第五项修正字体夹具整数字重类型，第六项修正取消测试的工作内存规模，第七项等价简化三处格式谓词，第八项整理命令守卫，第九项修复Windows目录链接测试夹具）。安装版与试编译产物分离；只有实际编译、专项、格式/结构/样式重开及业务验收通过后，才可将试编译产物用于集成。准备工具链不代表引擎修复已通过。
 
 本机默认 MSVC Rust 1.95.0 缺 `link.exe`。新增 GNU host toolchain，未更改默认工具链：`1.95.0-x86_64-pc-windows-gnu`。免管理员工具包来自 [w64devkit 官方 release](https://github.com/skeeto/w64devkit/releases/tag/v2.11.0)，文件 `w64devkit-x64-2.11.0.7z.exe` SHA256 为 `54C2BB9962E8A30C8270E34C5EFC3D5FEE579F53087FA7D435B95FBBA2AF7B2B`，已与官方资产摘要核对。包与解压目录仅在忽略的 `work/toolchains/`，不提交二进制。
 
@@ -31,3 +31,5 @@ Set-Location (Join-Path $taskRoot 'work/engines/photocraft-0.23.1')
 最终源码追加（2026-11-28）：命令match守卫等价整理提交3caa37a，补丁0008；干净ask保持允许、脏ask保持拒绝。Windows只读根目录越界写入测试首次因os1314失败；提交c82ca17/补丁0009使用非提权junction回退实际验证同一路径隔离，不跳过断言。automation it109通过；全四包lib+tests首次6286通过/1失败/42忽略（45目标），失败目标修复后整体109通过。完整严格Clippy四包 --all-targets -D warnings最终通过work/photocraft-final-clippy.log；最终Wasm23 crates及HEIF通过work/photocraft-final-wasm.log；当前三个修改文件rustfmt检查通过；实际panic_hunt1通过work/photocraft-final-panic-hunt.log。release语料测试仍在首次编译work/photocraft-release-corpus.log，不能当通过。最终源码CLI重建进行中work/photocraft-final-cli-build.log，未取得终态和新SHA256前仍保留此前试验产物来源记录。正式安装版未替换。
 
 C盘增量缓存已移到D:/PSD-Lingo/work/artcraft-target/photocraft-gnu-incremental-archive-20261128，释放约19GB；不移动源码或改写工具链默认设置。可恢复缓存不是源码交付物，未纳入Git。
+
+最终试验CLI重建终态0（2分36秒），源码c82ca171673f0dda09b0c9a78f86916db349f076，SHA256 97B7CEDB502F46D9EBD4D12B87D1B4A3C3525BA4E72BAEC2EFDDDF63E0E2DA1F。显式注入路径的真实双引擎组合预览/保存重开/像素相等通过work/evidence/combined-preview-1795805966691/verified.json；Photo实际renderer新增/撤销重做/项目恢复/位置重测/保存重开JPG通过work/evidence/creation-ui-1795805966701/verified.json；真实助手Photo已有改字+新增→最终JPG审验通过work/evidence/assistant-final-photo-1795805993810/verified.json（确定性actor与审验，0外部模型）。此哈希属于新构建，不覆盖旧1af30fa构建的历史证据；正式安装版仍不变。release语料尚无终态，整套后端未验收完成。

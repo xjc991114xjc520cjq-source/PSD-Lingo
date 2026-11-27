@@ -146,15 +146,15 @@ app.whenReady().then(async () => {
 }).catch(error=>{console.error('应用启动失败：',error);dialog.showErrorBox('灵搭 Sparkit 启动失败','启动未完成：'+error.message+'\n项目与原稿未被清除。请保留诊断记录后重试。');app.quit();});
 app.on('second-instance',()=>revealWindow(win,{focus:true}));
 app.on('window-all-closed', async () => { codexAbort?.abort();authorization?.close();updates?.close();learningCloud?.close();knowledgeCloud?.close();try{await agentIntegration.close();await workRecords.flush();}catch(e){console.error('关闭时保存工作记录失败：'+e.message);}app.quit(); });
-let bulkEngine;
-function bulk(){if(backendSelection==='artcraft')throw Error('ArtCraft 批量修改流程尚未接通验收');return bulkEngine||(bulkEngine=new (require('./photoshop-bulk.cjs').PhotoshopBulk)(path.join(app.getPath('userData'),'bulk-previews'),{helperPath}));}
+let bulkEngine,adobeBulkEngine,craftBulkEngine;
+function bulk(){return bulkEngine||(bulkEngine=require('./services/artcraft/bulk.cjs').bulkRouter({sourceBackend:input=>importedMetadata.get(input)?.metadata?.backend||backendSelection,adobe:()=>adobeBulkEngine||(adobeBulkEngine=new (require('./photoshop-bulk.cjs').PhotoshopBulk)(path.join(app.getPath('userData'),'bulk-previews'),{helperPath})),craft:()=>craftBulkEngine||(craftBulkEngine=new (require('./services/artcraft/bulk.cjs').ArtcraftBulk)({workflow:craft}))}));}
 async function bulkTask(action){if(psBusy||batchBusy)throw Error('原生文件任务正在运行，请稍后再试');psBusy=true;try{return await action();}finally{psBusy=false;win?.focus();}}
 ipcMain.handle('bulk-scan',safeOperation('bulk-scan',request=>bulkTask(async()=>{if(imported.get(request.path)!==request.fingerprint)throw Error('请先导入原稿');return bulk().scan(request.path,request.fingerprint);})));
 ipcMain.handle('bulk-preview',safeOperation('bulk-preview',request=>bulkTask(()=>bulk().preview(request.scanId,request.edits))));
 ipcMain.handle('bulk-cancel',safeOperation('bulk-cancel',()=>bulk().cancel()));
 ipcMain.handle('bulk-export',safeOperation('bulk-export',request=>bulkTask(async()=>{
  protectedAction('psd-export');const {scan}=await bulk().validate(request.scanId,request.edits);
- const r=await dialog.showSaveDialog(win,{title:'导出可编辑修改副本（原稿和已有文件不覆盖）',defaultPath:path.basename(scan.input,path.extname(scan.input))+'-批量替换'+path.extname(scan.input),filters:[{name:'Photoshop',extensions:[path.extname(scan.input).slice(1)]}]});
+ const r=await dialog.showSaveDialog(win,{title:'导出可编辑修改副本（原稿和已有文件不覆盖）',defaultPath:path.basename(scan.input,path.extname(scan.input))+'-批量替换'+path.extname(scan.input),filters:[{name:/\.ai$/i.test(scan.input)?'Illustrator / VectorCraft':'PSD / PSB',extensions:[path.extname(scan.input).slice(1)]}]});
  if(r.canceled)return null;return bulk().export(request.scanId,request.edits,r.filePath);
 })));
 let skuEngine;const skuOutputFolders=new Set();

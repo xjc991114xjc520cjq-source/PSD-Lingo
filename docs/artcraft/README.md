@@ -171,3 +171,7 @@ VectorCraft独立新增文字已接通原生测量预览；此前只对关联容
 最终PSD work/evidence/craft-artboard-canvas-psd-1795817036097（含原Background）、PSB work/evidence/craft-artboard-canvas-complex-psb-1795817055307（无Background透明源、65%透明度分组、隐藏且位置锁定红色图形）均通过未修改副本PNG与源像素相同、两个独立批准文案、白色空板、原生重开及JPG。实际renderer/preload/IPC configure→preview→undo/redo→普通保存打开相同预览→export_files三板完整JPG审验传输通过。审验收到原交付JPG字节，结论为确定性夹具；没有外部模型/客户视觉验收。另测30001×2空白输出auto实际选择PSB并保存重开/交付通过，显式PSD上限仍由既有计划拒绝。真实有板PSD回归work/evidence/craft-artboards-native-psd-1795816975711/ui-verified.json通过。
 
 1166项Node通过work/craft-canvas-final-node.log。源哈希保持，正式安装引擎/原Adobe路径未改，未发布。嵌套智能对象、全部图层效果/混合/蒙版组合、SKU模板赠品、多语言批量、完整main授权及性能/客户视觉仍待接通或验收，主目标保持active。
+
+### Craft普通文字批量替换
+
+已接通source backend路由及scanId固定provider、真实CLI扫描/试改/应用/原生保存重开/逐板JPG、取消恢复；保留Adobe原provider及共享全部冲突防线。Photo PSD/PSB真实renderer/preload/IPC保存打开重扫和导出通过，证据work/evidence/craft-bulk-psd-1795818102087、craft-bulk-psb-1795818139444。共享恢复空copyAdjustment缺陷已合入独立补丁0d361cd后复验，1168 Node与36项冲突Electron通过。限定普通单字符样式，嵌套和混合样式未完成。Vector非空原生路径通过；空文字AI保存仍失败，源码读写修复正在编译，不记为完成。详细记录practice-records/2026-11-28-craft-bulk/实施与验收.md。未改正式引擎/调用Adobe/外部模型/发布集成版。

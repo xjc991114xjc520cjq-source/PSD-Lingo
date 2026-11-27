@@ -334,13 +334,14 @@
     },
     {
       "id": "font_catalog_and_panel",
-      "photocraft": "catalog-and-memory-pass-native-roundtrip-failed",
+      "photocraft": "patched-cli-real-font-panel-bold-preview-save-and-ui-project-recovery-passed",
       "vectorcraft": "two-duplicate-name-board-electron-preview-switch-cache-save-pass",
       "fullWorkflow": "incomplete",
       "visualAcceptance": "synthetic-vector-panel-viewed-after-core-fix-full-acceptance-pending",
       "evidence": [
         "work/evidence/ui-1795781149747/verified.json",
-        "work/evidence/ui-1795791360336/verified.json"
+        "work/evidence/ui-1795791360336/verified.json",
+        "work/evidence/ui-1795803949146/verified.json"
       ]
     },
     {

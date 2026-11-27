@@ -31,7 +31,7 @@ app.whenReady().then(async()=>{
  const evidence=[];
  for(const kind of (multiBoard?['vectorcraft']:['photocraft','vectorcraft'])){
   try{
-  const dir=path.join(out,kind);await fs.mkdir(dir,{recursive:true});await fs.mkdir(path.join(out,'fonts-output'),{recursive:true});workflow=new ArtcraftWorkflow({directory:path.join(dir,'sessions'),nativeImage});
+  const dir=path.join(out,kind);await fs.mkdir(dir,{recursive:true});await fs.mkdir(path.join(out,'fonts-output'),{recursive:true});workflow=new ArtcraftWorkflow({directory:path.join(dir,'sessions'),nativeImage,executables:{photocraft:process.env.SPARKIT_PHOTOCRAFT_EXE}});
   current=path.join(dir,kind==='photocraft'?'source.psd':'source.ai');
   const seed=await workflow.document(kind,current);
   try{await seed.session.execute('file.new',{width:480,height:320,name:'UI fixture'});await seed.session.execute(kind==='photocraft'?'type.create':'text.create',{x:35,y:110,text:'Original',font:'Arial',size:26});

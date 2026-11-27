@@ -6,16 +6,17 @@ const progressStages=[{id:'context',label:'读取原稿与绑定关系'},{id:'vi
 // Separate known artboards so a contact sheet cannot hide the text being designed.
 const {boardKey,boardFields,belongsToBoard,validBox,sameBox}=require('./board-identity.cjs');
 function boardGroups(file,targets){
- const catalog=new Map();
+ const catalog=new Map(),explicitKeys=new Set();
  for(const l of [...(file.layers||[]),...targets]){
   if(l.boardNames?.length!==1||!validBox(l.boardBox))continue;
-  const b={name:l.boardNames[0],crop:l.boardBox,...(l.boardId!=null?{boardId:l.boardId}:{})},key=boardKey(b);
-  if(catalog.has(key)&&!sameBox(catalog.get(key).crop,b.crop))throw Error('同一画板ID的范围不一致');
+  const b={name:l.boardNames[0],crop:l.boardBox,...boardFields(l)},key=boardKey(b);if(l.boardKey||l.boardId!=null)explicitKeys.add(key);
+  if(catalog.has(key)&&(!sameBox(catalog.get(key).crop,b.crop)||catalog.get(key).name!==b.name||catalog.get(key).boardId!=null&&b.boardId!=null&&String(catalog.get(key).boardId)!==String(b.boardId)))throw Error('同一画板身份的范围、名称或ID不一致');
   catalog.set(key,b);
  }
- for(const [key,b] of catalog)if(b.boardId==null){const identified=[...catalog.values()].filter(c=>c.boardId!=null&&c.name===b.name&&sameBox(c.crop,b.crop));if(identified.length===1)catalog.delete(key);}
- const groups=new Map();
- for(const l of targets){
+ for(const [key,b] of catalog)if(!explicitKeys.has(key)){const identified=[...catalog.entries()].filter(([k,c])=>explicitKeys.has(k)&&c.name===b.name&&sameBox(c.crop,b.crop));if(identified.length===1)catalog.delete(key);}
+ const groups=new Map(),canvas=catalog.get('canvas'),declared=[file.boards,file.artboards].filter(Array.isArray).flat(),plainCanvas=['PSD','PSB'].includes(file.format)&&catalog.size===1&&canvas&&sameBox(canvas.crop,[0,0,file.width,file.height])&&!declared.some(b=>b.boardId!=null||b.id!=null||b.boardKey&&b.boardKey!=='canvas');
+ for(const target of targets){
+  const l=plainCanvas&&!target.boardNames?.length&&!target.boardKey&&target.boardId==null&&!target.boardBox?{...target,boardKey:'canvas',boardNames:[canvas.name],boardBox:canvas.crop}:target;
   if(l.boardNames?.length!==1)return [];
   const name=l.boardNames[0],candidates=[...catalog.values()].filter(b=>b.name===name&&belongsToBoard(l,b,[...catalog.values()]));
   let b;if(candidates.length===1)b=candidates[0];else if(candidates.length>1)return [];else if([...catalog.values()].some(b=>b.name===name))return [];else b={name};

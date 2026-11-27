@@ -253,12 +253,13 @@
     {
       "id": "edit_mixed_text",
       "photocraft": "not-verified",
-      "vectorcraft": "native-point-area-scaling-anchoring-verified;assistant-preview-recovery-verified;ui-run-disabled-pending-shared-fix",
-      "productWorkflow": "not-connected",
+      "vectorcraft": "bounded-point-area-native-and-real-UI-delivery-verified;full-workflow-incomplete",
+      "productWorkflow": "vectorcraft-assistant-undo-redo-recovery-preview-ordinary-button-native-roundtrip-JPG-tested;photocraft-not-connected",
       "evidence": [
         "work/evidence/mixed-text-1795811686196/verified.json",
         "work/evidence/mixed-restrictions-1795812158541/verified.json",
-        "work/evidence/mixed-ui-1795811805799/failure-state.json"
+        "work/evidence/mixed-ui-1795811805799/failure-state.json",
+        "work/evidence/mixed-ui-1795812457165/verified.json"
       ]
     },
     {
@@ -674,7 +675,7 @@
     ]
   },
   "vectorCraftMixedText": {
-    "status": "native-verified-ui-delivery-blocked",
+    "status": "bounded-native-and-real-UI-delivery-verified",
     "sourceKinds": [
       "point",
       "area"
@@ -699,19 +700,30 @@
       "other-board-preservation",
       "actual-thread-refusal",
       "actual-overflow-refusal",
-      "assistant-edit-undo-redo-project-recovery-preview"
+      "assistant-edit-undo-redo-project-recovery-preview",
+      "actual-run-confirmation-native-save-reopen-two-board-JPG",
+      "undo-disables-redo-and-recovery-enable-generation"
     ],
     "pending": [
-      "shared-workflow-run-button",
-      "full-UI-delivery",
       "customer-visual-acceptance",
-      "unsupported-path-transformed-threaded-types"
+      "unsupported-path-transformed-threaded-types",
+      "backend-specific-preview-copy"
     ],
     "adobe": "retained",
     "evidence": [
       "work/evidence/mixed-text-1795811686196/verified.json",
       "work/evidence/mixed-restrictions-1795812158541/verified.json",
-      "work/evidence/mixed-ui-1795811805799/failure-state.json"
+      "work/evidence/mixed-ui-1795811805799/failure-state.json",
+      "work/evidence/mixed-ui-1795812457165/verified.json"
+    ],
+    "sharedEntryFix": "a90c1ba -> ca885ee",
+    "nodeRegression": 1147,
+    "nodeLog": "work/mixed-integrated-node.log",
+    "latestAffectedRegressions": [
+      "work/evidence/combined-preview-1795812028414/verified.json",
+      "work/evidence/containers-ui-1795812090847/verified.json",
+      "work/evidence/containers-ui-1795812162195/verified.json",
+      "work/evidence/extraction-ui-1795812333985/verified.json"
     ]
   }
 }

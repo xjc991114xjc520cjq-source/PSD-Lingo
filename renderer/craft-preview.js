@@ -2,7 +2,7 @@
 export function createCraftPreviews({state,call}){
  const cache=new Map(),pending=new Map();let tail=Promise.resolve();
  const signature=f=>JSON.stringify([f.path,f.fingerprint,f.width,f.height,f.layers,f.artboards,f.mixedTextEdits,f.artworkHides,f.containerEdits,f.extractedContainers,state.records],(key,value)=>key==='transformSelected'?undefined:value);
- function needs(f){return f?.backend==='artcraft'&&f.layers.some(l=>l.nativeCreation&&l.recordId&&!l.skipExport&&!l.issues?.length&&(f.engine==='photocraft'||f.engine==='vectorcraft'&&f.containerEdits?.some(e=>e.textLayerId===l.id)));}
+ function needs(f){return f?.backend==='artcraft'&&f.layers.some(l=>l.nativeCreation&&l.recordId&&!l.skipExport&&!l.issues?.length&&(f.engine==='photocraft'||f.engine==='vectorcraft'));}
  function get(f){return needs(f)?cache.get(signature(f)):undefined;}
  async function prepare(plan,{files=state.files}={}){
   const proposal=structuredClone(plan);

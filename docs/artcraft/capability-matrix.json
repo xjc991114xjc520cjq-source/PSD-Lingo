@@ -271,11 +271,13 @@
     },
     {
       "id": "design_layout",
-      "photocraft": "synthetic-new-text-native-draft-accept-reject-stop-and-project-recovery-tested;full-workflow-incomplete",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
+      "photocraft": "bounded-new-text-real-native-candidate-accept-reject-stop-recovery-production-reopen-JPG-verified;full-workflow-incomplete",
+      "vectorcraft": "bounded-new-text-real-native-candidate-accept-reject-stop-recovery-production-reopen-JPG-verified;full-workflow-incomplete",
+      "productWorkflow": "real-renderer-preload-IPC-deterministic-proposal-and-review;single-board-new-text;no-external-model-design-acceptance",
       "evidence": [
-        "work/evidence/craft-design-layout-1795801475994/verified.json"
+        "work/evidence/craft-design-layout-1795801475994/verified.json",
+        "work/evidence/craft-design-layout-1795812899299/verified.json",
+        "work/evidence/craft-design-layout-1795812909492/verified.json"
       ]
     },
     {
@@ -731,5 +733,38 @@
       "screenshot": "work/evidence/mixed-ui-1795812586353/page.png",
       "nodeTargeted": 12
     }
+  },
+  "nativeDesignCandidateDelivery": {
+    "status": "bounded-both-engines-verified",
+    "scope": "single-600x400-board-approved-new-text-right-align-shrunk-expanded-frame",
+    "nodeRegression": 1147,
+    "nodeLog": "work/design-vector-native-node.log",
+    "verified": [
+      "native-draft-review-images",
+      "unmodified-live-controls-during-review",
+      "approved-frame-contains-actual-ink",
+      "right-edge-follows-current-frame",
+      "accept-commit",
+      "reject-rollback",
+      "stopped-inflight-result-discard",
+      "saved-project-recovery-identical-PNG",
+      "ordinary-button-native-save-reopen-identical-PNG",
+      "actual-JPEG-signature-and-600x400-decode",
+      "unchanged-source-and-approved-copy"
+    ],
+    "pending": [
+      "all-business-workflows",
+      "external-model-and-customer-design-acceptance",
+      "all-source-types-and-board-arrangements"
+    ],
+    "evidence": [
+      "work/evidence/craft-design-layout-1795812899299/verified.json",
+      "work/evidence/craft-design-layout-1795812909492/verified.json"
+    ],
+    "regressionEvidence": [
+      "work/evidence/creation-ui-1795812833468/verified.json",
+      "work/evidence/assistant-vector-native-design-1795812865097/verified.json"
+    ],
+    "integrationChange": "VectorCraft standalone native creations now use the same native-measured proposal as PhotoCraft and container-linked Vector creations"
   }
 }

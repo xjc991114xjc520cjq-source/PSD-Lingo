@@ -1,0 +1,17 @@
+const {app,BrowserWindow}=require('electron'),fs=require('node:fs/promises'),path=require('node:path'),assert=require('node:assert/strict'),esbuild=require('esbuild');
+const root=path.resolve(__dirname,'..'),out=path.join(root,'work/gift-caption/ui');let win;
+app.setPath('userData',out+'/profile');
+app.whenReady().then(async()=>{try{
+ await fs.mkdir(out,{recursive:true});await fs.writeFile(out+'/index.html','<!doctype html><meta charset=utf-8><main class="sku-form"></main>');
+ win=new BrowserWindow({show:false,width:1100,height:820,webPreferences:{contextIsolation:true,backgroundThrottling:false}});await win.loadFile(out+'/index.html');const js=s=>win.webContents.executeJavaScript(s);
+ const code=esbuild.buildSync({stdin:{contents:"import {installSkuProductMapping} from './renderer/sku-product-mapping.js';window.installSkuProductMapping=installSkuProductMapping;",resolveDir:root},bundle:true,write:false,format:'iife'}).outputFiles[0].text;await js(code);
+ await js(`window.calls=[];window.panel=installSkuProductMapping({dialog:document,call:async(method,args)=>{calls.push({method,args});if(method==='skuProductList')return [];if(method==='skuProductAnalyze')throw Error('captured analysis');throw Error(method);},toast:m=>window.notice=m});void 0;`);
+ await js(`for(const [id,value] of Object.entries({Source:'source.psb',Book:'table.xlsx',Sheet:'Current',Fields:'Price=C:price,Gift=E:gift',NoteCol:'F',NoteGiftCol:'G'})){const input=document.getElementById('skuProduct'+id);input.value=value;input.dispatchEvent(new Event('input'));}window.saved=panel.capture();void 0;`);
+ await js(`document.getElementById('skuProductAnalyze').click()`);for(let i=0;i<20;i++){if(await js(`calls.some(c=>c.method==='skuProductAnalyze')`))break;await new Promise(r=>setTimeout(r,25));}
+ const args=await js(`calls.find(c=>c.method==='skuProductAnalyze').args`);assert.deepEqual(args.selection.fields[1],{key:'Gift',column:'E',role:'gift',noteColumn:'F',noteGiftNameColumn:'G'});
+ await js(`document.getElementById('skuProductNoteCol').value='';panel.restore(saved);`);assert.equal(await js(`document.getElementById('skuProductNoteCol').value`),'F');assert.equal(await js(`document.getElementById('skuProductNoteGiftCol').value`),'G');
+ const report={id:'m',source:{path:'source.psb',boards:[]},workbook:{path:'table.xlsx'},selection:args.selection,report:{identityDigest:'d',options:{},boards:[{boardId:1,boardName:'A',status:'proposed',rowId:'r',candidates:[]}],rows:[{id:'r',row:2,name:'A',fields:[{key:'Gift',role:'gift',state:'value',value:'Cap 价值9元',cell:'E2',note:{value:'Delivery note',state:'value',cell:'F2'}}]}]}};
+ await js(`window.report=${JSON.stringify(report)};panel.loadReview(report);`);assert.equal(await js(`document.getElementById('skuProductNoteCol').value`),'F');assert.match(await js(`document.getElementById('skuProductPanel').textContent`),/图片下方说明：Delivery note/);
+ await js(`window.review=installSkuProductMapping({dialog:document,call:async()=>[],toast:()=>{},reviewOnly:true});void 0;`);assert.ok(await js(`document.querySelectorAll('#skuProductNoteCol')[0].closest('label').hidden`));
+ await fs.writeFile(out+'/verified.json',JSON.stringify({passed:true,realRenderer:true,selectionCarriesNoteColumns:true,rawRestore:true,savedSelectionRestore:true,visibleNote:true,reviewOnlyHidesSettings:true},null,2));console.log(out);win.destroy();app.exit(0);
+ }catch(e){console.error(e);if(win&&!win.isDestroyed())win.destroy();app.exit(1);}});

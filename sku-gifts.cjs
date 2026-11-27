@@ -8,6 +8,16 @@ function parseGifts(value){
  return chunks.map(raw=>{const m=/^(.+?)\s*(?:价值|价值约)\s*[¥￥]?\s*(\d+(?:\.\d+)?)\s*元\s*$/.exec(raw.trim());if(!m)throw Error('赠品需明确名称与价值格式，无法安全分解：'+raw);return {name:m[1].trim(),value:m[2]};});
 }
 function matchGifts(value,catalog){return parseGifts(value).map(g=>{const candidates=catalog.assets.filter(a=>normalize(a.name)===normalize(g.name));if(candidates.length!==1)throw Error('赠品PNG缺失或重名，不能猜型号或颜色：'+g.name);return {...g,asset:candidates[0]};});}
+// A note belongs to this approved product row, never to a remembered gift family.
+function giftNotes(gifts,field,targetName){
+ const note=field.note;if(!note||note.state!=='value'||!String(note.value||'').trim())return gifts;
+ if(!gifts.length)throw Error('本产品有赠品说明，但没有赠品；请核对 '+(note.cell||field.cell));
+ const target=note.giftName||targetName;
+ if(gifts.length>1&&!target)throw Error('本产品有多个赠品，请明确说明属于哪个赠品：'+note.cell);
+ const matches=gifts.filter(g=>!target||normalize(g.name)===normalize(target));
+ if(matches.length!==1)throw Error('赠品说明对应的赠品不在本产品中：'+(target||note.cell));
+ return gifts.map(g=>g===matches[0]?{...g,note:{...note,sourceSheet:field.sourceSheet,sourceWorkbookFingerprint:field.sourceWorkbookFingerprint}}:g);
+}
 async function scanGiftAssets(directory,{imageInfo}={}){
  if(!path.isAbsolute(directory||''))throw Error('请选择赠品PNG文件夹');const real=await fs.realpath(directory),assets=[];
  const entries=await fs.readdir(real,{withFileTypes:true});if(entries.length>2000)throw Error('赠品目录超过2000项，请缩小范围');
@@ -30,7 +40,7 @@ function singleGiftParts(parts){
  const order=[name,value,...lines.map((_,i)=>i).filter(i=>i!==name&&i!==value)];return order.flatMap((i,j)=>j?[breaks[j-1],...lines[i]]:lines[i]);
 }
 // Preserve supplied multi-gift slots, including their original separator objects.
-function templateGiftSlots(container,objects,gifts){
+function templateGiftSlots(container,objects,gifts,frame){
  if(gifts.length<2)return null;
  const direct=objects.filter(o=>o.steps.length===container.steps.length&&o.nativePath.length===container.nativePath.length+1&&container.nativePath.every((v,i)=>o.nativePath[i]===v)&&o.steps.slice(0,-1).every((s,i)=>JSON.stringify(s.path)===JSON.stringify(container.steps[i].path)));
  const images=direct.filter(o=>['smart','pixel'].includes(o.kind)&&o.box?.[2]>0&&o.box?.[3]>0).sort((a,b)=>a.box[0]-b.box[0]);
@@ -47,13 +57,13 @@ function templateGiftSlots(container,objects,gifts){
    return {path:o.nativePath,original,spans:spans.filter(s=>s.text.length)};
   });
   if(!hasName||!hasValue)throw Error('赠品模板原位替换缺少名称或价值文字');
-  return {imagePath:image.nativePath,imageBox:image.box,texts:changes};
+  const left=i?separators.find(o=>o.box[0]+o.box[2]/2===cuts[i-1]).box[0]+separators.find(o=>o.box[0]+o.box[2]/2===cuts[i-1]).box[2]:frame[0],right=i<cuts.length?separators.find(o=>o.box[0]+o.box[2]/2===cuts[i]).box[0]:frame[0]+frame[2];return {imagePath:image.nativePath,imageBox:image.box,texts:changes,cell:[left,frame[1],right-left,frame[3]]};
  });
 }
 function giftAction({config,approved,catalog,objects,priceFields}){
  const fields=approved.fields.filter(f=>f.role==='gift');if(!fields.length){if(config)throw Error('产品批准记录没有role=gift字段，请先把赠品列纳入当前对应');return null;}
  if(fields.length!==1||!config||config.field!==fields[0].key||!catalog)throw Error('赠品字段需单独role=gift，并配置当前目录及模板赠品区域');
- const gifts=fields[0].state==='value'?matchGifts(fields[0].value,catalog):[];
+ const gifts=giftNotes(fields[0].state==='value'?matchGifts(fields[0].value,catalog):[],fields[0],config.noteTargetName);
  const layout=giftLayout(config,gifts.length);config=layout.config;
  const get=id=>{const o=objects.find(o=>o.id===id);if(!o)throw Error('赠品模板对象不属于选中模板块');return o;},container=get(config.containerId),prototype=get(config.textObjectId);
  const {contains}=require('./sku-price-structure.cjs');
@@ -64,7 +74,11 @@ function giftAction({config,approved,catalog,objects,priceFields}){
  let parts=config.textParts;if(!Array.isArray(parts)||!parts.some(p=>p.token==='name')||parts.some(p=>!Number.isInteger(p.sourceStart)||p.sourceStart<0||p.sourceStart>=prototype.original.length||p.token&&!['name','value'].includes(p.token)||!p.token&&(typeof p.text!=='string'||prototype.original.slice(p.sourceStart,p.sourceStart+p.text.length)!==p.text)))throw Error('赠品文案需从模板字形声明name/value分段，不能凭空添加营销文案');
  if(gifts.length===1)parts=singleGiftParts(parts);
  if(gifts.some(g=>g.value)&&!parts.some(p=>p.token==='value'))throw Error('赠品有价值字段，模板必须落实该字段');
- const content=config.contentObjectIds?.map(get);if(content&&(!content.length||new Set(config.contentObjectIds).size!==content.length||!content.some(o=>o.id===prototype.id)||content.some(o=>o.id===container.id||!contains(container,o)||o.steps.length!==prototype.steps.length||o.nativePath.length!==container.nativePath.length+1)))throw Error('赠品内容需明确该组内直接子对象，包括名称原型，不含背景或价格');
+ const imageNote=config.imageNote?get(config.imageNote.textObjectId):null;
+ if(gifts.some(g=>g.note)&&!imageNote)throw Error('本产品需要赠品下方说明，请先从所附模板选择说明小字原型，不可忽略说明或借用名称字形');
+ if(imageNote&&(imageNote.kind!=='text'||imageNote.id===prototype.id||!contains(container,imageNote)||imageNote.steps.length!==prototype.steps.length||imageNote.nativePath.length!==container.nativePath.length+1||config.supportingTextObjectIds?.includes(imageNote.id)||config.readingObjectIds?.includes(imageNote.id)))throw Error('赠品下方说明需使用同组独立文字原型，不能引用名称、价格或保留标签');
+ if(config.imageNote?.gap!==undefined&&(!Number.isFinite(config.imageNote.gap)||config.imageNote.gap<0||config.imageNote.gap>box[3]/2))throw Error('赠品小字间距需依据本模板给出有效局部间距');
+ const content=config.contentObjectIds?.map(get);if(imageNote&&content&&!content.some(o=>o.id===imageNote.id))content.push(imageNote);if(content&&(!content.length||new Set(content.map(o=>o.id)).size!==content.length||!content.some(o=>o.id===prototype.id)||content.some(o=>o.id===container.id||!contains(container,o)||o.steps.length!==prototype.steps.length||o.nativePath.length!==container.nativePath.length+1)))throw Error('赠品内容需明确该组内直接子对象，包括名称原型，不含背景或价格');
  const alignment=config.alignmentReferenceId?get(config.alignmentReferenceId):null;if(alignment&&(contains(alignment,container)||!contains(container,alignment)||content?.some(o=>contains(o,alignment))))throw Error('赠品对齐参照必须是保留在赠品组内的标签或分隔线');
  const common=(config.emptyRemoveObjectIds||[]).map(get);if(common.some(o=>contains(o,container)||contains(container,o)||priceFields.some(f=>f.objectIds.some(id=>contains(o,get(id))))))throw Error('空赠品附属清理不能删除价格区域');
  const reading=(config.readingObjectIds||[]).map(get);if(new Set(config.readingObjectIds||[]).size!==reading.length||reading.some(o=>!contains(container,o)||o.nativePath.length!==container.nativePath.length+1||content?.some(c=>c.id===o.id)&&!(o.kind==='text'&&/^[+＋]$/.test(o.original?.trim()))))throw Error('赠品阅读组需明确直接子层中的保留红标、标签、分割线或加号，不能混入被替换的图文或背景');
@@ -73,11 +87,11 @@ function giftAction({config,approved,catalog,objects,priceFields}){
  const normalized=f=>Array.isArray(f)&&f.length===4&&f.every(Number.isFinite)&&f[0]>=0&&f[1]>=0&&f[2]>0&&f[3]>0&&f[0]+f[2]<=1&&f[1]+f[3]<=1;
  if(!normalized(config.imageFrame)||!normalized(config.textFrame)||!['left','center','right'].includes(config.textAnchor||'center'))throw Error('赠品单元需明确等比图片区域和文案区域（0至1），不能拉伸图片');
  if(config.imageFrame[0]<config.textFrame[0]+config.textFrame[2]&&config.imageFrame[0]+config.imageFrame[2]>config.textFrame[0]&&config.imageFrame[1]<config.textFrame[1]+config.textFrame[3]&&config.imageFrame[1]+config.imageFrame[3]>config.textFrame[1])throw Error('赠品图片与文案区域不能重叠');
- return {mode:'gift-replace',readingOffset:offset,readingPaths:reading.map(o=>o.nativePath),...(alignment?{alignmentReferencePath:alignment.nativePath}:{}),templateSlots:templateGiftSlots(container,content||objects,gifts),...(content?{contentPaths:content.map(o=>o.nativePath)}:{}),steps:container.steps,objectId:container.id,prototypePath:prototype.nativePath,...(supporting.length?{supportingPaths:supporting.map(o=>o.nativePath)}:{}),original:prototype.original,prototypeStyles:prototype.styles,frame:box,axis:config.axis||'horizontal',imageFrame:config.imageFrame,textFrame:config.textFrame,textAnchor:config.textAnchor||'center',unitAlignment:config.unitAlignment||'center',gifts:gifts.map(g=>({...g,spans:parts.map(p=>({text:p.token?g[p.token]:p.text,sourceStart:p.sourceStart}))})),emptyRemoves:gifts.length?[]:common.map(o=>({mode:'remove',steps:o.steps,objectId:o.id,name:o.name,original:o.original})),reference:{field:fields[0].key,cell:fields[0].cell,original:fields[0].value,...(layout.variant==='default'?{}:{layoutVariant:layout.variant}),gifts:gifts.map(g=>({name:g.name,value:g.value,assetName:g.asset.name,fingerprint:g.asset.fingerprint}))}};
+ return {mode:'gift-replace',readingOffset:offset,readingPaths:reading.map(o=>o.nativePath),...(alignment?{alignmentReferencePath:alignment.nativePath}:{}),...(imageNote?{imageNote:{path:imageNote.nativePath,original:imageNote.original,...(config.imageNote.gap===undefined?{}:{gap:config.imageNote.gap})}}:{}),templateSlots:templateGiftSlots(container,(content||objects).filter(o=>o!==imageNote),gifts,box),...(content?{contentPaths:content.map(o=>o.nativePath)}:{}),steps:container.steps,objectId:container.id,prototypePath:prototype.nativePath,...(supporting.length?{supportingPaths:supporting.map(o=>o.nativePath)}:{}),original:prototype.original,prototypeStyles:prototype.styles,frame:box,axis:config.axis||'horizontal',imageFrame:config.imageFrame,textFrame:config.textFrame,textAnchor:config.textAnchor||'center',unitAlignment:config.unitAlignment||'center',gifts:gifts.map(g=>({...g,spans:parts.map(p=>({text:p.token?g[p.token]:p.text,sourceStart:p.sourceStart}))})),emptyRemoves:gifts.length?[]:common.map(o=>({mode:'remove',steps:o.steps,objectId:o.id,name:o.name,original:o.original})),reference:{field:fields[0].key,cell:fields[0].cell,original:fields[0].value,...(layout.variant==='default'?{}:{layoutVariant:layout.variant}),gifts:gifts.map(g=>({name:g.name,value:g.value,assetName:g.asset.name,fingerprint:g.asset.fingerprint,...(g.note?{note:g.note}:{})}))}};
 }
 async function giftVisualReferences(reference,catalog){
  if(!reference)return [];const visuals=[];
- for(const g of reference.gifts){const asset=catalog.assets.find(a=>a.fingerprint===g.fingerprint&&a.name===g.assetName);if(!asset)throw Error('赠品审验参考不属于当前目录');const bytes=await fs.readFile(asset.path);if(hash(bytes)!==asset.fingerprint)throw Error('赠品审验前PNG已变化');let image=require('electron').nativeImage.createFromBuffer(bytes);if(image.isEmpty())throw Error('赠品审验参考无法解码');const b=asset.inkBox;image=image.crop({x:b[0],y:b[1],width:b[2],height:b[3]});const size=image.getSize();if(Math.max(size.width,size.height)>384){const scale=384/Math.max(size.width,size.height);image=image.resize({width:Math.max(1,Math.round(size.width*scale)),height:Math.max(1,Math.round(size.height*scale))});}visuals.push({name:g.name,value:g.value,fingerprint:g.fingerprint,dataURL:image.toDataURL()});
+ for(const g of reference.gifts){const asset=catalog.assets.find(a=>a.fingerprint===g.fingerprint&&a.name===g.assetName);if(!asset)throw Error('赠品审验参考不属于当前目录');const bytes=await fs.readFile(asset.path);if(hash(bytes)!==asset.fingerprint)throw Error('赠品审验前PNG已变化');let image=require('electron').nativeImage.createFromBuffer(bytes);if(image.isEmpty())throw Error('赠品审验参考无法解码');const b=asset.inkBox;image=image.crop({x:b[0],y:b[1],width:b[2],height:b[3]});const size=image.getSize();if(Math.max(size.width,size.height)>384){const scale=384/Math.max(size.width,size.height);image=image.resize({width:Math.max(1,Math.round(size.width*scale)),height:Math.max(1,Math.round(size.height*scale))});}visuals.push({name:g.name,value:g.value,...(g.note?{note:g.note.value}:{}),fingerprint:g.fingerprint,dataURL:image.toDataURL()});
  }return visuals;
 }
-module.exports={normalize,parseGifts,matchGifts,scanGiftAssets,giftAction,giftVisualReferences};
+module.exports={giftNotes,normalize,parseGifts,matchGifts,scanGiftAssets,giftAction,giftVisualReferences};

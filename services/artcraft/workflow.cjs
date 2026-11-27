@@ -38,7 +38,7 @@ class ArtcraftWorkflow{
   for(const a of actions)await doc.session.execute(a.mode==='clear'?'layer.delete':'layer.setProps',doc.kind==='photocraft'?{layer:a.layerId,...(a.mode==='hidden'?{visible:false}:{})}:{id:a.layerId,...(a.mode==='hidden'?{visible:false}:{})});
  }
  async preflightEdits(doc,file,before){
-    require('./containers.cjs').validate(file.containerEdits,before,file.jobs.map(j=>j.layerId),{artworkHides:file.artworkHides});
+    require('./containers.cjs').validate(file.containerEdits,before,file.jobs.map(j=>j.layerId),{artworkHides:file.artworkHides,creations:file.jobs.filter(j=>j.nativeCreation)});
     require('../../artwork-visibility.cjs').validateArtworkHides(file.artworkHides,{objects:before.artworkObjects,format:before.format,jobs:[...(file.jobs||[]),...(file.mixedTextEdits||[]),...(file.typographyEdits||[])],textActions:file.textActions});
     require('../../native-text-objects.cjs').validateTextActions(file.textActions,{layers:before.layers,jobs:file.jobs});
     for(const job of [...file.jobs,...(file.mixedTextEdits||[])]){

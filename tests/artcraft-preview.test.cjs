@@ -22,3 +22,7 @@ test('isolated layout drafts render without mutating the workspace and reject re
 test('a restored identical project starts its own preview while an old owner request settles',async()=>{
  const {createCraftPreviews}=await load(),{f,state,plan}=fixture();let release,started,calls=0;const began=new Promise(r=>started=r),wait=new Promise(r=>release=r),cache=createCraftPreviews({state,call:async(_m,p)=>{calls++;if(calls===1){started();await wait;}return measured(p);}}),old=cache.prepare(plan);await began;state.files=[structuredClone(f)];const fresh=cache.prepare(plan),rejected=assert.rejects(old,/项目在原生文字预览期间已变化/);release();await rejected;assert.equal((await fresh).files[0].jobs[0].previewLayout.size,30);assert.equal(calls,2);assert.equal(cache.get(state.files[0]).image,'native-image');
 });
+test('VectorCraft creations linked to a modified container use the complete native proposal',async()=>{
+ const {createCraftPreviews}=await load(),{f,state,plan}=fixture();f.engine='vectorcraft';plan.files[0].engine='vectorcraft';f.containerEdits=[{layerId:2,textLayerId:-1,box:[10,20,140,50]}];plan.files[0].containerEdits=structuredClone(f.containerEdits);let calls=0;
+ const cache=createCraftPreviews({state,call:async(_m,p)=>{calls++;assert.deepEqual(p.files[0].containerEdits,f.containerEdits);return measured(p);}});assert.equal(cache.needs(f),true);await cache.prepare(plan);assert.equal(calls,1);assert.equal(cache.get(f).image,'native-image');f.containerEdits[0].textLayerId=-2;assert.equal(cache.needs(f),false);assert.equal(cache.get(f),undefined);
+});

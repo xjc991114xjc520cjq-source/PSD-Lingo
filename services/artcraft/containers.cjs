@@ -37,10 +37,11 @@ function catalogue(nodes,boards,roots){
  }
  return result;
 }
-function validate(edits,metadata,textIds,{artworkHides=[]}={}){
+function validate(edits,metadata,textIds,{artworkHides=[],creations=[]}={}){
+ const creationTexts=edits?.length?creations.map(job=>{const board=require('./creation.cjs').creationBoard(job,metadata);return {id:job.layerId,supported:true,...boardFields(board)};}):[];
  require('../../container-edit.cjs').validateContainerEdits(edits,{width:metadata.width,height:metadata.height,textIds,containers:metadata.containers});
  for(const edit of edits||[]){
-  const shape=metadata.containers.find(c=>c.id===edit.layerId),text=metadata.layers.find(l=>l.id===edit.textLayerId);
+  const shape=metadata.containers.find(c=>c.id===edit.layerId),text=[...metadata.layers,...creationTexts].find(l=>l.id===edit.textLayerId);
   if(shape?.nativeKind!=='ai-rectangle'||shape.engine!=='vectorcraft')throw Error('当前Craft容器尚未接通验收');
   if(!text||!text.supported||boardKey(text)!==boardKey(shape)||!contains(shape.boardBox,edit.box,0))throw Error('Craft容器必须与关联文字在同一真实画板内');
   if(edit.radii?.some(r=>r!==0)||edit.sourceRadii?.some(r=>r!==0))throw Error('VectorCraft 直角矩形容器暂不支持改变圆角');

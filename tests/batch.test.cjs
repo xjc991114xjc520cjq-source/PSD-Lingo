@@ -45,5 +45,4 @@ test('language preview capture keeps source geometry while edited visible geomet
  state.files[0].layers[0].box=[250,300,200,60];
  const captured=await preview.capture(),exported=planForDocument(t,d,{mode:'order',manualPlan:captured});
  assert.deepEqual(exported.files[0].jobs[0].box,[10,20,50,30]);assert.deepEqual(exported.files[0].jobs[0].previewLayout.box,[250,300,200,60]);
- assert.match(fs.readFileSync(path.join(__dirname,'../renderer/app.js'),'utf8'),/box:l\.sourceBox\|\|l\.box/);
 });

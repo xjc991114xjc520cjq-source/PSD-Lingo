@@ -597,12 +597,14 @@
       "corpus": "pending-terminal-result",
       "cli": "built-and-native-combined-ui-assistant-regressions-passed",
       "latestCompleteRun": {
-        "passed": 6286,
-        "failed": 1,
+        "passed": 6287,
+        "failed": 0,
         "ignored": 42,
         "targets": 45,
-        "log": "work/photocraft-final-complete-tests.log",
-        "failure": "dropping_a_waited_command_cancels_its_job timing assumption"
+        "exitCode": 0,
+        "sourceCommit": "a986beea8668cac1a08fa675f111071d260cd800",
+        "log": "work/photocraft-after-cancel-complete-tests.log",
+        "verification": "work/photocraft-after-cancel-complete-verified.json"
       },
       "fixedAutomationLib": {
         "passed": 139,
@@ -612,7 +614,15 @@
         "log": "work/photocraft-automation-cancel-deterministic.log",
         "stabilityLogs": "work/photocraft-cancel-stability-1.log through -5.log"
       },
-      "patchReplay": "10-patches-reproduce-608729c4eabdcbb2160c7f3bb6c72d7394f47e70"
+      "patchReplay": "10-patches-reproduce-608729c4eabdcbb2160c7f3bb6c72d7394f47e70",
+      "previousCompleteRun": {
+        "passed": 6286,
+        "failed": 1,
+        "ignored": 42,
+        "targets": 45,
+        "log": "work/photocraft-final-complete-tests.log",
+        "failure": "dropping_a_waited_command_cancels_its_job timing assumption"
+      }
     },
     "explicitEngineRouting": "main-settings-and-workflow-share-absolute-exe-path-resolution;defaults-retained;full-main-process-acceptance-incomplete"
   },

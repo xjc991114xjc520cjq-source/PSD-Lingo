@@ -39,3 +39,5 @@ C盘增量缓存已移到D:/PSD-Lingo/work/artcraft-target/photocraft-gnu-increm
 最终全包重跑exit101，6286通过/1失败/42忽略：取消测试假定blur超过100ms，在快路径失效。a986beea8668cac1a08fa675f111071d260cd800/0010以仅cfg(test)启动边界oneshot代替速度假设，先启动真实任务/装备Abandon，在结果发布前drop实际future，再观察真实cancelled和原稿不变。139库测试连续6轮通过；automation严格Clippy通过work/photocraft-final-cancel-clippy.log。不是正常取消算法改动；全包命令原失败不删改，42忽略及语料未通过继续保留。当前10补丁完整重放tree608729c4eabdcbb2160c7f3bb6c72d7394f47e70与a986bee相同，CLI仍准确归属此前c82ca17构建/既有哈希。
 
 追加a986bee最终Wasm终态0，23 crates及HEIF通过，work/photocraft-after-cancel-wasm.log。
+
+四核心包完整复跑最终终态0：在a986beea8668cac1a08fa675f111071d260cd800执行 `cargo +1.95.0-x86_64-pc-windows-gnu test -p photocraft-io -p photocraft-text -p photocraft-engine -p photocraft-automation --lib --tests`，45个测试目标共6287通过、0失败、42忽略。完整日志work/photocraft-after-cancel-complete-tests.log，汇总work/photocraft-after-cancel-complete-verified.json。旧两次exit101/6286通过1失败的记录保留；此次以同一最终源码实际整条命令成功关闭取消时序失败，不以139专项替代整套命令。42项忽略测试未转成通过；四包不是未运行的其他crate。CLI仍为c82ca17实际构建/原SHA256，a986bee仅测试同步差异，不冒称已重编CLI。release语料依旧原session81372运行、未有终态。

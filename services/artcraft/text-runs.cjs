@@ -6,12 +6,13 @@ function mapRuns(kind,original,target,runs,spans){
  let mapping=[];
  if(spans){
   if(!Array.isArray(spans)||spans.map(s=>s.text).join('').replace(/\r\n?/g,'\n')!==target)throw Error('样式映射文案与目标不一致');
-  for(const [index,s]of spans.entries()){
+  for(const s of spans){
    if(typeof s.text!=='string'||!Number.isInteger(s.sourceStart)||s.sourceStart<0||s.sourceStart>=original.length)throw Error('样式映射源索引无效');
    const prefix=original.slice(0,s.sourceStart);if(/[\uD800-\uDBFF]$/.test(prefix))throw Error('样式映射不能切开代理对');
-   const start=[...prefix].length,next=spans[index+1]?.sourceStart;
-   const stop=Number.isInteger(next)&&next>s.sourceStart?[...original.slice(0,next)].length:src.length;
-   [...s.text.replace(/\r\n?/g,'\n')].forEach((_,i)=>mapping.push(Math.min(start+i,stop-1)));
+   // Each approved span names one source character's complete style, matching
+   // the existing Illustrator contract even when a span crosses source runs.
+   const start=[...prefix].length;
+   [...s.text.replace(/\r\n?/g,'\n')].forEach(()=>mapping.push(start));
   }
  }else{
   let prefix=0;while(prefix<Math.min(src.length,dst.length)&&src[prefix]===dst[prefix])prefix++;

@@ -26,35 +26,41 @@ class ArtcraftDocument {
    const first=runs?.[0]?.style||{},font=first.postscript_name||first.font_family||'';
    const node=this.kind==='vectorcraft'?await this.session.execute('document.node',{id:n.id}):undefined;
    const geometry=require('./text-metadata.cjs').textMetadata(this.kind,text,node);
-   layers.push({id:n.id,name:n.name,group:n.ancestors.map(a=>a.name).join(' / '),original,box,font,family:first.font_family,fontStyle:first.font_style||'Regular',tracking:first.tracking||0,...geometry,recordId:null,suggestedId:null,hidden,locked,visible:!hidden,supported:!hidden&&!locked,issues:[...(hidden?['隐藏文字层']:[]),...(locked?['文字层或分组已锁定']:[])],engine:this.kind,engineRuns:runs,engineText:text,engineNode:node,enginePath:n.ancestors.map(a=>a.id).concat(n.id)});
+   const mixed=this.kind==='vectorcraft'?require('./mixed-text.cjs').describe(text.runs):{};
+   layers.push({id:n.id,name:n.name,group:n.ancestors.map(a=>a.name).join(' / '),original,box,font,family:first.font_family,fontStyle:first.font_style||'Regular',tracking:first.tracking||0,...geometry,...mixed,recordId:null,suggestedId:null,hidden,locked,visible:!hidden,supported:!hidden&&!locked&&!mixed.issues,issues:[...(mixed.issues||[]),...(hidden?['隐藏文字层']:[]),...(locked?['文字层或分组已锁定']:[])],engine:this.kind,engineRuns:runs,engineText:text,engineNode:node,enginePath:n.ancestors.map(a=>a.id).concat(n.id)});
   }
   const boards=this.kind==='vectorcraft'?(raw.artboards||[]).map((b,i)=>({id:i+1,name:b.name,box:[b.x,b.y,b.width,b.height]})):nodes.filter(n=>n.artboard?.rect).map(n=>({id:n.id,name:n.name,box:n.artboard.rect}));
   const width=raw.width||Math.max(...boards.map(b=>b.box[0]+b.box[2]),1),height=raw.height||Math.max(...boards.map(b=>b.box[1]+b.box[3]),1);
   const actualBoards=boards.length?boards:[{boardKey:'canvas',name:'整个画布',box:[0,0,width,height]}];
   for(const l of layers){const bs=actualBoards.filter(b=>l.box[0]<b.box[0]+b.box[2]&&l.box[0]+l.box[2]>b.box[0]&&l.box[1]<b.box[1]+b.box[3]&&l.box[1]+l.box[3]>b.box[1]);l.boardNames=bs.map(b=>b.name);if(bs.length===1){Object.assign(l,require('../../board-identity.cjs').boardFields(bs[0]));l.boardBox=bs[0].box;}}
   const nativeVectorRoots=this.kind==='vectorcraft'?await Promise.all((raw.layers||[]).map(n=>this.session.execute('document.node',{id:n.id}))):undefined;
+  const nativeVectorThreads=this.kind==='vectorcraft'?await this.session.execute('text.thread.info',{}):undefined;
   const nativePhotoShapes=this.kind==='photocraft'?await Promise.all(nodes.filter(n=>n.kind==='Shape').map(n=>this.session.execute('shape.info',{layer:n.id}))):undefined;
   if(this.kind==='photocraft'){const flatById=new Map(nodes.map(n=>[n.id,n]));function order(list){list.forEach((n,i)=>{const flat=flatById.get(n.id);flat.stackIndex=i;order(n.children||[]);});}order(raw.layers);for(const l of layers){const n=flatById.get(l.id);Object.assign(l,{parentId:n.ancestors.at(-1)?.id??null,stackIndex:n.stackIndex});}}
   if(nativeVectorRoots){const order=require('./containers.cjs').stacking(nativeVectorRoots);for(const l of layers)Object.assign(l,order.get(l.id));}
   const artworkObjects=nativeVectorRoots?require('./artwork.cjs').catalogue(nodes,actualBoards,nativeVectorRoots):[];
   const containers=nativeVectorRoots?require('./containers.cjs').catalogue(nodes,actualBoards,nativeVectorRoots):require('./photo-containers.cjs').catalogue(nodes,actualBoards,nativePhotoShapes);
   const mode=raw.mode||raw.colorMode,colorMode={Rgb:3,Cmyk:4,Gray:1,Grayscale:1,Lab:9}[mode];
-  return {width,height,bitsPerChannel:this.kind==='photocraft'?raw.depth:8,colorMode,resolution:raw.resolution||72,layers,containers,artboards:actualBoards,artworkObjects,nativeVectorRoots,nativePhotoShapes,format:this.kind==='vectorcraft'?'AI':path.extname(this.source||'.psd').slice(1).toUpperCase(),backend:'artcraft',engine:this.kind,engineWarnings:[...this.warnings],engineUnsupported:nodes.filter(n=>/smart/i.test(n.kind)).map(n=>({id:n.id,name:n.name,reason:'嵌套对象处理尚待接通验收'})),raw};
+  return {width,height,bitsPerChannel:this.kind==='photocraft'?raw.depth:8,colorMode,resolution:raw.resolution||72,layers,containers,artboards:actualBoards,artworkObjects,nativeVectorRoots,nativeVectorThreads,nativePhotoShapes,format:this.kind==='vectorcraft'?'AI':path.extname(this.source||'.psd').slice(1).toUpperCase(),backend:'artcraft',engine:this.kind,engineWarnings:[...this.warnings],engineUnsupported:nodes.filter(n=>/smart/i.test(n.kind)).map(n=>({id:n.id,name:n.name,reason:'嵌套对象处理尚待接通验收'})),raw};
  }
  text(id){return this.session.execute(this.kind==='photocraft'?'type.info':'text.getRange',this.kind==='photocraft'?{layer:id}:{id});}
- async replace(id,{original,target,spans}){
+ async replace(id,{original,target,spans,scale=1,anchor='left'}){
   const current=normalizeText((await this.text(id)).text);
   if(current!==normalizeText(original))throw Error('原文已变化，不能继续写入');
   if(typeof target!=='string')throw Error('缺少目标文案');
   const rendered=normalizeText(target);
   const sourceRuns=(await this.text(id)).runs;
-  const mapped=require('./text-runs.cjs').mapRuns(this.kind,current,rendered,sourceRuns,spans);
+  let mapped=require('./text-runs.cjs').mapRuns(this.kind,current,rendered,sourceRuns,spans);
+  if(spans&&(this.kind!=='vectorcraft'||!['left','center','right'].includes(anchor)))throw Error('混合文字原生类型或对齐无效');
+  const beforeInk=spans?await this.inkBounds(id):undefined;
+  if(spans)mapped=mapped.map(r=>({...r,style:require('./mixed-text.cjs').scaledStyle(r.style,scale)}));
   if(this.kind==='photocraft'){
    this.addWarnings(await this.session.execute('type.edit',{layer:id,text:rendered}));
    for(const run of mapped)this.addWarnings(await this.session.execute('type.setStyle',{layer:id,range:[run.start,run.end],...require('./text-runs.cjs').photoStyle(run.style)}));
   }else{
    this.addWarnings(await this.session.execute('text.editRange',{id,start:0,end:Buffer.byteLength(current),runs:mapped.map(r=>({text:r.text,style:r.style}))}));
   }
+  if(beforeInk){const after=await this.inkBounds(id),factor={left:0,center:.5,right:1}[anchor],dx=beforeInk[0]+beforeInk[2]*factor-after[0]-after[2]*factor;this.addWarnings(await this.session.execute('object.move',{ids:[id],dx,dy:0}));const final=await this.inkBounds(id);if(Math.abs(final[0]+final[2]*factor-beforeInk[0]-beforeInk[2]*factor)>.01)throw Error('混合文字实际字形对齐锚点核验失败');}
   const written=await this.text(id);if(normalizeText(written.text)!==rendered)throw Error('引擎写入后文字核对失败');
   const actualRuns=this.kind==='photocraft'?written.runs:require('./text-runs.cjs').vectorRuns(written.runs);
   for(let index=0;index<[...rendered].length;index++){

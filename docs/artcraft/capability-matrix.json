@@ -253,9 +253,13 @@
     {
       "id": "edit_mixed_text",
       "photocraft": "not-verified",
-      "vectorcraft": "not-verified",
+      "vectorcraft": "native-point-area-scaling-anchoring-verified;assistant-preview-recovery-verified;ui-run-disabled-pending-shared-fix",
       "productWorkflow": "not-connected",
-      "evidence": []
+      "evidence": [
+        "work/evidence/mixed-text-1795811686196/verified.json",
+        "work/evidence/mixed-restrictions-1795812158541/verified.json",
+        "work/evidence/mixed-ui-1795811805799/failure-state.json"
+      ]
     },
     {
       "id": "edit_text",
@@ -667,6 +671,47 @@
     ],
     "pending": [
       "customer-visual-acceptance"
+    ]
+  },
+  "vectorCraftMixedText": {
+    "status": "native-verified-ui-delivery-blocked",
+    "sourceKinds": [
+      "point",
+      "area"
+    ],
+    "anchors": [
+      "left",
+      "center",
+      "right"
+    ],
+    "scales": [
+      0.75,
+      1.25,
+      1.6
+    ],
+    "verified": [
+      "complete-character-style-source-mapping",
+      "font-face-preflight",
+      "native-ink-horizontal-anchor",
+      "unchanged-baseline",
+      "background-reopened-PNG-pixel-equality",
+      "duplicate-board-native-delivery-JPG",
+      "other-board-preservation",
+      "actual-thread-refusal",
+      "actual-overflow-refusal",
+      "assistant-edit-undo-redo-project-recovery-preview"
+    ],
+    "pending": [
+      "shared-workflow-run-button",
+      "full-UI-delivery",
+      "customer-visual-acceptance",
+      "unsupported-path-transformed-threaded-types"
+    ],
+    "adobe": "retained",
+    "evidence": [
+      "work/evidence/mixed-text-1795811686196/verified.json",
+      "work/evidence/mixed-restrictions-1795812158541/verified.json",
+      "work/evidence/mixed-ui-1795811805799/failure-state.json"
     ]
   }
 }

@@ -28,24 +28,27 @@ class ArtcraftWorkflow{
   }finally{doc.close();}
  }
  assertSupported(file){
+  if((file.jobs||[]).some(job=>Object.hasOwn(job,'spans')))throw Error('普通改字计划不能携带混合样式分段，请使用 mixedTextEdits');
   if(file.extractedContainers?.length&&(file.engine||selectedEngine(file.path,'artcraft'))!=='photocraft')throw Error('VectorCraft extractedContainers 尚未接通验收，已停止制作');
   for(const job of file.jobs||[])if((job.position||job.smart||job.manual)&&!job.previewLayout)throw Error('ArtCraft 排版参数缺少对应预览合同');
-  for(const edit of file.mixedTextEdits||[])if((edit.scale??1)!==1)throw Error('ArtCraft 混合文字缩放尚未接通验收');
  }
  async applyActions(doc,actions=[],metadata,jobs=[]){
   require('../../native-text-objects.cjs').validateTextActions(actions,{layers:metadata.layers,jobs});
   for(const a of actions)await doc.session.execute(a.mode==='clear'?'layer.delete':'layer.setProps',doc.kind==='photocraft'?{layer:a.layerId,...(a.mode==='hidden'?{visible:false}:{})}:{id:a.layerId,...(a.mode==='hidden'?{visible:false}:{})});
  }
  async preflightEdits(doc,file,before){
+    this.assertSupported(file);
     before=require('./extraction.cjs').prepare(before,file.extractedContainers,doc.sourceHash,{textActions:file.textActions});
     require('./containers.cjs').validate(file.containerEdits,before,file.jobs.map(j=>j.layerId),{artworkHides:file.artworkHides,creations:file.jobs.filter(j=>j.nativeCreation)});
     require('../../artwork-visibility.cjs').validateArtworkHides(file.artworkHides,{objects:before.artworkObjects,format:before.format,jobs:[...(file.jobs||[]),...(file.mixedTextEdits||[]),...(file.typographyEdits||[])],textActions:file.textActions});
     require('../../native-text-objects.cjs').validateTextActions(file.textActions,{layers:before.layers,jobs:file.jobs});
+    await require('./mixed-text.cjs').preflight(doc,file.mixedTextEdits,before,{jobs:file.jobs,textActions:file.textActions});
     for(const job of [...file.jobs,...(file.mixedTextEdits||[])]){
      if(job.nativeCreation){require('./creation.cjs').creationBoard(job,before);await doc.resolveFont(job.previewLayout.font);continue;}
      const l=before.layers.find(l=>l.id===job.layerId);
-     if(!l||!l.supported||l.original!==job.original)throw Error('原始文字或可编辑状态已变化：'+job.layerId);
-     if(!job.spans&&(l.font!==job.font||l.size!==job.size||JSON.stringify(l.box)!==JSON.stringify(job.box)))throw Error('文字层元数据校验失败：'+job.layerId);
+     const mixed=(file.mixedTextEdits||[]).includes(job);
+     if(!l||!l.supported&&!mixed||l.original!==job.original)throw Error('原始文字或可编辑状态已变化：'+job.layerId);
+     if(!mixed&&(l.font!==job.font||l.size!==job.size||JSON.stringify(l.box)!==JSON.stringify(job.box)))throw Error('文字层元数据校验失败：'+job.layerId);
     }
     require('../typography.cjs').validateTypographyEdits(file.typographyEdits);
     for(const edit of file.typographyEdits||[]){const layer=before.layers.find(l=>l.id===edit.layerId);if(!layer||!layer.supported||layer.original!==edit.original||layer.font!==edit.font)throw Error('字体修改的原始对象已变化');await doc.resolveFont(edit.typography.font);}
@@ -88,15 +91,19 @@ class ArtcraftWorkflow{
  }
  async background(file,ids,options={}){
   this.assertSupported({...options,path:file,jobs:[]});
-  if(options.mixedTextEdits?.length)throw Error('ArtCraft 混合文字背景预览尚未接通验收');
   const doc=await this.document(selectedEngine(file,'artcraft'),file);
   try{
    const metadata=require('./extraction.cjs').prepare(await doc.open(file),options.extractedContainers,doc.sourceHash,{textActions:options.textActions});
    if(options.fingerprint&&doc.sourceHash!==options.fingerprint)throw Error('原稿已变化');
+   const backgroundJobs=ids.map(layerId=>({layerId})),mixed=require('./mixed-text.cjs');
+   await mixed.preflight(doc,options.mixedTextEdits,metadata,{jobs:backgroundJobs,textActions:options.textActions});
+   for(const edit of options.mixedTextEdits||[])await doc.replace(edit.layerId,edit);
+   require('../typography.cjs').validateTypographyEdits(options.typographyEdits);
+   for(const edit of options.typographyEdits||[]){const layer=metadata.layers.find(l=>l.id===edit.layerId);if(!layer||!layer.supported||layer.original!==edit.original||layer.font!==edit.font)throw Error('字体修改的原始对象已变化');await doc.applyTypography(edit.layerId,edit.typography);}
    require('./containers.cjs').validate(options.containerEdits,metadata,ids,{artworkHides:options.artworkHides});
    const mappedContainerEdits=await require('./extraction.cjs').materialize(doc,options.extractedContainers,options.containerEdits,metadata);
    await require('./containers.cjs').apply(doc,mappedContainerEdits);
-   require('../../artwork-visibility.cjs').validateArtworkHides(options.artworkHides,{objects:metadata.artworkObjects,format:metadata.format,jobs:ids.map(layerId=>({layerId})),textActions:options.textActions});
+   require('../../artwork-visibility.cjs').validateArtworkHides(options.artworkHides,{objects:metadata.artworkObjects,format:metadata.format,jobs:[...backgroundJobs,...(options.mixedTextEdits||[]),...(options.typographyEdits||[])],textActions:options.textActions});
    await this.applyArtwork(doc,options.artworkHides);
    await this.applyActions(doc,options.textActions,metadata,ids.map(layerId=>({layerId})));
    for(const id of ids){
@@ -105,8 +112,9 @@ class ArtcraftWorkflow{
     if(!metadata.layers.some(l=>l.id===id))throw Error('背景预览文字不存在：'+id);await doc.session.execute('layer.setProps',doc.kind==='photocraft'?{layer:id,visible:false}:{id,visible:false});
    }
    let image;
+   if(doc.warnings.length)throw Error('引擎报告格式差异，需核验：'+doc.warnings.join('；'));
    if(metadata.artboards.length>1||metadata.artboards.some(b=>b.box[0]!==0||b.box[1]!==0))image=(await require('./overview.cjs').exportOverview(doc,metadata,this.nativeImage)).image;
-   else{const output=path.join(doc.directory,'background.png');await doc.exportImage(output);image='data:image/png;base64,'+(await fs.readFile(output)).toString('base64');}
+   else{const output=path.join(doc.directory,'background.png');await doc.exportImage(output);require('./raster-warnings.cjs').assertRasterWarnings(doc.exportWarnings,'png');image='data:image/png;base64,'+(await fs.readFile(output)).toString('base64');}
    await doc.verifySource();return image;
   }finally{doc.close();}
  }

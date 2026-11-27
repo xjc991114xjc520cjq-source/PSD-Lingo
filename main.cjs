@@ -237,7 +237,7 @@ ipcMain.handle('save-project',safeOperation('save-project',async project => {
 }));
 async function hydrateSavedProject(data,{readCache=new Map(),onProgress=()=>{},verifiedSources,runtime}={}){
   if (data.version !== 1 || !Array.isArray(data.files) || !Array.isArray(data.records) || data.files.length > 100) throw new Error('项目格式不正确。');
-  for (const record of data.records) if (typeof record.target !== 'string' || hash(record.target) !== record.digest) throw new Error('项目文案校验失败。');
+  const pendingFontSources=require('./services/font-source-recovery.cjs').pendingFontSources(data);
   const files = [];
   for (const file of data.files) {
     if (file.demo) { files.push(file); continue; }
@@ -251,7 +251,7 @@ async function hydrateSavedProject(data,{readCache=new Map(),onProgress=()=>{},v
     }
     files.push({...restored, ...loaded});
   }
-  return {...data, files};
+  return require('./services/font-source-recovery.cjs').recoverFontSources({...data,files},pendingFontSources);
 }
 ipcMain.handle('load-project',safeOperation('load-project',async (options = {}) => {
   let selected;

@@ -8,17 +8,23 @@
   "tools": [
     {
       "id": "typography_fonts",
-      "photocraft": "not-verified",
+      "photocraft": "bounded-PSD-PSB-depth2-real-renderer-native-workflow-verified",
       "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "productWorkflow": "Photo-deep-text-only;all-other-combinations-pending",
+      "evidence": [
+        "work/evidence/craft-native-text-1795823004173/psd/ui-verified.json",
+        "work/evidence/craft-native-text-1795823004173/psb/ui-verified.json"
+      ]
     },
     {
       "id": "configure_typography",
-      "photocraft": "not-verified",
+      "photocraft": "bounded-PSD-PSB-depth2-real-renderer-native-workflow-verified",
       "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "productWorkflow": "Photo-deep-text-only;all-other-combinations-pending",
+      "evidence": [
+        "work/evidence/craft-native-text-1795823004173/psd/ui-verified.json",
+        "work/evidence/craft-native-text-1795823004173/psb/ui-verified.json"
+      ]
     },
     {
       "id": "audit_images",
@@ -108,17 +114,23 @@
     },
     {
       "id": "inspect_native_text",
-      "photocraft": "not-verified",
+      "photocraft": "bounded-PSD-PSB-depth2-real-renderer-native-workflow-verified",
       "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "productWorkflow": "Photo-deep-text-only;all-other-combinations-pending",
+      "evidence": [
+        "work/evidence/craft-native-text-1795823004173/psd/ui-verified.json",
+        "work/evidence/craft-native-text-1795823004173/psb/ui-verified.json"
+      ]
     },
     {
       "id": "configure_native_text",
-      "photocraft": "not-verified",
+      "photocraft": "bounded-PSD-PSB-depth2-real-renderer-native-workflow-verified",
       "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "productWorkflow": "Photo-deep-text-only;all-other-combinations-pending",
+      "evidence": [
+        "work/evidence/craft-native-text-1795823004173/psd/ui-verified.json",
+        "work/evidence/craft-native-text-1795823004173/psb/ui-verified.json"
+      ]
     },
     {
       "id": "inspect_artboards",
@@ -1003,18 +1015,55 @@
     ]
   },
   "photoCraftNestedTextNative": {
-    "status": "native-proof-only;Sparkit-deep-text-tools-not-connected",
-    "scope": "two-embedded-levels;ordinary-Arial-text;PSD-and-PSB",
-    "sourceCommit": "efaedaaed67bcedbc45806cbca514985dcbe05da",
-    "patch": "docs/artcraft/patches/photocraft/0011-smart-canvas-type-origin.patch",
-    "cliSha256": "7E69FE1587F56446CD2B3AD54DC2AC6290A77A504A239AA9D1E346B3169288E8",
-    "evidence": "work/evidence/photo-nested-text-1795821218415/verified.json",
+    "status": "bounded-Photo-deep-native-workflow-verified",
+    "scope": "PSD-PSB;two-embedded-levels;mixed-size-color;root-and-deep-typography;shared-instances;affine-perspective",
+    "sourceCommit": "fb60ca56c86afe67aba38cc5537311770bcbec25",
+    "cliSha256": "AA071A1C1D8E4CE434CBF7D8F203873C26EF4FA8CA7FC2E684D0ED759D3F2873",
+    "evidence": "work/evidence/craft-native-text-1795823004173",
     "invalidatedEarlierEvidence": "work/evidence/photo-nested-text-1795820534280/invalidated.json",
     "failureEvidence": "work/evidence/photo-nested-text-1795820622276/error.txt",
-    "engineLib": {"passed":3644,"failed":0,"ignored":16,"log":"work/photo-nested-engine-lib.log"},
+    "engineLib": {
+      "passed": 3645,
+      "failed": 0,
+      "ignored": 16,
+      "log": "work/photo-native-placement-engine-lib.log"
+    },
     "photoArtboardRegression": "work/evidence/craft-artboards-native-psd-1795821179085/ui-verified.json",
-    "pending": ["Sparkit-scan-configure-preview-save-restore-export", "stable-nested-identities-and-parent-coordinate-mapping", "shared-instances-and-transforms-and-clipping", "new-source-full-IO-automation-corpus-and-Wasm-gates"],
-    "adobe": "retained;not-invoked"
+    "pending": [
+      "prepare_text_replacements-demand-handoff",
+      "embedded-AI-linked-Warp-hidden-locked-editing",
+      "all-effect-style-mask-combinations",
+      "all-pause-cancel-resume",
+      "full-main-startup-licensing-task-authorization",
+      "new-source-full-IO-automation-corpus-Wasm-gates",
+      "customer-performance-and-visual-acceptance"
+    ],
+    "adobe": "retained;not-invoked",
+    "patches": [
+      "docs/artcraft/patches/photocraft/0011-smart-canvas-type-origin.patch",
+      "docs/artcraft/patches/photocraft/0012-smart-placement-inspection.patch"
+    ],
+    "nodeRegression": {
+      "passed": 1181,
+      "failed": 0,
+      "log": "work/craft-native-text-font-node.log"
+    },
+    "verified": [
+      "stable-native-identities",
+      "real-placement-and-intermediate-clipping",
+      "shared-partial-approval-refused",
+      "cross-board-incremental-scan",
+      "source-preservation",
+      "native-save-independent-reopen-snapshot-and-parent-PNG",
+      "renderer-preload-IPC-actual-main-functions",
+      "scan-plan-undo-redo",
+      "new-font-SHA256-and-restricted-legacy-migration",
+      "tampered-legacy-refused-workspace-preserved",
+      "ordinary-save-open-new-scan-identical-preview",
+      "export_files-final-JPEG-exact-byte-audit-transport"
+    ],
+    "sharedFontPatch": "4497f34 (source c59f0b8)",
+    "reviewVerdict": "deterministic;not-customer-visual-acceptance"
   },
   "vectorCraftArtboards": {
     "scope": "ordinary-8bit-RGB-AI;native-two-board-source-and-three-board-composition;groups-opacity-hidden-locks-and-outside-objects",

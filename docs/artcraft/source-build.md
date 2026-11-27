@@ -1,5 +1,9 @@
 # 本机 PhotoCraft 源码构建
 
+最新状态（2026-11-28）：PhotoCraft深层文字已接入实际renderer/preload/IPC及main函数：PSD/PSB两层嵌入混合字号/颜色、共享实例/跨重名板增量扫描、真实仿射/投影位置、局部位移/行距、全文字体组合、撤销重做、保存恢复及最终JPG传输通过。字体共享补丁c59f0b8已合入4497f34，真实新字体摘要、受限旧记录迁移及篡改拒绝/工作区保留通过。证据 work/evidence/craft-native-text-1795823004173；1181项Node通过。源码fb60ca5/补丁0012新增真实smartPlacement，当前CPU CLI SHA256 AA071A1C1D8E4CE434CBF7D8F203873C26EF4FA8CA7FC2E684D0ED759D3F2873；完整engine lib3645通过、16忽略。审验回包确定性，完整main授权启动、SKU/多语言/全部组合及新源码全门禁尚未完成，原Adobe保留，未发布。见practice-records/2026-11-28-craft-native-text/实施与验收.md。
+
+以下保留较早阶段记录；旧CLI哈希与验证范围不替代上述当前状态。
+
 最新嵌套文字源码修复：efaedaaed67bcedbc45806cbca514985dcbe05da，补丁0011同步智能对象裁切时文字缓存/内存与持久TySh平移。CPU CLI 已实际重编（--no-default-features），SHA256 7E69FE1587F56446CD2B3AD54DC2AC6290A77A504A239AA9D1E346B3169288E8。新增源码专项、真实PSD/PSB两层回嵌可见字形/保存重开和既有画板全链路通过；完整engine lib回归3644通过、0失败、16忽略（work/photo-nested-engine-lib.log）。历史a986bee的四包/语料结果不自动算作新源码全门禁。见practice-records/2026-11-28-photocraft-nested-text/实施与验收.md，初次白图测试的误判已撤回并保留失败证据。
 
 当前源码为忽略目录 `work/engines/photocraft-0.23.1`，十项可移植补丁见 `patches/photocraft/`（第五项修正字体夹具整数字重类型，第六项修正取消测试的工作内存规模，第七项等价简化三处格式谓词，第八项整理命令守卫，第九项修复Windows目录链接测试夹具，第十项以真实启动边界同步取消测试）。安装版与试编译产物分离；只有实际编译、专项、格式/结构/样式重开及业务验收通过后，才可将试编译产物用于集成。准备工具链不代表引擎修复已通过。

@@ -1,5 +1,9 @@
 # PhotoCraft / VectorCraft 集成验收
 
+最新状态（2026-11-28）：PhotoCraft深层文字已接入实际renderer/preload/IPC及main函数：PSD/PSB两层嵌入混合字号/颜色、共享实例/跨重名板增量扫描、真实仿射/投影位置、局部位移/行距、全文字体组合、撤销重做、保存恢复及最终JPG传输通过。字体共享补丁c59f0b8已合入4497f34，真实新字体摘要、受限旧记录迁移及篡改拒绝/工作区保留通过。证据 work/evidence/craft-native-text-1795823004173；1181项Node通过。源码fb60ca5/补丁0012新增真实smartPlacement，当前CPU CLI SHA256 AA071A1C1D8E4CE434CBF7D8F203873C26EF4FA8CA7FC2E684D0ED759D3F2873；完整engine lib3645通过、16忽略。审验回包确定性，完整main授权启动、SKU/多语言/全部组合及新源码全门禁尚未完成，原Adobe保留，未发布。见practice-records/2026-11-28-craft-native-text/实施与验收.md。
+
+以下保留较早阶段记录；旧CLI哈希与验证范围不替代上述当前状态。
+
 最新：PhotoCraft智能对象裁切遗漏持久文字平移已修复（源码efaedaa，补丁0011）。实际PSD/PSB两层嵌套文字修改、回嵌、父图可见字形及保存重开通过，work/evidence/photo-nested-text-1795821218415/verified.json；3644项engine lib通过/16忽略，既有Photo画板真实UI闭环回归通过。首次白图测试误判已撤回并保留失效说明。Sparkit inspect_native_text/configure_native_text尚未接通Craft，此项仅证明原生基础，不标记深层业务完成。详细记录practice-records/2026-11-28-photocraft-nested-text/实施与验收.md。
 
 目标仍在进行：两款引擎作为新增后端覆盖灵搭现有完整流程；保留 Photoshop / Illustrator；未测试和失败的流程不得记为完成。功能清单见 capability-matrix.json。

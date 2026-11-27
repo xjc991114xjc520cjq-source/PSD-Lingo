@@ -37,7 +37,7 @@ export function createAgentWorkspace({state,call,importOriginal,render,history,f
     if(plan&&!plan.nativeTextScanId)throw Error('已有模板计划，请先完成或撤回，再修改全文字体');
     const existing=plan?.boards.flatMap(b=>b.changes)||[],changes=[];
     for(const l of f.layers.filter(l=>updates.has(l.id))){const previous=existing.find(c=>c.layerId===l.id);if(previous){changes.push({...previous,layout:{...previous.layout,coordinateSpace:'object-document',typography:updates.get(l.id)}});continue;}
-     const id='font:'+f.nativeTextScanId+':'+l.id,record={id,target:l.original,digest:'font-source:'+f.fingerprint};records.push(record);
+     const id='font:'+f.nativeTextScanId+':'+l.id,digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(l.original))),v=>v.toString(16).padStart(2,'0')).join(''),record={id,target:l.original,digest};if(!isCurrent())throw interrupted('任务已变化');records.push(record);
      const runs=l.mixedStyleRuns?.length?l.mixedStyleRuns.map(r=>({from:r.from,to:r.to})):[{from:0,to:l.original.length}];
      const spans=runs.map(r=>({text:l.original.slice(r.from,r.to),sourceStart:r.from})).filter(s=>s.text);if(spans.map(s=>s.text).join('')!==l.original)throw Error('字符样式范围不完整，请重新读取该文字');
      changes.push({layerId:l.id,original:l.original,recordIds:[id],spans,anchor:l.alignment||'left',reason:'用户要求仅修改字体，保留原文与换行',layout:{coordinateSpace:'object-document',typography:updates.get(l.id)}});

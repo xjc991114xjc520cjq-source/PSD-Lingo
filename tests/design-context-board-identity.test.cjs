@@ -1,0 +1,27 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {buildDesignLayoutRequest}=require('../design-layout-context.cjs'),{planAiFile}=require('../design-layout-planner.cjs'),{boardKey}=require('../board-identity.cjs');
+const checks=()=>require('../services/design-composition.cjs').dimensions.map(id=>({id,verdict:'accept',evidence:'Synthetic composition inspected'}));
+function fixture(identity={},otherIdentity){const base={id:1,name:'Title',font:'Arial',size:20,box:[30,30,160,30],boardNames:['Same'],boardBox:[0,0,300,200],recordId:'r',original:'Heading',...identity},layers=[base];if(otherIdentity)layers.push({...base,id:2,name:'Other',box:[350,40,160,30],boardBox:[320,0,300,200],...otherIdentity});return {file:{format:'PSD',width:640,height:400,layers,containers:[],artworkObjects:[{objectId:'art',kind:'image',box:[20,100,80,50],boardKey:base.boardKey,boardId:base.boardId,boardNames:base.boardNames,boardBox:base.boardBox}]},records:[{id:'r',target:'Approved heading'}],fitText:()=>({ok:true,width:120,height:20,lines:['Approved heading']})};}
+const proposal=l=>({layerKey:String(l.id),font:l.font,weight:'original',stretchX:100,stretchY:100,box:[l.box[0]+2,l.box[1],l.box[2],l.box[3]],size:l.size,leading:24,tracking:0,alignment:'left',reason:'Synthetic visual placement',containerEdit:null,relationGroup:'title',paragraphs:null});
+for(const [name,identity,other]of [
+ ['canvas',{boardKey:'canvas',boardNames:['整个画布'],boardBox:[0,0,640,400]}],
+ ['explicit engine key',{boardKey:'photocraft:document-root'}],
+ ['same-name native IDs with engine keys',{boardKey:'engine:first',boardId:7},{boardKey:'engine:second',boardId:8}],
+ ['legacy native IDs',{boardId:7},{boardId:8}],
+ ['legacy geometry',{},{}],
+ ['overlapping same-name engine keys',{boardKey:'engine:first'},{boardKey:'engine:second',box:[30,120,160,30],boardBox:[0,0,300,200]}]
+])test('design context, proposal, candidate review and image requests retain '+name,async()=>{
+ const f=fixture(identity,other),original=JSON.stringify(f.file),expected=boardKey(f.file.layers[0]),requests=[],visuals=[],context=buildDesignLayoutRequest({...f,layer:f.file.layers[0]});
+ assert.equal(context.layers[0].boardKey,identity.boardKey);assert.equal(context.layers[0].boardId,identity.boardId);assert.deepEqual(context.layers[0].boardNames,f.file.layers[0].boardNames);assert.deepEqual(context.layers[0].boardBox,f.file.layers[0].boardBox);assert.equal(context.artworkObjects[0].boardKey,identity.boardKey);assert.equal(context.artworkObjects[0].boardId,identity.boardId);assert.deepEqual(context.artworkObjects[0].boardBox,f.file.layers[0].boardBox);
+ const result=await planAiFile({...f,targetIds:[1],getVisual:async q=>{visuals.push(q);assert.equal(q.boardKey,expected);assert.equal(q.boardId,identity.boardId);return [{stage:'source',dataURL:'synthetic-source'},{stage:'current',dataURL:'synthetic-current'}];},call:async(_n,r)=>{requests.push(r);assert.equal(r.activeBoard.boardKey,expected);assert.equal(r.activeBoard.boardId,identity.boardId);assert.deepEqual(r.activeBoard.box,f.file.layers[0].boardBox);assert.deepEqual(r.layers.map(l=>l.layerKey),['1']);assert.equal(r.layers[0].boardKey,identity.boardKey);return r.phase==='review'?{review:{groups:[{id:'title',verdict:'accept',designChecks:checks(),reason:'Synthetic rendered candidate accepted'}]}}:{proposals:[proposal(f.file.layers[0])]};}});
+ assert.equal(result.accepted.length,1);assert.deepEqual(requests.map(r=>r.phase),['propose','review']);assert.equal(visuals.length,2);assert.equal(result.working.layers[0].boardKey,identity.boardKey);assert.equal(JSON.stringify(f.file),original);
+});
+test('non-full layout image request also preserves explicit canvas identity',async()=>{
+ const f=fixture({boardKey:'canvas',boardNames:['整个画布'],boardBox:[0,0,640,400]});let seen;await planAiFile({...f,scope:'layer',layerId:1,getVisual:async q=>{seen=q;return [{stage:'current',quality:'native-background',dataURL:'synthetic'}];},call:async()=>({proposals:[]})});assert.equal(seen.boardKey,'canvas');assert.equal(seen.boardId,undefined);
+});
+
+test('rejected candidate and cached-baseline retry preserve explicit engine identity without committing rejected state',async()=>{
+ const f=fixture({boardKey:'engine:canvas',boardNames:['整个画布'],boardBox:[0,0,640,400]}),before=JSON.stringify(f.file),phases=[],images=[];let plans=0,reviews=0;
+ const result=await planAiFile({...f,targetIds:[1],getVisual:async q=>{images.push(q.boardKey);return [{stage:'source',dataURL:'synthetic-source'},{stage:'current',dataURL:'synthetic-current'}];},call:async(_n,r)=>{phases.push([r.phase,r.activeBoard.boardKey,r.layers[0].boardKey]);if(r.phase==='review')return {review:{groups:[{id:'title',verdict:++reviews===1?'revise':'accept',designChecks:checks(),reason:reviews===1?'Candidate needs more clearance':'Revised candidate has clearance'}]}};const p=proposal(f.file.layers[0]);p.box[0]+=++plans;return {proposals:[p]};}});
+ assert.equal(result.accepted.length,1);assert.equal(result.visualReviews.length,2);assert.deepEqual(phases,[['propose','engine:canvas','engine:canvas'],['review','engine:canvas','engine:canvas'],['propose','engine:canvas','engine:canvas'],['review','engine:canvas','engine:canvas']]);assert.deepEqual(images,['engine:canvas','engine:canvas','engine:canvas']);assert.equal(result.working.layers[0].boardKey,'engine:canvas');assert.equal(JSON.stringify(f.file),before);
+});

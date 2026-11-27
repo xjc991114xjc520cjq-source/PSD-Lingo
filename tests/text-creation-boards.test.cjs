@@ -1,0 +1,38 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),path=require('node:path');
+const {creationBoards,createTextLayer,validateCreation,photoshopTextObjects}=require('../native-text-objects.cjs');
+const {hash,validatePlan}=require('../core.cjs');
+const boards=[{id:1,name:'Same',box:[0,0,160,100]},{id:2,name:'Same',box:[210,30,120,80]}];
+const records=[{id:'r',target:'Approved',digest:hash('Approved')},{id:'s',target:'second',digest:hash('second')}];
+const args={boardKey:'id:2',boardId:2,box:[220,50,80,30],recordIds:['r','s'],separator:' ',reason:'Approved missing copy',style:{font:'ArialMT',size:12,color:'#112233',alignment:'left'}};
+const file=(format='AI')=>({format,width:330,height:110,artboards:structuredClone(boards),layers:[]});
+const job=l=>({...l,layerId:l.id,target:l.customText,override:{enabled:true,text:l.customText,sourceDigest:records[0].digest},previewLayout:{text:l.customText,breaks:[],box:l.box,font:l.font,weight:'regular',size:l.size,tracking:0,leading:14,stretchX:100,stretchY:100}});
+test('AI PSD PSB create into the second empty same-name board with stable identity and approved copy',()=>{
+ for(const format of ['AI','PSD','PSB']){const f=file(format),before=JSON.stringify(f),l=createTextLayer(f,args,records);assert.equal(l.boardKey,'id:2');assert.equal(l.boardId,2);assert.equal(l.nativeCreation.boardName,'Same');assert.deepEqual(l.boardBox,boards[1].box);assert.equal(l.customText,'Approved second');assert.deepEqual(l.copyAdjustment.recordIds,['r','s']);validateCreation(job(l),f);f.artboards.reverse();validateCreation(job(l),f);assert.equal(l.nativeCreation.boardId,2);f.artboards.reverse();assert.equal(JSON.stringify(f),before);
+ for(const patch of [{boardKey:'id:1'},{boardId:1},{boardName:'Other'},{box:[0,0,10,10]},{boardId:undefined,boardKey:undefined,boardName:'Same'}])assert.throws(()=>createTextLayer(f,{...args,...patch},records));
+ for(const patch of [{boardId:1},{boardKey:'id:1'},{boardBox:boards[0].box},{boardName:'Other'}])assert.throws(()=>validateCreation({...job(l),nativeCreation:{...l.nativeCreation,...patch}},f));
+ assert.throws(()=>validateCreation({...job(l),previewLayout:{...job(l).previewLayout,box:[0,0,10,10]}},f));
+ }});
+test('unique names, one native board and plain Photoshop canvases retain compatibility; created layers do not prove a source board',()=>{
+ for(const format of ['AI','PSD','PSB']){const f=file(format);f.artboards=[boards[1]];assert.equal(createTextLayer(f,{...args,boardKey:undefined,boardId:undefined,boardName:'Same'},records).boardId,2);}
+ const f={format:'PSD',width:300,height:100,layers:[]},l=createTextLayer(f,{...args,boardId:undefined,boardKey:undefined,box:[10,10,100,20]},records);assert.equal(l.boardKey,'canvas');validateCreation(job(l),f);assert.throws(()=>createTextLayer({...f,format:'AI'},args,records));
+ assert.throws(()=>validateCreation(job(createTextLayer(file(),args,records)),{format:'AI',width:330,height:110,layers:[createTextLayer(file(),args,records)]}));
+ const plan={version:1,records:structuredClone(records),files:[{...file(),path:'sample.ai',fingerprint:'verified',jobs:[job(createTextLayer(file(),args,records))]}]};assert.equal(validatePlan(plan),plan);plan.records[0].target='Unapproved';assert.throws(()=>validatePlan(plan));
+});
+test('ordinary PSD hierarchy retains empty artboard catalog and text membership without renaming',()=>{
+ const {extractLayers,extractBoards}=require('../metadata.cjs'),psd={children:boards.map((b,i)=>({id:b.id,name:b.name,artboard:{rect:{left:b.box[0],top:b.box[1],right:b.box[0]+b.box[2],bottom:b.box[1]+b.box[3]}},children:i?[{id:8,name:'text',text:{text:'Old',style:{font:{name:'Arial'},fontSize:12},shapeType:'point'},left:220,top:50,right:240,bottom:60}]:[]}))};
+ assert.deepEqual(extractBoards(psd),boards);assert.equal(extractLayers(psd)[0].boardId,2);assert.deepEqual(extractLayers(psd)[0].boardNames,['Same']);
+});
+function psNative(){let next=100;const groups=boards.map(b=>({typename:'LayerSet',id:b.id,name:b.name,layers:[],box:b.box}));for(const g of groups)g.artLayers={add(){const l={parent:g,id:next++,textItem:{},typename:'ArtLayer'};g.layers.push(l);return l;}};
+ const doc={layers:groups,width:{as:()=>330},height:{as:()=>110},artLayers:{add(){throw Error('top-level insertion forbidden')}}};
+ const scope={LayerKind:{TEXT:'text'},TextType:{POINTTEXT:'point'},Justification:{LEFT:'left'},SolidColor:function(){this.rgb={}},stringIDToTypeID:v=>v,charIDToTypeID:v=>v,ActionReference:function(){this.putIdentifier=(_,id)=>this.id=id;},executeActionGet:r=>({hasKey:k=>k==='artboard',getObjectValue:()=>({getObjectValue:()=>({getDouble:k=>{const b=groups.find(g=>g.id===r.id).box;return {left:b[0],top:b[1],right:b[0]+b[2],bottom:b[1]+b[3]}[k]}})})})};vm.createContext(scope);vm.runInContext(photoshopTextObjects,scope);return {scope,doc,groups};}
+test('Photoshop generated native code inserts inside second real artboard and rejects changed identity before insertion, without JSON runtime',()=>{
+ const {scope,doc,groups}=psNative(),j=job(createTextLayer(file('PSD'),args,records));scope.JSON=undefined;const l=scope.nativeNewText(doc,j);assert.equal(l.parent,groups[1]);assert.equal(groups[0].layers.length,0);assert.equal(l.textItem.contents,'Approved second');assert.equal(groups[1].name,'Same');assert.equal(scope.nativeCreationEncode(['a"\\\n',[1,2,3,4]]),JSON.stringify(['a"\\\n',[1,2,3,4]]));
+ for(const patch of [{boardId:1},{boardKey:'id:1'},{boardBox:boards[0].box},{boardName:'Changed'}])assert.throws(()=>scope.nativeNewText(doc,{...j,nativeCreation:{...j.nativeCreation,...patch}}));assert.equal(groups[1].layers.length,1);
+ const legacy={...j,nativeCreation:{color:'#112233',boardName:'Same',boardBox:boards[1].box}};assert.equal(scope.nativeCreationBoard(doc,legacy),groups[1]);
+});
+test('Illustrator native catalog covers empty boards and creation activates verified second board before adding text',()=>{
+ const scope={};vm.createContext(scope);vm.runInContext(require('../illustrator.cjs').native,scope);const a=boards.map(b=>({name:b.name,artboardRect:[b.box[0],110-b.box[1],b.box[0]+b.box[2],110-b.box[1]-b.box[3]]}));let active,created=0;a.setActiveArtboardIndex=i=>{active=i;};const d={artboards:a,textFrames:{add:()=>{assert.equal(active,1);created++;return {textRange:{characterAttributes:{}}};}}};scope.RGBColor=function(){};scope.apply=()=>{};const j=job(createTextLayer(file(),args,records)),r=[0,110,330,0];assert.equal(scope.creationAiBoards(d,r).length,2);assert.equal(scope.creationAiBoard(d,j,r),1);scope.newAiText(d,j,r);assert.equal(created,1);for(const patch of [{boardId:1},{boardKey:'id:1'},{boardBox:boards[0].box},{boardName:'Changed'}])assert.throws(()=>scope.newAiText(d,{...j,nativeCreation:{...j.nativeCreation,...patch}},r));assert.equal(created,1);
+});
+test('batch template hydration retains creation identity and approved multi-record references',async()=>{
+ const esbuild=require('esbuild'),m={exports:{}};vm.runInNewContext(esbuild.buildSync({entryPoints:[path.resolve(__dirname,'../renderer/batch-preview.js')],bundle:true,platform:'node',format:'cjs',write:false}).outputFiles[0].text,{module:m,exports:m.exports,require,structuredClone});const f={...file(),path:'sample.ai'},j=job(createTextLayer(f,args,records)),plan={records,files:[{path:f.path,jobs:[j]}]},[restored]=await m.exports.hydrateBatchFiles({items:[f],plan},async()=>structuredClone(f));assert.equal(restored.layers[0].nativeCreation.boardKey,'id:2');assert.deepEqual(JSON.parse(JSON.stringify(restored.layers[0].copyAdjustment.recordIds)),['r','s']);assert.equal(restored.layers[0].customText,'Approved second');
+});

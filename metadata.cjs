@@ -1,8 +1,10 @@
+function extractBoards(psd){const out=[];function walk(nodes){for(const l of nodes||[]){if(l.artboard?.rect){const r=l.artboard.rect;out.push({id:l.id,name:l.name||'画板',box:[r.left,r.top,r.right-r.left,r.bottom-r.top]});}if(l.children)walk(l.children);}}walk(psd.children);return out;}
 const {getRectangleGeometry}=require('./rectangle-shape.cjs');
 function extractLayers(psd) {
   const result = [];
-  function walk(nodes, parents = [], inheritedHidden = false, inheritedLocked = false) {
+  function walk(nodes, parents = [], inheritedHidden = false, inheritedLocked = false, board = null) {
     for (const layer of nodes || []) {
+      const r=layer.artboard?.rect,current=r?{boardId:layer.id,boardNames:[layer.name||'画板'],boardBox:[r.left,r.top,r.right-r.left,r.bottom-r.top]}:board;
       const hidden = inheritedHidden || !!layer.hidden;
       const locked = inheritedLocked || Object.values(layer.protected || {}).some(Boolean);
       if (layer.text) {
@@ -28,14 +30,14 @@ function extractLayers(psd) {
         const left = layer.left || 0, top = layer.top || 0, width = (layer.right || 0) - left, height = (layer.bottom || 0) - top;
         if (width <= 0 || height <= 0) issues.push('文字可见边界为空');
         const color = style.fillColor || {}; const cssColor = 'r' in color ? `rgb(${color.r},${color.g},${color.b})` : '#294638';
-        result.push({id: layer.id, name: layer.name || '未命名文字', group: parents.join(' / '), original: t.text,
+        result.push({...current,id: layer.id, name: layer.name || '未命名文字', group: parents.join(' / '), original: t.text,
           font: style.font?.name || '', size: visibleSize, minSize: Math.max(1, visibleSize * .75),
           scaleX: axisScaled ? tr[0] : 1, scaleY, aspectScale: axisScaled ? tr[0] / tr[3] : 1,
           box: [left, top, Math.max(1, width), Math.max(1, height)], color: cssColor,
           alignment: t.paragraphStyle?.justification || 'left', tracking: style.tracking || 0, leading: (style.leading || (style.fontSize || 16) * 1.2) * scaleY,
           supported: issues.length === 0, issues, recordId: null, suggestedId: null});
       }
-      if (layer.children) walk(layer.children, [...parents, layer.name || '分组'], hidden, locked);
+      if (layer.children) walk(layer.children, [...parents, layer.name || '分组'], hidden, locked,current);
     }
   }
   walk(psd.children);
@@ -64,4 +66,4 @@ function extractContainers(psd){
   }
   walk(psd.children);return result;
 }
-module.exports = {extractLayers,extractContainers};
+module.exports = {extractLayers,extractContainers,extractBoards};

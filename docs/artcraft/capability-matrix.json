@@ -766,5 +766,34 @@
       "work/evidence/assistant-vector-native-design-1795812865097/verified.json"
     ],
     "integrationChange": "VectorCraft standalone native creations now use the same native-measured proposal as PhotoCraft and container-linked Vector creations"
+  },
+  "photoCraftProductMappingPreview": {
+    "status": "native-store-and-component-preload-IPC-verified;full-main-and-SKU-production-incomplete",
+    "scope": "PSD-PSB-real-product-mapping-approval-and-full-source-board-viewer",
+    "identity": "binary-PSD-persistent-board-id-to-unique-PhotoCraft-runtime-id;name-and-full-box-must-match",
+    "nodeRegression": 1149,
+    "nodeLog": "work/product-preview-node.log",
+    "evidence": [
+      "work/evidence/craft-product-board-1795813506730/verified.json"
+    ],
+    "verified": [
+      "real-XLSX-and-source-index-matching",
+      "real-store-approval-persistence",
+      "same-name-boards-different-bounds-and-colors",
+      "full-resolution-JPEG",
+      "actual-component-click-and-display",
+      "concurrent-deduplication-and-cache",
+      "damaged-cache-rebuild",
+      "busy-uncached-refusal",
+      "changed-workbook-invalidates-cache-use",
+      "source-hash-unchanged"
+    ],
+    "pending": [
+      "full-main-process-licensing-and-settings-route",
+      "product-copy-and-template-production",
+      "gifts",
+      "all-business-SKU-flow"
+    ],
+    "adobe": "original-provider-retained"
   }
 }

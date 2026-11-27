@@ -244,6 +244,11 @@ async function hydrateSavedProject(data,{readCache=new Map(),onProgress=()=>{},v
     onProgress('正在读取原稿：'+file.name+'（'+(files.length+1)+' / '+data.files.length+'）');const key=path.resolve(file.path).toLowerCase();if(!readCache.has(key))readCache.set(key,(async()=>await require('./services/continuation-runtime.cjs').restoreFile(file,{runtime,verifiedSources,metadata:importedMetadata,imported,nativeText:nativeTextEngine,productCopy:productCopyEngine,onProgress})||await readPsd(file.path))());const loaded = {...await readCache.get(key)};if(file.artboardPlan&&!loaded.metadata){loaded.metadata=await readPhotoshopMetadata(path.join(app.getPath('userData'),'artboard-metadata',require('node:crypto').randomUUID()),file.path,{helperPath});if(await hashFile(file.path)!==loaded.fingerprint)throw Error('恢复画板计划时源文件已变化');importedMetadata.set(file.path,{fingerprint:loaded.fingerprint,metadata:loaded.metadata});}
     if (loaded.fingerprint !== file.fingerprint) throw new Error('原稿已改变：' + file.name + '。请重新导入并绑定。');
     let restored=file;if(file.nativeTextScanId||file.artboardPlan?.nativeTextScanId){if(psBusy||batchBusy)throw Error('请先完成当前原生任务再恢复嵌套文字');psBusy=true;try{loaded.metadata=await nativeTextEngine.inspect({source:{path:file.path,fingerprint:loaded.fingerprint},metadata:loaded.metadata||await actualMetadata(loaded)});restored={...file,nativeTextScanId:loaded.metadata.nativeTextScanId,artboardPlan:file.artboardPlan?{...file.artboardPlan,nativeTextScanId:loaded.metadata.nativeTextScanId}:undefined};if(restored.artboardPlan)require('./photoshop-artboard-plan.cjs').validateArtboardPlan(restored.artboardPlan,loaded.metadata);}finally{psBusy=false;}}
+    if(file.productCopyScanId||file.artboardPlan?.productCopyScanId){
+      if(file.nativeTextScanId||file.artboardPlan?.nativeTextScanId)throw Error('项目同时包含两种原生扫描计划，请重新确认');
+      if(psBusy||batchBusy)throw Error('请先完成当前原生任务再恢复产品改字');
+      psBusy=true;try{const recovered=await require('./services/product-copy-recovery.cjs').recoverProductCopy({file,loaded,records:data.records,mappings:productMappings,engine:productCopyEngine});loaded.metadata=recovered.metadata;restored={...file,productCopyScanId:recovered.metadata.productCopyScanId,artboardPlan:recovered.plan};}finally{psBusy=false;}
+    }
     files.push({...restored, ...loaded});
   }
   return {...data, files};

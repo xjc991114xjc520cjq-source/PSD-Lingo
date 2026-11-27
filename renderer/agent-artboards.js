@@ -1,10 +1,11 @@
 import {selectBoard,boardFields} from '../board-identity.cjs';
 import {interrupted} from '../services/operation-error.cjs';
-import {makeArtboardPlan,validateArtboardPlan,renameArtboardPlan,arrangeArtboardPlan,renamePlannedArtboards} from '../photoshop-artboard-plan.cjs';
+import {assertArtboardSupport,makeArtboardPlan,validateArtboardPlan,renameArtboardPlan,arrangeArtboardPlan,renamePlannedArtboards} from '../photoshop-artboard-plan.cjs';
 import {auditDesignFile} from '../design-document-audit.cjs';
 import {auditFailureSummary} from '../services/audit-failure-summary.cjs';
 export function configureArtboards(file,args,records){
  if(args.restore===true){delete file.artboardPlan;return;}
+ assertArtboardSupport(file);
  if(file.layers.some(l=>l.recordId||l.nativeCreation||l.nativeDisposition||l.manual||l.position||l.copyAdjustment)||file.containerEdits?.length||file.mixedTextEdits?.length||file.artworkHides?.length)throw Error('请先撤回普通改字或对象修改，再配置画板；画板改字应在boards.changes中一次指定，避免遗漏已有修改');
  file.artboardPlan=args.arrangeOnly?arrangeArtboardPlan(file,args):args.renameOnly?(file.artboardPlan?renamePlannedArtboards(file,args):renameArtboardPlan(file,args)):makeArtboardPlan(file,args,records);
 }

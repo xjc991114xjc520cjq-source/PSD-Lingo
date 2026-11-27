@@ -24,3 +24,22 @@ test('native artboard range correction targets the active duplicate and restores
  const script=compositionScript('C:/fixture.psd',[],'auto','C:/output'),native=script.slice(script.indexOf('function setBoardRect('),script.indexOf('function rect('));
  for(const fail of [false,true]){const original={id:1},target={id:2},work={activeLayer:original},rects=[];function Descriptor(){};Descriptor.prototype.putReference=Descriptor.prototype.putDouble=Descriptor.prototype.putObject=function(){};function Reference(){};Reference.prototype.putIdentifier=function(){};const ctx={work,ActionDescriptor:Descriptor,ActionReference:Reference,sid:x=>x,DialogModes:{NO:0},executeAction(){assert.equal(work.activeLayer,target,'Photoshop editArtboardEvent requires active target even with explicit ID');rects.push([0,0,680,900]);if(fail)throw Error('native write failed');}};vm.runInNewContext(native,ctx);if(fail)assert.throws(()=>ctx.setBoardRect(target,[0,0,680,900]),/native write/);else ctx.setBoardRect(target,[0,0,680,900]);assert.equal(work.activeLayer,original);assert.equal(rects.length,1);}
 });
+
+
+test('VectorCraft AI composition is explicitly gated and keeps AI output separate from Photoshop formats',()=>{
+ const {file,records}=fixture();Object.assign(file,{format:'AI',backend:'artcraft',engine:'vectorcraft'});
+ for(const outputFormat of ['auto','AI']){const p=makeArtboardPlan(file,{...args(),outputFormat},records);assert.equal(p.outputFormat,outputFormat);assert.equal(p.boards[0].changes[0].target,'$56.78');assert.deepEqual(p.boards[0].changes[0].spans,args().boards[0].changes[0].spans);assert.equal(validateArtboardPlan(p,file).length,2);}
+ for(const outputFormat of ['PSD','PSB'])assert.throws(()=>makeArtboardPlan(file,{...args(),outputFormat},records),/auto\/AI/);
+ for(const flags of [{},{backend:'adobe',engine:'illustrator'},{backend:'artcraft'},{engine:'vectorcraft'},{backend:'adobe',engine:'vectorcraft'},{backend:'artcraft',engine:'photocraft'}]){const unsupported={...file,backend:undefined,engine:undefined,...flags};assert.throws(()=>makeArtboardPlan(unsupported,args(),records),/未接通/);assert.throws(()=>renameArtboardPlan(unsupported,{names:[{boardId:10,name:'Next'}]}),/未接通/);const p=makeArtboardPlan(file,args(),records);assert.throws(()=>validateArtboardPlan(p,unsupported),/未接通/);}
+ for(const format of ['PSD','PSB'])assert.throws(()=>makeArtboardPlan({...file,format},{...args(),outputFormat:'AI'},records),/auto\/PSD\/PSB/);
+});
+
+test('VectorCraft rename arrange blank and restored plans retain identity copy and grid contracts',()=>{
+ const {file,records}=fixture();Object.assign(file,{format:'AI',backend:'artcraft',engine:'vectorcraft'});
+ let p=renameArtboardPlan(file,{names:[{boardId:10,name:'Renamed'}],outputFormat:'AI'});assert.equal(p.boards[0].templateId,10);assert.deepEqual(validateArtboardPlan(p,file)[0].box,file.artboards[0].box);
+ file.artboardPlan=makeArtboardPlan(file,args(),records);p=arrangeArtboardPlan(file,{rows:2,columns:1,gap:30,outputFormat:'AI',boardIndices:[1,0]});assert.equal(p.boards[1].changes[0].target,'$56.78');file.artboardPlan=p;
+ p=renamePlannedArtboards(file,{names:[{boardIndex:1,name:'Changed'}]});assert.equal(p.boards[1].templateId,10);assert.equal(p.outputFormat,'AI');assert.deepEqual(validateArtboardPlan(JSON.parse(JSON.stringify(p)),file).map(b=>b.box),[[0,0,800,600],[0,630,800,600]]);
+ p.boards[0]={name:'Blank',mode:'blank',templateId:null,size:[320,240],changes:[]};assert.deepEqual(validateArtboardPlan(p,file)[0].box,[0,0,320,240]);
+ p.boards[0].name=p.boards[1].name;assert.throws(()=>validateArtboardPlan(p,file),/名称/);
+ const a=args();a.boards[0].changes[0].recordIds=['unknown'];assert.throws(()=>makeArtboardPlan(file,a,records),/批准/);a.boards[0].changes[0].recordIds=['r'];file.layers[0].boardId=999;assert.throws(()=>makeArtboardPlan(file,a,records),/不属于/);
+});

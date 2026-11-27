@@ -523,7 +523,7 @@
     "sourceCommit": "1af30fabbcd779edc0754600e76e8a6ebd5fa8a9",
     "sha256": "D5E23DC05B9E966318929DA3AEDF9CC80142D1DDCA47EA5AE6E5D2143F3ACD71",
     "installedOfficialReplaced": false,
-    "fullSourceGates": "4815-library-tests-pass;30-crate-layer-check-pass;clippy-failed-existing-psd-codepage-nonminimal-bool;wasm-running;corpus-pending",
+    "fullSourceGates": "4815-library-tests-pass;30-crate-layers-pass;wasm-23-crates-and-heif-pass-before-final-predicate-edits;clippy-failed-two-existing-engine-collapsible-match;corpus-fetched-and-hash-verified-not-executed",
     "evidence": [
       "work/evidence/combined-preview-1795802847082/verified.json",
       "work/evidence/creation-ui-1795803076791/verified.json",
@@ -537,6 +537,14 @@
       "engine": 3643,
       "automation": 139,
       "ignored": 23
+    },
+    "latestSourceCommit": "9ba5b30237f6d52c6930a4ffe6c3f4939e4484c2",
+    "trialArtifactIncludesLatestPredicateChanges": false,
+    "predicateTests": {
+      "codepage": 37,
+      "nefc": 19,
+      "smartMap": 101,
+      "smartMapIgnored": 1
     }
   }
 }

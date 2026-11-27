@@ -1,0 +1,60 @@
+From 9ba5b30237f6d52c6930a4ffe6c3f4939e4484c2 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Sat, 28 Nov 2026 02:33:15 +0800
+Subject: [PATCH] Simplify equivalent format predicates for strict Clippy
+ checks
+
+---
+ crates/io/src/smart_map/import.rs | 8 ++++----
+ crates/psd/src/codepage.rs        | 2 +-
+ crates/raw/src/nefc.rs            | 2 +-
+ 3 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/crates/io/src/smart_map/import.rs b/crates/io/src/smart_map/import.rs
+index e381efe..4a95cdb 100644
+--- a/crates/io/src/smart_map/import.rs
++++ b/crates/io/src/smart_map/import.rs
+@@ -781,10 +781,10 @@ pub(super) fn gallery_item(f: &SmartFilter) -> Result<Descriptor, String> {
+         let params = e.get("params").filter(|v| v.is_object()).unwrap_or(e);
+         if let Some(k) = params.as_object().and_then(|o| {
+             o.keys().find(|k| {
+-                !is_meta(k)
+-                    && !["filter", "params", "visible"].contains(&k.as_str())
+-                    && !g.settings.iter().any(|(_, ours)| ours == k)
+-                    && !(key == "halftonePattern" && *k == "patternType")
++                !(is_meta(k)
++                    || ["filter", "params", "visible"].contains(&k.as_str())
++                    || g.settings.iter().any(|(_, ours)| ours == k)
++                    || key == "halftonePattern" && *k == "patternType")
+             })
+         }) {
+             return Err(format!("gallery setting `{key}.{k}` has no PSD equivalent"));
+diff --git a/crates/psd/src/codepage.rs b/crates/psd/src/codepage.rs
+index af472ea..763b13d 100644
+--- a/crates/psd/src/codepage.rs
++++ b/crates/psd/src/codepage.rs
+@@ -240,7 +240,7 @@ fn score(enc: &'static Encoding, name: &[u8], hint_letters: &std::collections::B
+                 // never writes this one, says the writer meant that ("état", not "Žtat").
+                 let written = |c: char| c.to_lowercase().all(|l| hint_letters.contains(&l));
+                 let mac = name.get(i..=i).map(|b| decode(b, MACINTOSH)).and_then(|s| s.chars().next());
+-                word_initial && !(mac.is_some_and(|m| m.is_alphabetic() && written(m)) && !written(ch))
++                word_initial && (!mac.is_some_and(|m| m.is_alphabetic() && written(m)) || written(ch))
+             } else if enc == WINDOWS_1251 && is_cyrillic(ch) {
+                 (cyrillic_name && !lone_after_digit(&decoded, i)) || cyrillic_word(&decoded, i)
+             } else {
+diff --git a/crates/raw/src/nefc.rs b/crates/raw/src/nefc.rs
+index 7582343..cfabc1e 100644
+--- a/crates/raw/src/nefc.rs
++++ b/crates/raw/src/nefc.rs
+@@ -462,7 +462,7 @@ fn decode_strip(src: &[u8], w: usize, h: usize, bits: u32, table: &DecodeTable)
+         let row_bits = w.saturating_mul(word as usize).max(1);
+         let pad = left.map(|l| l % row_bits);
+         let ones = |k: usize| src.last().is_some_and(|b| u32::from(*b) & ((1 << k) - 1) == (1 << k) - 1);
+-        if !left.is_some_and(|l| l / row_bits <= 4) || !pad.is_some_and(|k| k < 8 && ones(k)) {
++        if left.is_none_or(|l| l / row_bits > 4) || !pad.is_some_and(|k| k < 8 && ones(k)) {
+             return Err(RawError::malformed(format!("NEF: the fixed-rate section from row {} does not end the strip", table.split)));
+         }
+     }
+-- 
+2.56.0.windows.4
+

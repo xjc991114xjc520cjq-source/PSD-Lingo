@@ -35,10 +35,13 @@
     },
     {
       "id": "prepare_text_replacements",
-      "photocraft": "not-verified",
+      "photocraft": "bounded-real-PSD-PSB-demand-native-task-workflow-verified",
       "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "productWorkflow": "Photo-ordinary-and-depth2-mixed-and-single-multiline-dates;other-workflows-pending",
+      "evidence": [
+        "work/evidence/craft-native-text-1795823459155/psd/request-flow/verified.json",
+        "work/evidence/craft-native-text-1795823459155/psb/request-flow/verified.json"
+      ]
     },
     {
       "id": "inspect_product_gifts",
@@ -1030,7 +1033,6 @@
     },
     "photoArtboardRegression": "work/evidence/craft-artboards-native-psd-1795821179085/ui-verified.json",
     "pending": [
-      "prepare_text_replacements-demand-handoff",
       "embedded-AI-linked-Warp-hidden-locked-editing",
       "all-effect-style-mask-combinations",
       "all-pause-cancel-resume",
@@ -1103,5 +1105,39 @@
       "customer-performance-and-visual-acceptance"
     ],
     "adobe": "existing-providers-retained;Adobe-not-invoked"
+  },
+  "photoCraftRequestReplacements": {
+    "scope": "PSD-PSB;two-embedded-levels;root-ordinary-text;single-and-multiline-date;no-document",
+    "evidence": [
+      "work/evidence/craft-native-text-1795823459155/psd/request-flow/verified.json",
+      "work/evidence/craft-native-text-1795823459155/psb/request-flow/verified.json"
+    ],
+    "verified": [
+      "actual-installAgent-and-AgentTask-production-path",
+      "independent-workspace-reset",
+      "actual-renderer-preload-IPC-main-functions",
+      "request-origin-validation-and-generated-provenance",
+      "repeated-prepare-reuses-records",
+      "native-metadata-outside-active-tool-refused",
+      "native-save-independent-reopen",
+      "pause-before-export-does-not-start-tool-and-resumes-same-task",
+      "actual-save-open-disk-project-new-native-scan",
+      "same-task-followup-workspace-and-actual-preview-dataURL-identical",
+      "second-final-JPEG-byte-identical",
+      "source-fingerprint-unchanged"
+    ],
+    "externalModel": false,
+    "adobe": "retained;not-invoked",
+    "fullMainStartup": false,
+    "licensingGuard": "fixture;not-full-main-license-proof",
+    "reviewVerdict": "deterministic;not-customer-visual-acceptance",
+    "pending": [
+      "Vector-demand-workflow",
+      "all-pause-cancel-resume-and-process-restart-cases",
+      "full-main-startup-licensing-settings",
+      "all-source-formats-effects-and-object-combinations",
+      "SKU-template-and-multilingual-workflows",
+      "customer-performance-and-visual-acceptance"
+    ]
   }
 }

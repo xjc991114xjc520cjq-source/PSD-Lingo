@@ -93,4 +93,5 @@
 - 2026-11-24：准备0.3.107，Setup同/旧版重复运行改为打开已安装版本；预嵌LOGO的runtime不再退出后重复改写EXE，避免重开锁冲突。完整包同路径同profile关闭立即重开、窗口显示和单实例通过；原生隔离安装程序启动与不降级测试通过，详见practice-records/2026-11-24-reopen/实施与验收.md。实际公开以work/releases/0.3.107/public-verified.json为准。
 
 - 2026-11-27：准备0.3.109，修复文件夹fileId引用、中途问题/补充框上下文拖入、补充后旧问题门禁及失败续做附件保留，同路径附件按路径更新。1038项Node回归、真实Chromium文件/文件夹拖入经preload/IPC/同任务接续及正式包启动关闭重开通过；未调用Adobe或外部模型。见practice-records/2026-11-27-folder-supplement/实施与验收.md。归档D:/PSD-Lingo/outputs/PSD-Lingo-GitHub/0.3.109；正式状态以work/releases/0.3.109/public-verified.json及公开签名latest为准。
-`n- 2026-11-27：准备0.3.110，修复助手旧会话模板契约、同PSD双模板根组、独立赠品表关联及跨画板智能对象平移。1049项Node、真实Electron助手22项/协议/记录及正式包重开通过；后台客户副本55SKU完成、3板按要求跳过，PSB保存重开/58JPG和原稿哈希通过。开发会话检查最终JPG，不代表用户最终视觉批准。见practice-records/2026-11-27-template-contract/实施与验收.md；公开状态以work/releases/0.3.110/public-verified.json为准。
+
+- 2026-11-27：准备0.3.110，修复助手旧会话模板契约、同PSD双模板根组、独立赠品表关联及跨画板智能对象平移。1049项Node、真实Electron助手22项/协议/记录及正式包重开通过；后台客户副本55SKU完成、3板按要求跳过，PSB保存重开/58JPG和原稿哈希通过。开发会话检查最终JPG，不代表用户最终视觉批准。见practice-records/2026-11-27-template-contract/实施与验收.md；公开状态以work/releases/0.3.110/public-verified.json为准。

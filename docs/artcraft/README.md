@@ -42,3 +42,7 @@ Rust 1.95.0 已安装。源码测试尝试失败：缺 MSVC `link.exe`，日志 
 PhotoCraft 新补丁 `patches/photocraft/0002-scoped-artboards.patch`（源码提交 `fd0ab98323b569d33c2c401e069a1da705777f9f`）增加 `doc.exportArtboards`，使用写目录能力、排他创建、重名安全文件名，并增加尺寸、越界及碰撞测试。rustfmt 语法解析通过；MSVC 缺失仍阻止编译，补丁和对应运行测试均未通过验收，未替换官方引擎。
 
 最近验证：`node --test tests/*.test.cjs` 1067/1067；`node --test tests/artcraft.runtime.cjs tests/artcraft-unicode.runtime.cjs` 4/4；Electron 两引擎入口流程通过。多画板运行测试 1/2，PhotoCraft 因缺少上述 RPC 失败。以上不可合并表述为全部通过。
+
+## 字体与排版续验
+
+已补真实对齐、颜色、PPI/变换后的字号与行距，字体目录按后端隔离，接通普通单画布字体面板及共享交付核验。1067 Node 通过；8 项真实引擎运行测试通过，其中字体比例只验证内存修改。Electron 字体流程 VectorCraft 通过，PhotoCraft 因 font_style 保存重开丢失失败，因此整套 Electron 退出失败。最新证据 work/evidence/ui-1795780756728/verified.json。PhotoCraft 已写第三项源码补丁，仍未编译。透明原图在字体面板深色背景下难辨的本体缺陷已汇报功能开发聊天，等待具体修复提交。完整记录见 ../../practice-records/2026-11-27-artcraft-font-layout/实施与验收.md；全部功能目标仍未完成。

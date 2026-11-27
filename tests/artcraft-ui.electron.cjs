@@ -6,6 +6,7 @@ const {hashFile}=require('../photoshop-file-io.cjs');
 const root=path.resolve(__dirname,'..'),out=path.resolve('work/evidence/ui-'+Date.now());
 app.setPath('userData',path.join(out,'profile'));app.on('window-all-closed',()=>{});
 let window,current,saved,exported,plan,records,workflow;
+const fontWorkflow=require('../services/typography-workflow.cjs').createTypographyWorkflow({directory:()=>path.join(out,'font-previews'),runArtboards:()=>assert.fail('Craft typography must not invoke Adobe'),runPhotoshop:async(p,d)=>require('../native-runner.cjs').runNativePlan(p,{isArtcraft:()=>true,artcraft:p=>workflow.run(p,d)})});
 const backendSettings=new (require('../services/artcraft/settings.cjs').BackendSettings)(path.join(out,'settings'));
 const errors=[],safe=fn=>async(_e,arg)=>{try{return {ok:true,value:await fn(arg)}}catch(error){errors.push(error.message);return {ok:false,error:error.message};}};
 for(const [name,fn]of Object.entries({
@@ -15,6 +16,9 @@ for(const [name,fn]of Object.entries({
  'import-psd':async()=>{assert.equal((await backendSettings.get()).backend,'artcraft');return [await workflow.read(current)];},
  'import-document':()=>({records,name:'approved.txt',path:path.join(out,'approved.txt'),fingerprint:'fixture-approved'}),
  'preview-background':p=>workflow.background(p.path,p.ids,p),
+ 'installed-fonts':p=>workflow.fonts(p.format==='AI'?'vectorcraft':'photocraft',{refresh:p.refresh}),
+ 'typography-workflow':p=>fontWorkflow(p),
+ 'sku-choose-output':()=>path.join(out,'fonts-output'),
  'save-project':async p=>{saved=structuredClone(p);await fs.writeFile(path.join(out,'project.json'),JSON.stringify(saved,null,2));return path.join(out,'project.json');},
  'load-project':async()=>({...saved,files:await Promise.all(saved.files.map(async f=>{assert.equal(f.backend,'artcraft');return {...f,...await workflow.read(f.path)};}))}),
  'run-photoshop':async p=>{plan=p;exported=await require('../native-runner.cjs').runNativePlan(p,{isArtcraft:()=>true,artcraft:p=>workflow.run(p,path.join(out,'output')),illustrator:()=>assert.fail('Adobe must not be called'),photoshop:()=>assert.fail('Adobe must not be called')});return exported;}
@@ -25,7 +29,8 @@ app.whenReady().then(async()=>{
  records=[{id:'r',key:'1',target:'Updated',digest:require('../core.cjs').hash('Updated'),source:'approved.txt'}];
  const evidence=[];
  for(const kind of ['photocraft','vectorcraft']){
-  const dir=path.join(out,kind);await fs.mkdir(dir,{recursive:true});workflow=new ArtcraftWorkflow({directory:path.join(dir,'sessions')});
+  try{
+  const dir=path.join(out,kind);await fs.mkdir(dir,{recursive:true});await fs.mkdir(path.join(out,'fonts-output'),{recursive:true});workflow=new ArtcraftWorkflow({directory:path.join(dir,'sessions'),nativeImage});
   current=path.join(dir,kind==='photocraft'?'source.psd':'source.ai');
   const seed=await workflow.document(kind,current);
   try{await seed.session.execute('file.new',{width:480,height:320,name:'UI fixture'});await seed.session.execute(kind==='photocraft'?'type.create':'text.create',{x:35,y:110,text:'Original',font:'Arial',size:26});
@@ -52,7 +57,18 @@ app.whenReady().then(async()=>{
   await wait(`!document.getElementById('settingsDialog').open&&!document.getElementById('appConfirmDialog')`);await js(`new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`);
   await fs.writeFile(path.join(dir,'ui.png'),(await window.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).toPNG());await fs.writeFile(path.join(dir,'plan.json'),JSON.stringify(plan,null,2));await fs.writeFile(path.join(dir,'receipt.json'),JSON.stringify(exported,null,2));
   evidence.push({kind,sourceHash,importedByButton:true,boundByButton:true,projectSaveRestore:true,exportByButton:true,decodedJpg:decoded.getSize(),visualAcceptance:'pending'});
+  await js(`document.getElementById('openTypography').click()`);
+  await wait(`document.getElementById('typographyFontStatus').dataset.state==='ready'`);
+  await js(`const family=document.getElementById('typographyFamily');family.value='Arial';family.dispatchEvent(new Event('change',{bubbles:true}));const face=document.getElementById('typographyFace');face.value=[...face.options].find(o=>o.textContent.startsWith('Bold · ')).value;face.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('typographyPreview').click()`);
+  await wait(`!document.getElementById('typographyPreview').disabled&&document.getElementById('typographyStatus').textContent.length>0`);
+  const fontStatus=await js(`document.getElementById('typographyStatus').textContent`);assert.ok(fontStatus.includes('已配置'),fontStatus);
+  await js(`document.getElementById('typographySave').click()`);
+  await wait(`document.getElementById('typographyStatus').textContent.includes('已另存')||document.getElementById('typographyStatus').textContent.includes('失败')`);
+  assert.ok((await js(`document.getElementById('typographyStatus').textContent`)).includes('已另存'));
+  await fs.writeFile(path.join(dir,'typography.png'),(await window.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).toPNG());
+  evidence.at(-1).typographyPanel={catalogLoaded:true,actualBoldSelected:true,preview:true,save:true,visualAcceptance:'pending'};assert.equal(await hashFile(current),sourceHash);
   window.destroy();window=null;
+  }catch(error){errors.push(kind+': '+error.message);if(window&&!window.isDestroyed()){await fs.writeFile(path.join(out,kind,'failure.png'),(await window.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).toPNG());window.destroy();window=null;}}
  }
- assert.deepEqual(errors,[]);await fs.writeFile(path.join(out,'verified.json'),JSON.stringify({evidence,errors},null,2));console.log('Evidence:',out);
-}).catch(async error=>{await fs.mkdir(out,{recursive:true});await fs.writeFile(path.join(out,'error.txt'),error.stack);console.error(error);process.exitCode=1;}).finally(async()=>{await workRecords.flush();window?.destroy();app.exit(process.exitCode||0);});
+ await fs.writeFile(path.join(out,'verified.json'),JSON.stringify({evidence,errors},null,2));console.log('Evidence:',out);assert.deepEqual(errors,[]);
+}).catch(async error=>{await fs.mkdir(out,{recursive:true});await fs.writeFile(path.join(out,'error.txt'),error.stack);if(window&&!window.isDestroyed()){const status=await window.webContents.executeJavaScript(`({status:document.getElementById('typographyStatus')?.textContent,toast:document.getElementById('toast')?.textContent,body:document.body.innerText.slice(-4000)})`);await fs.writeFile(path.join(out,'failure-state.json'),JSON.stringify({status,errors},null,2));console.error(status);await fs.writeFile(path.join(out,'failure.png'),(await window.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).toPNG());}console.error(error);process.exitCode=1;}).finally(async()=>{await workRecords.flush();window?.destroy();app.exit(process.exitCode||0);});

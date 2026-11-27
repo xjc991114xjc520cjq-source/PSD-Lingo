@@ -23,9 +23,10 @@ class ArtcraftDocument {
    const text=await this.text(n.id),original=normalizeText(text.text),hidden=n.visible===false||n.ancestors.some(a=>a.visible===false),locked=n.locked===true||n.ancestors.some(a=>a.locked===true);
    const b=n.bounds,box=Array.isArray(b)?b:[b?.x||0,b?.y||0,b?.width||1,b?.height||1];
    const runs=this.kind==='photocraft'?text.runs:require('./text-runs.cjs').vectorRuns(text.runs);
-   const first=runs?.[0]?.style||{},font=first.postscript_name||first.font_family||'',size=first.size_pt||first.size||12;
-   const color=this.kind==='photocraft'?first.color?.c:undefined;
-   layers.push({id:n.id,name:n.name,group:n.ancestors.map(a=>a.name).join(' / '),original,box,font,size,minSize:Math.max(1,size*.75),family:first.font_family,fontStyle:first.font_style||'Regular',tracking:first.tracking||0,leading:first.leading_pt||first.leading||size*1.2,aspectScale:1,scaleX:1,scaleY:1,alignment:'left',color:color?`rgb(${color.slice(0,3).map(c=>Math.round(c*255)).join(',')})`:'#000000',recordId:null,suggestedId:null,hidden,locked,visible:!hidden,supported:!hidden&&!locked,issues:[...(hidden?['隐藏文字层']:[]),...(locked?['文字层或分组已锁定']:[])],engine:this.kind,engineRuns:runs,engineText:text,enginePath:n.ancestors.map(a=>a.id).concat(n.id)});
+   const first=runs?.[0]?.style||{},font=first.postscript_name||first.font_family||'';
+   const node=this.kind==='vectorcraft'?await this.session.execute('document.node',{id:n.id}):undefined;
+   const geometry=require('./text-metadata.cjs').textMetadata(this.kind,text,node);
+   layers.push({id:n.id,name:n.name,group:n.ancestors.map(a=>a.name).join(' / '),original,box,font,family:first.font_family,fontStyle:first.font_style||'Regular',tracking:first.tracking||0,...geometry,recordId:null,suggestedId:null,hidden,locked,visible:!hidden,supported:!hidden&&!locked,issues:[...(hidden?['隐藏文字层']:[]),...(locked?['文字层或分组已锁定']:[])],engine:this.kind,engineRuns:runs,engineText:text,engineNode:node,enginePath:n.ancestors.map(a=>a.id).concat(n.id)});
   }
   const boards=this.kind==='vectorcraft'?(raw.artboards||[]).map((b,i)=>({id:i+1,name:b.name,box:[b.x,b.y,b.width,b.height]})):nodes.filter(n=>n.artboard?.rect).map(n=>({id:n.id,name:n.name,box:n.artboard.rect}));
   const width=raw.width||Math.max(...boards.map(b=>b.box[0]+b.box[2]),1),height=raw.height||Math.max(...boards.map(b=>b.box[1]+b.box[3]),1);
@@ -66,9 +67,48 @@ class ArtcraftDocument {
   const text=await this.text(id),runs=this.kind==='photocraft'?text.runs:require('./text-runs.cjs').vectorRuns(text.runs);
   if(new Set(runs.map(r=>JSON.stringify(r.style))).size>1)throw Error('混合样式必须使用分段样式流程，不能被普通预览排版覆盖');
   if(p.stretchX!==100||p.stretchY!==100)throw Error('ArtCraft 文字拉伸尚未接通验收');
-  this.addWarnings(await this.session.execute(this.kind==='photocraft'?'type.setStyle':'text.setStyle',this.kind==='photocraft'?{layer:id,font:p.font,size:p.size/(text.pxPerPt||1),tracking:p.tracking,leading:p.leading/(text.pxPerPt||1)}:{id,font:p.font,size:p.size,tracking:p.tracking,leading:p.leading}));
+  const node=this.kind==='vectorcraft'?await this.session.execute('document.node',{id}):undefined;
+  const geometry=require('./text-metadata.cjs').textMetadata(this.kind,text,node);
+  if(geometry.previewIssues.length)throw Error(geometry.previewIssues.join('；'));
+  const style=runs[0]?.style||{},unit=text.pxPerPt||1;
+  const face=p.font===style.postscript_name||p.font===style.font_family?null:await this.resolveFont(p.font);
+  const font=face?this.fontParams(face):{};
+  this.addWarnings(await this.session.execute(this.kind==='photocraft'?'type.setStyle':'text.setStyle',this.kind==='photocraft'?{layer:id,...font,size:p.size/(unit*geometry.scaleY*(style.vertical_scale??1)),tracking:p.tracking,leading:p.leading/(unit*geometry.scaleY)}:{id,...font,size:p.size,tracking:p.tracking,leading:p.leading}));
+  if(face)await this.verifyFont(id,face);
   const current=(await this.inspect()).layers.find(l=>l.id===id);if(!current)throw Error('排版后文字对象丢失');
   this.addWarnings(await this.session.execute(this.kind==='photocraft'?'type.edit':'object.move',this.kind==='photocraft'?{layer:id,move:[p.box[0]-current.box[0],p.box[1]-current.box[1]]}:{ids:[id],dx:p.box[0]-current.box[0],dy:p.box[1]-current.box[1]}));
+ }
+ async resolveFont(name){
+  this.fonts||=require('./fonts.cjs').readCatalog(this.session,this.kind);
+  const catalog=await this.fonts,matches=catalog.filter(f=>f.name===name||f.postscriptName===name);
+  if(matches.length!==1)throw Error('该引擎中字体款式不存在或身份不唯一：'+name);return matches[0];
+ }
+ fontParams(face){return this.kind==='photocraft'?{font:face.family,fontStyle:face.style,postscriptName:face.postscriptName||undefined,weight:face.weight,italic:face.italic}:{font:face.family,style:face.style};}
+ async verifyFont(id,face){
+  const written=await this.text(id);
+  for(const run of written.runs||[])if(run.style.font_family!==face.family||(this.kind==='vectorcraft'?run.style.font_style!==face.style:face.postscriptName&&run.style.postscript_name!==face.postscriptName))throw Error('引擎使用的实际字体款式与选择不符：'+face.name);
+ }
+ async applyTypography(id,typography){
+  const value=require('../typography.cjs').validateTypography(typography),face=await this.resolveFont(value.font),text=await this.text(id);
+  // Style ranges keep the source's individual sizes, colors, baseline shifts and paragraph attributes.
+  const effective=this.kind==='vectorcraft'&&value.sizeScale!==undefined?await this.session.execute('text.getRange',{id,effective:true}):null;
+  const runs=this.kind==='photocraft'?text.runs:require('./text-runs.cjs').vectorRuns(text.runs);
+  const scaled=effective?require('./text-runs.cjs').vectorRuns(effective.runs):runs;
+  const chars=[...text.text];
+  for(const run of runs){const font=this.fontParams(face),size=value.sizeScale===undefined?{}:{size:(scaled.find(r=>r.start<=run.start&&r.end>run.start)?.style.size??run.style.size_pt)*value.sizeScale};
+   const tracking=value.tracking===undefined?{}:{tracking:value.tracking};
+   this.addWarnings(await this.session.execute(this.kind==='photocraft'?'type.setStyle':'text.setStyle',this.kind==='photocraft'?{layer:id,range:[run.start,run.end],...font,...size,...tracking}:{id,start:Buffer.byteLength(chars.slice(0,run.start).join('')),end:Buffer.byteLength(chars.slice(0,run.end).join('')),...font,...size,...tracking}));
+  }
+  await this.verifyFont(id,face);
+  const after=await this.text(id);
+  if(after.text!==text.text)throw Error('字体修改意外改变文案');
+  const actual=this.kind==='photocraft'?after.runs:require('./text-runs.cjs').vectorRuns(after.runs);
+  const preserve=style=>Object.fromEntries(Object.entries(style).filter(([key])=>!['font_family','font_style','postscript_name','weight','italic','variations','font_axes',...(value.sizeScale!==undefined?['size','size_pt']:[]),...(value.tracking!==undefined?['tracking']:[])].includes(key)));
+  for(let index=0;index<chars.length;index++){
+   const beforeStyle=runs.find(r=>r.start<=index&&r.end>index)?.style,afterStyle=actual.find(r=>r.start<=index&&r.end>index)?.style;
+   if(!beforeStyle||!afterStyle)throw Error('字体修改后字符样式范围不完整');
+   require('./snapshot.cjs').assertSnapshot(preserve(beforeStyle),preserve(afterStyle),'字体修改的保留属性.'+index);
+  }
  }
  async exportImage(output,{artboard=0,quality=95}={}){
   const r=this.kind==='photocraft'?await this.session.request('doc.save',{path:output,quality}):await this.session.execute('document.export',{path:output,artboard,ppi:72,quality});this.exportWarnings.push(...(r?.warnings||[]));return r;

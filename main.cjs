@@ -62,7 +62,7 @@ ipcMain.handle('save-backend-settings',safeOperation('save-backend-settings',asy
  const saved=await backendSettings.save(value);backendSelection=saved.backend;return saved;
 }));
 let craftWorkflow;
-function craft(){return craftWorkflow||(craftWorkflow=new ArtcraftWorkflow({directory:path.join(app.getPath('userData'),'artcraft')}));}
+function craft(){return craftWorkflow||(craftWorkflow=new ArtcraftWorkflow({directory:path.join(app.getPath('userData'),'artcraft'),nativeImage:require('electron').nativeImage}));}
 async function importFilePath(value, extensions, label) {
   if(typeof value!=='string'||!value.trim()||value.includes('\0')||!path.isAbsolute(value))throw new Error(label+'路径无效，请拖入本机文件。');
   const selected=path.normalize(value),ext=path.extname(selected).toLowerCase();
@@ -211,11 +211,15 @@ ipcMain.handle('inspect-artwork',safeOperation('inspect-artwork',async request=>
  psBusy=true;try{return await illustrator.inspectArtwork(path.join(app.getPath('userData'),'previews','artwork-'+Date.now()),request.path,object,{fingerprint:request.fingerprint});}finally{psBusy=false;}
 }));
 const fontCatalog=require('./services/adobe-font-catalog.cjs').createAdobeFontCatalog({load:async(format)=>{
-  if(backendSelection==='artcraft')throw Error('ArtCraft 字体清单尚未接通验收');
   if(psBusy||batchBusy)throw new Error('Photoshop 正忙，请稍后读取字体');
   psBusy=true;try{return await (format==='AI'?illustrator.installedFonts:installedFonts)(path.join(app.getPath('userData'),'fonts',Date.now().toString()));}finally{psBusy=false;if(win&&!win.isDestroyed())win.focus();}
 }});
-ipcMain.handle('installed-fonts',safeOperation('installed-fonts',fontCatalog));
+ipcMain.handle('installed-fonts',safeOperation('installed-fonts',request=>{
+ const value=typeof request==='object'&&request?request:{format:request};
+ const source=value.path?importedMetadata.get(value.path)?.metadata:null;
+ const backend=source?(source.backend||'adobe'):backendSelection;
+ return backend==='artcraft'?craft().fonts(source?.engine||(value.format==='AI'?'vectorcraft':'photocraft'),{refresh:!!value.refresh}):fontCatalog(value);
+}));
 ipcMain.handle('import-psd',safeOperation('import-psd',async (options = {}) => {
   let paths;
   if(options && Object.hasOwn(options,'paths')){

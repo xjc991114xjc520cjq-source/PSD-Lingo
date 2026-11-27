@@ -317,6 +317,25 @@
       "evidence": [
         "work/evidence/boards/vectorcraft-kN5dAa"
       ]
+    },
+    {
+      "id": "font_catalog_and_panel",
+      "photocraft": "catalog-and-memory-pass-native-roundtrip-failed",
+      "vectorcraft": "single-canvas-electron-preview-save-pass",
+      "fullWorkflow": "incomplete",
+      "visualAcceptance": "core-transparent-preview-defect-reported",
+      "evidence": [
+        "work/evidence/ui-1795780756728/verified.json"
+      ]
+    },
+    {
+      "id": "scaled_centered_color_text",
+      "status": "both-engines-save-reopen-pass",
+      "scope": "synthetic-point-text-only",
+      "evidence": [
+        "work/evidence/layout/photocraft-EBrGl2",
+        "work/evidence/layout/vectorcraft-HZw5bY"
+      ]
     }
   ],
   "enginePatches": [
@@ -333,11 +352,27 @@
       "status": "written-not-built",
       "blocker": "MSVC link.exe missing",
       "runtime": "failed-official-binary-missing-rpc"
+    },
+    {
+      "engine": "photocraft",
+      "id": "psd-font-style-label",
+      "commit": "82acf8abb0a5975dd611b263faeb45e29cd5f3ab",
+      "status": "written-not-built",
+      "blocker": "MSVC link.exe missing",
+      "runtime": "failed-official-binary-font_style-lost-on-reopen"
     }
   ],
   "integratedBaseline": {
     "version": "0.3.112",
     "developmentCommit": "4c6b4f1",
     "localCommit": "c5adf8f"
-  }
+  },
+  "coreDefects": [
+    {
+      "id": "transparent-typography-proof-background",
+      "status": "reported-awaiting-commit",
+      "threadId": "01a21bc2-d20b-7022-8ebf-6d653bbddc55",
+      "evidence": "work/evidence/ui-1795780547953/vectorcraft/typography.png"
+    }
+  ]
 }

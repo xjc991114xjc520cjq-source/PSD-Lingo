@@ -112,7 +112,7 @@ export function createAgentWorkspace({state,call,importOriginal,render,history,f
    if(JSON.stringify(f.mixedTextEdits)===JSON.stringify(next))return {changed:false,target:edit.target};
    if(!isCurrent())throw interrupted('任务已变化，未应用混合改字');
    history.transaction(()=>{f.mixedTextEdits=next;state.checked=false;},'ai-mixed-text');render();
-   return {changed:true,fileIndex:fi,layerKey:args.layerKey,target:edit.target,boardBox:l.boardBox,visualAcceptance:'分段样式映射已保存，可Ctrl+Z。由Illustrator原生预览和导出修改同一文字对象；必须preview所在整页并export_files通过最终图像审验，当前尚未生成文件'};
+   return {changed:true,fileIndex:fi,layerKey:args.layerKey,target:edit.target,boardBox:l.boardBox,visualAcceptance:'分段样式映射已保存，可Ctrl+Z。由当前制作引擎预览和导出修改同一文字对象；必须preview所在整页并export_files通过最终图像审验，当前尚未生成文件'};
   }
   if(tool==='create_text'){
    const f=current(args.fileIndex),l=createTextLayer(f,args,state.records);if(!isCurrent())throw interrupted('任务已变化');

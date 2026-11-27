@@ -1,0 +1,5 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),{nativeMetadata}=require('../services/artcraft/artboards.cjs');
+function fixture(){return {engine:'photocraft',format:'PSD',bitsPerChannel:8,colorMode:3,raw:{layers:[{id:4,artboard:{}}]},artboards:[{id:4,name:'Original',box:[0,0,300,200]}],layers:[{id:5,enginePath:[4,5],engineRuns:[{start:0,end:2,style:{size_pt:20}}]}]};}
+test('PhotoCraft shared artboard metadata preserves native identities, paths and character run boundaries',()=>{const original=fixture(),m=nativeMetadata(original);assert.deepEqual(m.artboards[0].nativePath,[4]);assert.deepEqual(m.layers[0].nativePath,[4,5]);assert.equal(m.layers[0].mixedStyleRuns[0].to,2);assert.equal(original.layers[0].nativePath,undefined);});
+test('PhotoCraft board execution refuses unsupported source modes and inferred canvas/nested board identities',()=>{for(const mutate of [m=>m.engine='vectorcraft',m=>m.format='AI',m=>m.colorMode=4,m=>m.bitsPerChannel=16,m=>delete m.artboards[0].id,m=>m.raw.layers=[{id:1,children:[{id:4,artboard:{}}]}]]){const m=fixture();mutate(m);assert.throws(()=>nativeMetadata(m),/8位RGB|真实顶层画板/);}});

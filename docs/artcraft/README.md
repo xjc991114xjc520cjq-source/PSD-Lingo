@@ -153,3 +153,13 @@ VectorCraft独立新增文字已接通原生测量预览；此前只对关联容
 真实PSD/PSB各三板（两板修改、一板跳过）通过六组原生样式/位置/重开/JPG专项；跳过板JPG完全相同、产品区域像素不变，伪造计划/旧表格/越界字形拒绝。实际renderer/preload/IPC配置→预览→共享交付操作→最终JPG visual/verify通过。但发现共享本体的产品扫描换ID清空撤销历史，以及普通项目打开未重建产品扫描目录，导致恢复后预览失败；已报功能开发聊天，等待独立补丁后复验。证据 `work/evidence/craft-product-copy-1795814644499/verified.json` 和 `psd/ui-verified.json`，1154项Node通过。完整main授权启动、撤销/项目恢复、模板/赠品、嵌套智能对象和完整SKU均未验收，未发布。
 
 后续已合入共享e5d261a（本树2b2662a），实际PhotoCraft撤销/重做、普通项目打开后按当前批准重新扫描、保留扫描regions及新scanId、恢复预览像素相同均通过；真实表格漂移时拒绝恢复并保留当前工作区。最终证据 `work/evidence/craft-product-copy-1795815167225/psd/ui-verified.json`，1159项Node和VectorCraft新增文字历史/保存恢复UI回归通过。原同名不同ID画板的产品批准/原生扫描已成功，但共享计划仍因名称重复拒绝，`duplicate-name-verified.json`明确失败，已报本体分支另修。完整产品流程仍未完成，完整main授权启动、模板/赠品、嵌套智能对象和完整SKU继续待验。
+
+## PhotoCraft普通画板、重名产品及release语料续验
+
+共享9f21270→178add7已消除原位产品保留重名画板的阻塞；8b0ad1d→c72c769仅修正当前引擎/实际扫描范围文案。真实PhotoCraft产品专项 work/evidence/craft-product-copy-1795816495726 再次通过原生PSD/PSB、同名双板配置、undo/redo、普通保存打开后新扫描、相同预览及交付JPG；原失败证据保留，完整SKU/模板/赠品仍未完成。
+
+新增services/artcraft/artboards.cjs接通真实顶层画板的复制、改名、反序排列、同模板不同批准文案及白色空板。保存前后核对完整原生快照，移动前与重开后逐板PNG完全一致，rename/arrange保留画板外对象；所有可见源文字先核对字体，拒绝静默替代。只有compose在移除原根对象后调整总画布，避免canvasSize扩展原Background。无真实画板的整画布转换及嵌套智能对象仍明确拒绝。
+
+最终PSD work/evidence/craft-artboards-native-psd-1795816471338、PSB work/evidence/craft-artboards-native-psb-1795816495686：实际main.runArtboards/hydrate函数、真实renderer/preload/IPC的inspect/rename/arrange/configure/preview、undo/redo、普通保存打开及相同预览、export_files三板完整JPG审验传输通过。审验图dataURL逐字节等于交付目录JPG，回包中当前引擎文案也已断言；结论为确定性测试回包，不代表外部模型或客户视觉批准。显式PSD↔PSB转换及prepared图哈希篡改拒绝通过。已查看PSD compose的Approved A、Approved B及白色Blank三张实际图。
+
+1165项Node回归通过，work/craft-artboard-final-node.log。Photo原release语料session81372已自然结束，退出0；45个测试目标7361通过、0失败、43忽略，work/photocraft-release-corpus.log及work/photocraft-release-corpus-verified.json。此证据补齐此前长期编译待定，独立四包debug6287项证据仍保留。没有替换正式安装引擎、调用Adobe/外部模型或发布集成版。全部现有业务目标继续未完成。

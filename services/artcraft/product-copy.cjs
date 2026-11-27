@@ -55,7 +55,7 @@ function createProductCopyEngine({workflow,readMapping}){
   try{
    const before=await doc.open(source.path);if(before.format!=='PSD'&&before.format!=='PSB'||before.bitsPerChannel!==8||before.colorMode!==3)throw Error('PhotoCraft 产品文案目前只接受8位RGB PSD/PSB');check(doc);
    const metadata=productMetadata(before,mapping,regions),id=crypto.randomUUID();metadata.productCopyScanId=id;
-   for(const l of metadata.layers.filter(l=>l.supported))for(const run of l.engineRuns)await doc.resolveFont(run.style.postscript_name||run.style.font_family);
+   for(const l of before.layers.filter(l=>l.visible))for(const run of l.engineRuns)await doc.resolveFont(run.style.postscript_name||run.style.font_family);
    await doc.verifySource();await mappingFor(source,mapping.id);
    scans.set(id,{source:structuredClone(source),mappingId:mapping.id,approvalDigest:mapping.approved.approvalDigest,regions,metadata,baseline:snapshot(before)});while(scans.size>8)scans.delete(scans.keys().next().value);return metadata;
   }finally{doc.close();}
@@ -64,7 +64,7 @@ function createProductCopyEngine({workflow,readMapping}){
   const {scan,mapping,format}=await validate({source,plan});
   const doc=await w().document('photocraft',source.path);let verification;
   try{
-   const before=await doc.open(source.path);assertSnapshot(scan.baseline,snapshot(before),'产品扫描原稿');check(doc);const fresh=productMetadata(before,mapping,scan.regions);assertSnapshot(fresh.layers,scan.metadata.layers,'产品扫描文字身份');assertSnapshot(fresh.artboards,scan.metadata.artboards,'产品扫描画板身份');
+   const before=await doc.open(source.path);assertSnapshot(scan.baseline,snapshot(before),'产品扫描原稿');check(doc);const fresh=productMetadata(before,mapping,scan.regions);assertSnapshot(fresh.layers,scan.metadata.layers,'产品扫描文字身份');assertSnapshot(fresh.artboards,scan.metadata.artboards,'产品扫描画板身份');for(const l of before.layers.filter(l=>l.visible))for(const run of l.engineRuns)await doc.resolveFont(run.style.postscript_name||run.style.font_family);
    if(scan.metadata.productCopyScanIssues.length)throw Error('产品扫描含未接通或归属不明对象，请先处理：'+scan.metadata.productCopyScanIssues.map(i=>i.reason).join('；'));
    const sourceImages=await doc.exportBoards(path.join(doc.directory,'source-boards'),{format:'jpg'});require('./raster-warnings.cjs').assertRasterWarnings(doc.exportWarnings,'jpg');
    onProgress({label:'在 PhotoCraft 副本中修改批准产品文案，保存重开并核验',indeterminate:true});
@@ -79,7 +79,7 @@ function createProductCopyEngine({workflow,readMapping}){
    const selection=require('./delivery.cjs').deliverySelection({jobs:[]},after);
    await fs.mkdir(directory,{recursive:true});const stem=(plan.documentName||'Product')+'-PhotoCraft-'+crypto.randomUUID();
    const delivery=await require('./delivery.cjs').exportDelivery(verification,after,selection,{nativeImage:w().nativeImage,destination:directory,stem});
-   delivery.boards=delivery.boards.map(b=>{const pair=scan.metadata.artboards.find(a=>identity.actualId(a.nativeRuntimeId)===b.boardId);if(!pair)throw Error('产品交付画板身份缺失');return {...b,boardId:pair.id,boardKey:'id:'+pair.id,nativeBoardId:b.boardId,box:[...pair.box],sourceBox:[...pair.box],image:b.path,checks:plan.boards.find(p=>p.templateId===pair.id).changes};});
+   delivery.boards=delivery.boards.map(b=>{const pair=scan.metadata.artboards.find(a=>identity.actualId(a.nativeRuntimeId)===b.boardId);if(!pair)throw Error('产品交付画板身份缺失');return {...b,boardId:pair.id,boardKey:'id:'+pair.id,nativeBoardId:b.boardId,sourceBoardId:pair.id,planIndex:plan.boards.findIndex(p=>p.templateId===pair.id),box:[...pair.box],sourceBox:[...pair.box],image:b.path,checks:plan.boards.find(p=>p.templateId===pair.id).changes};});
    for(const b of delivery.boards){const board=scan.metadata.artboards.find(a=>a.id===b.boardId),image=sourceImages.find(i=>i.id===board.nativeRuntimeId);if(!image)throw Error('产品原稿对照画板缺失');b.sourceImage=path.join(directory,stem+'.source-'+b.boardId+'.jpg');await fs.copyFile(image.path,b.sourceImage,require('node:fs').constants.COPYFILE_EXCL);}
    const output=path.join(directory,stem+'.'+format.toLowerCase());await fs.copyFile(staged,output,require('node:fs').constants.COPYFILE_EXCL);
    await require('../../photoshop-delivery.cjs').verifyDelivery({output,delivery},{nativeImage:w().nativeImage,expectedBoards:scan.metadata.artboards.map(b=>({name:b.name,boardId:b.id,boardKey:'id:'+b.id,crop:b.box}))});

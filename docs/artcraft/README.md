@@ -90,3 +90,9 @@ PhotoCraft含清除的组合计划另发现运行时ID在重开时重编号：�
 新增 `patches/photocraft/0004-persistent-layer-identity.patch`，引擎源码提交 `2f6d87605ef6435d30144f4abab5b065ae1ca0e0`。节点返回导入的 `psdId`（新对象为 null）；文档返回 `psdExportLayerIds: [{id, psdId}]`，复用实际 PSD 保存器的同一分配函数，避免适配层按名称、顺序或猜测规则推算。分配表描述当前保存状态，不能把已删除层的持久 ID 复用误认为对象延续。表按运行时 ID 排序，以保持重复查询确定性。
 
 源码新增导出器一致性和 inspect 身份专项，覆盖重名、重复导入 ID、新对象、删除、最大 u32 ID；rustfmt 与 diff 检查通过。尝试 `cargo test -p photocraft-io allocator_matches_actual_export_after_delete_and_creation` 仍在依赖构建阶段因缺 MSVC `link.exe` 失败，日志 `work/photocraft-identity-source-test.log`。测试未运行，补丁未编译、未替换安装引擎；适配层仍严格拒绝原有运行时 ID 不一致，尚未将该接口接入制作。font_style 丢失及全部业务验收仍未解决。
+
+## PhotoCraft 设计候选原生预览复验
+
+真实 renderer/preload/IPC 的 `design_layout` 新增文字候选现已完成缩小/扩大批准区域、原生 PNG 复审传输、接受、拒绝回滚、停止后丢弃在途候选和项目保存恢复后的像素一致性测试。批准区域缩小后仍按初始 sourceBox 制作的问题已交功能开发修复：e443e80→494c4d5；设计上下文丢 canvas 键由666ff08→b3c69d7修复。集成冲突保留 Craft backend/engine 路由，重建bundle，1111项Node通过。
+
+证据 `work/evidence/craft-design-layout-1795801475994/verified.json`，已查看 `accepted-shrunk.png`，实际字形包含于当前批准区域，右对齐边缘误差≤1像素。先前1795801113257只验证传输而漏当前区域约束，新增严断言后1795801192098明确复现失败，均保留。确定性复审结论不等于外部模型或客户设计验收；本轮没有生产保存重开交付，PhotoCraft font_style/跨会话ID及完整业务仍未通过。暂停按现有安全边界允许在途动作结算，本轮取消断言针对 stopped，不宣称暂停会立即丢弃动作。

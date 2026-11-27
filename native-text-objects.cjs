@@ -20,6 +20,7 @@ function creationBoards(file){
 function validateCreation(job,source={}){
  const {width,height}=source,c=job.nativeCreation;if(!c)return;
  if(!Number.isInteger(job.layerId)||job.layerId>=0||job.original!==''||Object.keys(c).some(k=>!['color','boardBox','boardName','boardKey','boardId'].includes(k))||!/^#[\da-f]{6}$/i.test(c.color)||(typeof job.target==='string'&&!job.previewLayout)||!inside(job.box,c.boardBox)||!inside(job.previewLayout?.box||job.box,c.boardBox)||typeof c.boardName!=='string'||!c.boardName||(c.boardKey!==undefined&&(typeof c.boardKey!=='string'||!c.boardKey))||(c.boardId!==undefined&&(!Number.isInteger(c.boardId)||c.boardId<1)))throw Error('新增文字身份、颜色或画板无效');
+ const region=job.position?[job.position.x,job.position.y,job.box?.[2],job.box?.[3]]:job.box;if(!inside(region,c.boardBox)||job.previewLayout&&!inside(job.previewLayout.box,region))throw Error('新增文字字形超出当前批准区域或目标画板');
  const hasSource=source.layers!==undefined||Array.isArray(source.artboards)||Array.isArray(source.boards);
  if(job.boardId!=null&&String(job.boardId)!==String(c.boardId)||job.boardKey&&c.boardKey&&job.boardKey!==c.boardKey||job.boardBox&&!sameBox(job.boardBox,c.boardBox))throw Error('新增文字与画板合同身份不符');
  if(hasSource){const boards=creationBoards(source),board=selectBoard(boards,{boardKey:c.boardKey,boardId:c.boardId,boardName:c.boardName});if(!sameBox(board.box,c.boardBox))throw Error('新增文字的画板未经原稿验证');}

@@ -1,6 +1,6 @@
 # 本机 PhotoCraft 源码构建
 
-当前源码为忽略目录 `work/engines/photocraft-0.23.1`，九项可移植补丁见 `patches/photocraft/`（第五项修正字体夹具整数字重类型，第六项修正取消测试的工作内存规模，第七项等价简化三处格式谓词，第八项整理命令守卫，第九项修复Windows目录链接测试夹具）。安装版与试编译产物分离；只有实际编译、专项、格式/结构/样式重开及业务验收通过后，才可将试编译产物用于集成。准备工具链不代表引擎修复已通过。
+当前源码为忽略目录 `work/engines/photocraft-0.23.1`，十项可移植补丁见 `patches/photocraft/`（第五项修正字体夹具整数字重类型，第六项修正取消测试的工作内存规模，第七项等价简化三处格式谓词，第八项整理命令守卫，第九项修复Windows目录链接测试夹具，第十项以真实启动边界同步取消测试）。安装版与试编译产物分离；只有实际编译、专项、格式/结构/样式重开及业务验收通过后，才可将试编译产物用于集成。准备工具链不代表引擎修复已通过。
 
 本机默认 MSVC Rust 1.95.0 缺 `link.exe`。新增 GNU host toolchain，未更改默认工具链：`1.95.0-x86_64-pc-windows-gnu`。免管理员工具包来自 [w64devkit 官方 release](https://github.com/skeeto/w64devkit/releases/tag/v2.11.0)，文件 `w64devkit-x64-2.11.0.7z.exe` SHA256 为 `54C2BB9962E8A30C8270E34C5EFC3D5FEE579F53087FA7D435B95FBBA2AF7B2B`，已与官方资产摘要核对。包与解压目录仅在忽略的 `work/toolchains/`，不提交二进制。
 
@@ -35,3 +35,7 @@ C盘增量缓存已移到D:/PSD-Lingo/work/artcraft-target/photocraft-gnu-increm
 最终试验CLI重建终态0（2分36秒），源码c82ca171673f0dda09b0c9a78f86916db349f076，SHA256 97B7CEDB502F46D9EBD4D12B87D1B4A3C3525BA4E72BAEC2EFDDDF63E0E2DA1F。显式注入路径的真实双引擎组合预览/保存重开/像素相等通过work/evidence/combined-preview-1795805966691/verified.json；Photo实际renderer新增/撤销重做/项目恢复/位置重测/保存重开JPG通过work/evidence/creation-ui-1795805966701/verified.json；真实助手Photo已有改字+新增→最终JPG审验通过work/evidence/assistant-final-photo-1795805993810/verified.json（确定性actor与审验，0外部模型）。此哈希属于新构建，不覆盖旧1af30fa构建的历史证据；正式安装版仍不变。release语料尚无终态，整套后端未验收完成。
 
 九补丁已做从上游d186edd的独立index完整重放。最终tree fc51eda48f73e22f2c7520fb1de223a28c617e73与c82ca17相同，证据work/photocraft-patch-replay.json。补丁必须保留git format-patch原生字节（0003含真实源CR）；仓库.gitattributes仅对patch文件禁止自动改写，原有设计技能LF规则保持。
+
+最终全包重跑exit101，6286通过/1失败/42忽略：取消测试假定blur超过100ms，在快路径失效。a986beea8668cac1a08fa675f111071d260cd800/0010以仅cfg(test)启动边界oneshot代替速度假设，先启动真实任务/装备Abandon，在结果发布前drop实际future，再观察真实cancelled和原稿不变。139库测试连续6轮通过；automation严格Clippy通过work/photocraft-final-cancel-clippy.log。不是正常取消算法改动；全包命令原失败不删改，42忽略及语料未通过继续保留。当前10补丁完整重放tree608729c4eabdcbb2160c7f3bb6c72d7394f47e70与a986bee相同，CLI仍准确归属此前c82ca17构建/既有哈希。
+
+追加a986bee最终Wasm终态0，23 crates及HEIF通过，work/photocraft-after-cancel-wasm.log。

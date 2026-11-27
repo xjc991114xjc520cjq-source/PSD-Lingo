@@ -1,0 +1,86 @@
+From a986beea8668cac1a08fa675f111071d260cd800 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Sat, 28 Nov 2026 03:14:12 +0800
+Subject: [PATCH] Synchronize waited cancellation regression at the started job
+ boundary
+
+---
+ crates/automation/src/server.rs          | 20 +++++++++++++++-----
+ crates/automation/src/server/progress.rs | 17 ++++++++++++++++-
+ 2 files changed, 31 insertions(+), 6 deletions(-)
+
+diff --git a/crates/automation/src/server.rs b/crates/automation/src/server.rs
+index e7470cf..e023849 100644
+--- a/crates/automation/src/server.rs
++++ b/crates/automation/src/server.rs
+@@ -1440,13 +1440,23 @@ mod tests {
+         .unwrap();
+         let before = mcp.headless_op(|h| h.inspect(None)).await.unwrap().unwrap();
+         let mut waiter = Waiter::new(None);
+-        let waited = mcp.headless_wait("filter.blur.gaussianBlur".into(), json!({"radius": 40}), &mut waiter, (0, 1));
+-        let outcome = tokio::time::timeout(std::time::Duration::from_millis(100), waited).await;
+-        assert!(outcome.is_err(), "the blur ended before it was dropped: {outcome:?}");
++        let (started, ready) = tokio::sync::oneshot::channel();
++        waiter.started = Some(started);
++        let mut waited = Box::pin(mcp.headless_wait("filter.blur.gaussianBlur".into(), json!({"radius": 40}), &mut waiter, (0, 1)));
++        tokio::select! {
++            result = &mut waited => panic!("the wait ended before its started-job boundary: {result:?}"),
++            ready = tokio::time::timeout(std::time::Duration::from_secs(10), ready) => ready.unwrap().unwrap(),
++        }
++        drop(waited);
++        let Backend::Headless(session) = &*mcp.backend else { panic!("headless") };
+         let t = std::time::Instant::now();
+         loop {
+-            let (running, cancelled) =
+-                mcp.headless_op(|h| Ok((h.session.has_jobs(), h.session.jobs_with_recent().iter().any(|j| j.state == "cancelled")))).await.unwrap().unwrap();
++            // Observing must not sync/publish a completed result before the
++            // asynchronous abandonment has acquired the session lock.
++            let (running, cancelled) = {
++                let h = session.lock().unwrap();
++                (h.session.has_jobs(), h.session.jobs_with_recent().iter().any(|j| j.state == "cancelled"))
++            };
+             if !running {
+                 assert!(cancelled, "the job ended without being cancelled");
+                 break;
+diff --git a/crates/automation/src/server/progress.rs b/crates/automation/src/server/progress.rs
+index 8b3697f..5d11593 100644
+--- a/crates/automation/src/server/progress.rs
++++ b/crates/automation/src/server/progress.rs
+@@ -52,11 +52,19 @@ pub(super) struct Waiter {
+     context: Option<RequestContext<RoleServer>>,
+     last: Option<f64>,
+     sent_at: Option<Instant>,
++    #[cfg(test)]
++    pub(super) started: Option<tokio::sync::oneshot::Sender<()>>,
+ }
+ 
+ impl Waiter {
+     pub(super) fn new(context: Option<RequestContext<RoleServer>>) -> Self {
+-        Waiter { context, last: None, sent_at: None }
++        Waiter {
++            context,
++            last: None,
++            sent_at: None,
++            #[cfg(test)]
++            started: None,
++        }
+     }
+ 
+     pub(super) fn is_cancelled(&self) -> bool {
+@@ -154,6 +162,13 @@ impl PhotocraftMcp {
+             Err(error) => return Some(Err(error)),
+         };
+         let Some(job) = guard.job else { return Some(Err(AutomationError::Other("internal error: a started job has no id".into()))) };
++        // Tests can abandon exactly after start, before a poll can publish the
++        // result. This hook does not exist in normal builds.
++        #[cfg(test)]
++        if let Some(started) = waiter.started.take() {
++            let _ = started.send(());
++            std::future::pending::<()>().await;
++        }
+         let mut delay = Duration::from_millis(1);
+         loop {
+             match self.headless_op(move |h| Ok(h.job_poll(job))).await? {
+-- 
+2.56.0.windows.4
+

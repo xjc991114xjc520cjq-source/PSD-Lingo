@@ -1,5 +1,7 @@
 # PhotoCraft / VectorCraft 集成验收
 
+新增Vector需求闭环：两层分组内混合文字+普通/单多行日期，经真实任务服务、实际main计划校验与Craft路由、暂停继续、磁盘项目恢复及同任务再导出；JPG字节一致，独立重读完整混合样式/原对象路径保持。证据 work/evidence/vector-request-1795823899034；共享误称Illustrator回包已合入20762cf重建实测。83项相关Node及Photo双格式回归通过。许可启动/全组合/SKU多语言等仍未完成，未发布。见practice-records/2026-11-28-vector-request-flow/实施与验收.md。
+
 新增：PhotoCraft用户需求直达原生改字已通过PSD/PSB实际installAgent任务服务：4层文字含深层混合、单行/多行日期，重复准备去重、来源校验、导出前暂停继续、保存磁盘恢复后同任务复验/再次JPG字节一致。证据 work/evidence/craft-native-text-1795823459155/{psd,psb}/request-flow/verified.json。仅确定性决策/审验；完整main许可、全部任务边界与其他业务未完成。
 
 最新状态（2026-11-28）：PhotoCraft深层文字已接入实际renderer/preload/IPC及main函数：PSD/PSB两层嵌入混合字号/颜色、共享实例/跨重名板增量扫描、真实仿射/投影位置、局部位移/行距、全文字体组合、撤销重做、保存恢复及最终JPG传输通过。字体共享补丁c59f0b8已合入4497f34，真实新字体摘要、受限旧记录迁移及篡改拒绝/工作区保留通过。证据 work/evidence/craft-native-text-1795823004173；1181项Node通过。源码fb60ca5/补丁0012新增真实smartPlacement，当前CPU CLI SHA256 AA071A1C1D8E4CE434CBF7D8F203873C26EF4FA8CA7FC2E684D0ED759D3F2873；完整engine lib3645通过、16忽略。审验回包确定性，完整main授权启动、SKU/多语言/全部组合及新源码全门禁尚未完成，原Adobe保留，未发布。见practice-records/2026-11-28-craft-native-text/实施与验收.md。

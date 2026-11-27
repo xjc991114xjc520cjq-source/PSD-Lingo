@@ -36,11 +36,12 @@
     {
       "id": "prepare_text_replacements",
       "photocraft": "bounded-real-PSD-PSB-demand-native-task-workflow-verified",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "Photo-ordinary-and-depth2-mixed-and-single-multiline-dates;other-workflows-pending",
+      "vectorcraft": "bounded-real-AI-grouped-mixed-ordinary-and-multiline-demand-task-verified",
+      "productWorkflow": "bounded-Photo-PSD-PSB-and-Vector-AI-demand-workflows;all-other-combinations-pending",
       "evidence": [
         "work/evidence/craft-native-text-1795823459155/psd/request-flow/verified.json",
-        "work/evidence/craft-native-text-1795823459155/psb/request-flow/verified.json"
+        "work/evidence/craft-native-text-1795823459155/psb/request-flow/verified.json",
+        "work/evidence/vector-request-1795823899034/request-flow/verified.json"
       ]
     },
     {
@@ -1132,11 +1133,53 @@
     "licensingGuard": "fixture;not-full-main-license-proof",
     "reviewVerdict": "deterministic;not-customer-visual-acceptance",
     "pending": [
-      "Vector-demand-workflow",
       "all-pause-cancel-resume-and-process-restart-cases",
       "full-main-startup-licensing-settings",
       "all-source-formats-effects-and-object-combinations",
       "SKU-template-and-multilingual-workflows",
+      "customer-performance-and-visual-acceptance"
+    ]
+  },
+  "vectorCraftRequestReplacements": {
+    "scope": "8bit-RGB-AI;two-nested-groups;mixed-single-line-and-three-ordinary-including-multiline-date",
+    "evidence": [
+      "work/evidence/vector-request-1795823899034/request-flow/verified.json",
+      "work/evidence/vector-request-1795823899034/native-reopened.json"
+    ],
+    "cliSha256": "B8DD0BE04AEF3DD97CE2361DAF2CC7443704AA0226BC1AC298908C6CE07DEC0D",
+    "verified": [
+      "actual-installAgent-and-AgentTask-independent-task-attachment-validation",
+      "user-demand-origin-and-provenance-generated-by-main-service",
+      "four-records-and-repeated-prepare-does-not-duplicate",
+      "ordinary-bind_copy-and-native-edit_mixed_text-combined",
+      "actual-main-checkPlan-and-runPhotoshop-Craft-routing",
+      "complete-mixed-style-properties-and-original-object-and-nested-group-path-after-independent-reopen",
+      "single-and-multiline-date-replacements-keep-source-format",
+      "ordinary-project-save-open-disk-JSON-keeps-explicit-Craft-engine",
+      "same-task-followup-actual-preview-dataURL-and-final-JPEG-byte-identical",
+      "pause-before-export-blocks-tool-and-resumes-same-task",
+      "unauthorized-metadata-rejected",
+      "final-JPEG-exact-byte-audit-transport",
+      "source-hash-unchanged",
+      "shared-brand-copy-patch-cfb4c4-to-20762cf-rebuilt-and-actual-tool-result-verified"
+    ],
+    "node": {
+      "passed": 83,
+      "failed": 0,
+      "log": "work/vector-request-node.log"
+    },
+    "photoRegression": "work/evidence/craft-native-text-1795823848350",
+    "fullMainStartup": false,
+    "licensingGuard": "fixture;not-full-main-license-proof",
+    "externalModel": false,
+    "reviewVerdict": "deterministic;not-customer-visual-acceptance",
+    "adobe": "retained;not-invoked",
+    "pending": [
+      "transformed-mixed-text-thread-path-and-all-character-style-combinations",
+      "all-multiple-board-and-cancel-pause-restart-combinations",
+      "SKU-template-gifts-product-and-multilingual-workflows",
+      "full-main-license-settings-startup",
+      "full-Vector-source-gates",
       "customer-performance-and-visual-acceptance"
     ]
   }

@@ -27,9 +27,9 @@ export async function hydrateBatchFiles({items,plan,savedLayers},parseImported){
    const saved=savedLayers?.find(s=>s.path===f.path);if(saved)for(const l of f.layers){const previous=saved.layers.find(p=>p.id===l.id),sourceBox=l.sourceBox&&[...l.sourceBox];if(previous)Object.assign(l,JSON.parse(JSON.stringify(previous)));if(sourceBox)l.sourceBox=sourceBox;}
    const savedFile=savedLayers?.find(s=>s.path===f.path);
    for(const a of source.textActions||[]){const l=f.layers.find(l=>l.id===a.layerId);if(l){l.nativeDisposition=a.mode;l.presenceReason=a.reason;l.visible=false;l.skipExport=true;}}
-   restoreExtractedContainers(f,savedFile?.extractedContainers??source.extractedContainers??[]);
    f.artworkHides=JSON.parse(JSON.stringify(savedFile?.artworkHides??source.artworkHides??[]));for(const e of f.artworkHides){const o=f.artworkObjects?.find(o=>o.objectId===e.objectId),l=f.layers.find(l=>l.id===o?.layerId);if(l){l.skipExport=true;l.visible=false;l.artworkHidden=true;}}
    f.containerEdits=JSON.parse(JSON.stringify(savedFile?.containerEdits??source.containerEdits??[]));
+   restoreExtractedContainers(f,savedFile?.extractedContainers??source.extractedContainers??[]);
    for(const e of f.containerEdits){const text=f.layers.find(l=>l.id===e.textLayerId);if(text)text.containerId=e.layerId;}
    files.push(f);
   }

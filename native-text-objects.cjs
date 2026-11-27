@@ -1,5 +1,6 @@
 // Shared contract for reversible workspace edits and native copy-only writes.
 const {boardFields,boardKey,selectBoard,sameBox}=require("./board-identity.cjs");
+const {nextVirtualId}=require('./virtual-object-ids.cjs');
 const validBox=b=>Array.isArray(b)&&b.length===4&&b.every(Number.isFinite)&&b[2]>0&&b[3]>0;
 const inside=(b,a)=>validBox(b)&&validBox(a)&&b[0]>=a[0]-.01&&b[1]>=a[1]-.01&&b[0]+b[2]<=a[0]+a[2]+.01&&b[1]+b[3]<=a[1]+a[3]+.01;
 function textActionsFor(file){return (file.layers||[]).filter(l=>!l.nativeCreation&&['hidden','clear'].includes(l.nativeDisposition)).map(l=>({layerId:l.id,mode:l.nativeDisposition,original:l.original,font:l.font,size:l.size,box:l.sourceBox||l.box,reason:l.presenceReason}));}
@@ -33,7 +34,7 @@ function createTextLayer(file,args,records){
  const style=args.style;if(!style||typeof style.font!=='string'||!style.font||style.font.length>200||!Number.isFinite(style.size)||style.size<1||style.size>2000||!['left','center','right'].includes(style.alignment)||!/^#[\da-f]{6}$/i.test(style.color||''))throw Error('请指定已安装字体、字号、颜色和对齐方式');
  const board=selectBoard(creationBoards(file),args),boardBox=board.box,boardName=board.name;if(!inside(args.box,boardBox))throw Error('新增文字缺少明确画板或超出画板');
  if(file.layers.filter(l=>l.nativeCreation).length>=100)throw Error('单个文件最多新增100个文字对象');
- const target=args.recordIds.map(id=>records.find(r=>r.id===id).target).join(args.separator??'\n'),id=Math.min(0,...file.layers.map(l=>l.id))-1;
+ const target=args.recordIds.map(id=>records.find(r=>r.id===id).target).join(args.separator??'\n'),id=nextVirtualId(file);
  return {id,name:'新增文字 '+(-id),original:'',font:style.font,family:style.family||style.font,fontStyle:'Regular',size:style.size,minSize:style.size*.75,leading:style.size*1.2,tracking:0,aspectScale:1,color:style.color,alignment:style.alignment,box:[...args.box],...boardFields(board),boardBox:[...boardBox],boardNames:[boardName],recordId:args.recordIds[0],customText:target,copyAdjustment:{text:target,recordIds:[...args.recordIds],separator:args.separator??'\n',reason:args.reason},nativeCreation:{color:style.color,boardBox:[...boardBox],boardName,...boardFields(board)},supported:true,visible:true,issues:[],group:'新增可编辑文字',nativeKind:'point',capitalization:'normal',stackIndex:-1,smart:{allowWrap:true,allowLeading:true,trackingLimit:30}};
 }
 const nativeCreationKeyNative=String.raw`

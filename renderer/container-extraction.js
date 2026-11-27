@@ -1,3 +1,4 @@
+import {nextVirtualId} from '../virtual-object-ids.cjs';
 import {detectRasterContainers,detectorWorkerSource} from '../container-raster-detect.cjs';
 import {showTaskProgress} from './dialogs.js';
 import {restoreExtractedContainers} from './extracted-container-state.js';
@@ -25,9 +26,9 @@ export function createContainerExtractor({call,history,render,toast,state,getFil
    const shapes=result.shapes.filter(s=>!region||(s.box[0]>=roi[0]-1&&s.box[1]>=roi[1]-1&&s.box[0]+s.box[2]<=roi[0]+roi[2]+1&&s.box[1]+s.box[3]<=roi[1]+roi[3]+1));
    if(getFile&&getFile()!==f||signature()!==before)throw Error('识别期间项目已变化，请重新框选。');
    if(!shapes.length){toast('未找到可安全拆分的新容器。请框住完整的纯色矩形及周围背景；渐变、描边、纹理或遮挡暂不自动拆分。',true);return {count:0,rejected:result.rejected};}
-   let next=Math.min(0,...(f.extractedContainers||[]).map(s=>s.id))-1;const extracted=shapes.map((s,i)=>{const anchor=f.layers.find(l=>{const b=l.sourceBox||l.box;return l.id>0&&!l.issues?.length&&l.visible!==false&&b&&b[0]+b[2]/2>=s.box[0]&&b[0]+b[2]/2<=s.box[0]+s.box[2]&&b[1]+b[3]/2>=s.box[1]&&b[1]+b[3]/2<=s.box[1]+s.box[3];});const edge=2/scale;return {id:next--,name:'拆分容器 '+((f.extractedContainers?.length||0)+i+1),box:s.box.map(v=>Math.round(v*100)/100),cleanupBox:[s.box[0]-edge,s.box[1]-edge,s.box[2]+2*edge,s.box[3]+2*edge].map(v=>Math.round(v*100)/100),radii:s.radii.map(v=>Math.round(v*100)/100),fill:s.fill,background:s.background,sourceFingerprint:f.fingerprint,...(anchor?{anchorTextId:anchor.id}:{})};}).filter(s=>s.anchorTextId);
+   let next=nextVirtualId(f);const extracted=shapes.map((s,i)=>{const anchor=f.layers.find(l=>{const b=l.sourceBox||l.box;return l.id>0&&!l.issues?.length&&l.visible!==false&&b&&b[0]+b[2]/2>=s.box[0]&&b[0]+b[2]/2<=s.box[0]+s.box[2]&&b[1]+b[3]/2>=s.box[1]&&b[1]+b[3]/2<=s.box[1]+s.box[3];});const edge=2/scale;return {id:next--,name:'拆分容器 '+((f.extractedContainers?.length||0)+i+1),box:s.box.map(v=>Math.round(v*100)/100),cleanupBox:[s.box[0]-edge,s.box[1]-edge,s.box[2]+2*edge,s.box[3]+2*edge].map(v=>Math.round(v*100)/100),radii:s.radii.map(v=>Math.round(v*100)/100),fill:s.fill,background:s.background,sourceFingerprint:f.fingerprint,...(anchor?{anchorTextId:anchor.id}:{})};}).filter(s=>s.anchorTextId);
    if(!extracted.length){toast('已发现纯色形状，但内部没有可编辑文字作为图层定位；为保留底图层级，本次未拆分。',true);return {count:0,rejected:shapes.length};}
-   progress.update({phase:'验证形状图层',message:'在 Photoshop 副本中验证形状、原容器清理与图层顺序，通过后才写入项目。'});
+   progress.update({phase:'验证形状图层',message:'在当前制作后端的副本中验证形状、原容器清理与图层顺序，通过后才写入项目。'});
    const all=[...(f.extractedContainers||[]),...extracted],nativePreview=await call('previewBackground',{path:f.path,fingerprint:f.fingerprint,ids:f.layers.filter(l=>l.recordId&&!l.skipExport&&!l.issues?.length).map(l=>l.id),containerEdits:f.containerEdits||[],extractedContainers:all});
    if(getFile&&getFile()!==f||signature()!==before)throw Error('验证期间项目已变化，请重新框选。');
    history.transaction(()=>{restoreExtractedContainers(f,all);if(state)state.checked=false;},'container-extraction');

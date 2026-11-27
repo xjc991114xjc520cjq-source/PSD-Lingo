@@ -77,3 +77,19 @@ test('actual project import restores verified new text before container associat
   const noText=await parse({...item,layers:[]});assert.equal(noText.containerEdits.length,0);
  }
 });
+
+test('virtual text/container IDs allocate jointly and legacy collision restores into a valid production plan',async()=>{
+ const {createTextLayer,validateCreation}=require('../native-text-objects.cjs'),{nextVirtualId}=require('../virtual-object-ids.cjs'),m={exports:{}};vm.runInNewContext(require('esbuild').buildSync({entryPoints:[path.join(__dirname,'../renderer/extracted-container-state.js')],bundle:true,platform:'node',format:'cjs',write:false}).outputFiles[0].text,{module:m,exports:m.exports});
+ const parse=vm.runInNewContext(app.slice(app.indexOf('async function parseImported('),app.indexOf('\nfunction render()'))+';parseImported',{setTimeout,structuredClone,validateCreation,restoreExtractedContainers:m.exports.restoreExtractedContainers,validateArtworkHides:require('../artwork-visibility.cjs').validateArtworkHides,validateMixedEdits:require('../mixed-text.cjs').validateMixedEdits});
+ const f=fixture();f.file.format='PSD';f.file.layers[0].supported=true;
+ const definition={id:-1,name:'Extracted',box:[10,10,500,200],radii:[8,8,8,8],fill:'#112233',background:'#ffffff',sourceFingerprint:f.file.fingerprint,anchorTextId:1};
+ const args={recordIds:['r'],box:[50,60,350,60],style:{font:'ArialMT',size:20,color:'#112233',alignment:'left'},reason:'Approved caption'};
+ const afterExtraction=createTextLayer({...f.file,extractedContainers:[definition]},args,f.records);assert.equal(afterExtraction.id,-2);
+ const firstText=createTextLayer(f.file,args,f.records);assert.equal(firstText.id,-1);assert.equal(nextVirtualId({...f.file,layers:[...f.file.layers,firstText]}),-2);
+ const created={...firstText,containerId:-1},edit={layerId:-1,textLayerId:-1,sourceBox:definition.box,box:[40,60,360,110]},metadata={width:1000,height:1000,bitsPerChannel:8,colorMode:3,layers:f.file.layers,containers:[],artboards:[]};let item={...f.file,layers:[...f.file.layers,created],metadata,preview:'synthetic',extractedContainers:[definition],containerEdits:[edit]};
+ for(let cycle=0;cycle<2;cycle++){const before=JSON.stringify(item),restored=await parse(JSON.parse(before)),text=restored.layers.find(l=>l.nativeCreation);assert.equal(text.id,-1);assert.equal(text.containerId,-2);assert.equal(restored.extractedContainers[0].id,-2);assert.equal(restored.extractedContainers[0].anchorTextId,1);assert.equal(restored.containerEdits[0].layerId,-2);assert.equal(restored.containerEdits[0].textLayerId,-1);const plan=await workspace({...f,file:restored}).makePlan();validatePlan(plan);assert.equal(plan.files[0].containerEdits[0].layerId,-2);assert.equal(plan.files[0].containerEdits[0].textLayerId,-1);assert.equal(JSON.stringify(item),before);item={...item,layers:JSON.parse(JSON.stringify(restored.layers)),extractedContainers:JSON.parse(JSON.stringify(restored.extractedContainers)),containerEdits:JSON.parse(JSON.stringify(restored.containerEdits))};}
+ const forged={...item,extractedContainers:[{...item.extractedContainers[0],sourceFingerprint:'b'.repeat(64)}]},restored=await parse(forged);await assert.rejects(workspace({...f,file:restored}).makePlan().then(p=>validatePlan(p)),/来源/);
+ assert.throws(()=>m.exports.restoreExtractedContainers({layers:[{id:1}],containers:[]},[{...definition,id:1}]),/原生/);
+ assert.throws(()=>m.exports.restoreExtractedContainers({layers:[],containers:[]},[definition,definition]),/重复/);
+ const originalText=JSON.stringify(firstText);const migrated=m.exports.restoreExtractedContainers({layers:[JSON.parse(originalText)],containers:[],containerEdits:[edit]},[definition]);assert.equal(migrated.layers[0].id,-1);assert.equal(migrated.extractedContainers[0].id,-2);
+});

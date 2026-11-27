@@ -1,0 +1,310 @@
+{
+  "schema": 1,
+  "baseline": {
+    "commit": "fa555d7257b213775784f7019068d88965f44ec7",
+    "version": "0.3.111"
+  },
+  "adobeBackends": "retained-default",
+  "tools": [
+    {
+      "id": "typography_fonts",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "configure_typography",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "audit_images",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "prepare_text_replacements",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "inspect_product_gifts",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "inspect_product_template",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "configure_product_template",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "inspect_product_copy",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "import_product_mapping",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "configure_product_copy",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "match_product_boards",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "confirm_product_mapping",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "read_product_mapping",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "inspect_native_text",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "configure_native_text",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "inspect_artboards",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "arrange_artboards",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "rename_artboards",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "configure_artboards",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "create_text",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "set_text_presence",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "read_batch",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "artwork_objects",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "inspect_artwork",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "set_artwork_visibility",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "workspace",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "attachments",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "list_folder",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "read_document",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "import_source",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "import_document",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "bind_copy",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "auto_bind",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "edit_mixed_text",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "edit_text",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "design_layout",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "preview",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "export_files",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    }
+  ],
+  "sharedBoundaries": [
+    {
+      "id": "import_source",
+      "status": "synthetic-structural-pass",
+      "productUi": "not-tested"
+    },
+    {
+      "id": "background_preview",
+      "status": "generated",
+      "visualAcceptance": "pending"
+    },
+    {
+      "id": "approved_text_replace",
+      "status": "synthetic-save-reopen-pass",
+      "visualAcceptance": "pending"
+    },
+    {
+      "id": "text_hide_clear",
+      "status": "synthetic-save-reopen-pass",
+      "visualAcceptance": "pending"
+    },
+    {
+      "id": "all_current_workflows",
+      "status": "incomplete"
+    }
+  ],
+  "enginePatches": [
+    {
+      "engine": "photocraft",
+      "id": "inspect-locks",
+      "status": "written-not-built",
+      "blocker": "MSVC link.exe missing"
+    }
+  ]
+}

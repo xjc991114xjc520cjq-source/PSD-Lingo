@@ -1,8 +1,8 @@
 const {isIllustrator}=require('./illustrator.cjs');
 // Keep each engine's successes visible even if the other engine cannot start.
-async function runNativePlan(plan,{illustrator,photoshop}){
+async function runNativePlan(plan,{illustrator,photoshop,artcraft,isArtcraft=()=>false}){
  const results=new Array(plan.files.length);
- for(const [match,run] of [[isIllustrator,illustrator],[f=>!isIllustrator(f),photoshop]]){
+ for(const [match,run] of [[isArtcraft,artcraft],[f=>!isArtcraft(f)&&isIllustrator(f),illustrator],[f=>!isArtcraft(f)&&!isIllustrator(f),photoshop]]){
   const indices=plan.files.map((f,i)=>match(f)?i:-1).filter(i=>i>=0);
   if(!indices.length)continue;
   const files=indices.map(i=>plan.files[i]);

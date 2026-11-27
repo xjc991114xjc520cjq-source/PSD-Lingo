@@ -21,6 +21,7 @@ function deliverySelection(file,metadata){
  }
  for(const edit of file.artworkHides||[]){const object=metadata.artworkObjects?.find(o=>o.objectId===edit.objectId);if(!object||!selection.some(b=>boardKey(b)===boardKey(object)))throw Error('ArtCraft 交付范围未覆盖图形对象的独立画板：'+edit.objectId);}
  for(const edit of file.containerEdits||[]){const object=metadata.containers?.find(o=>o.id===edit.layerId);if(!object||!selection.some(b=>boardKey(b)===boardKey(object)))throw Error('ArtCraft 交付范围未覆盖容器的独立画板：'+edit.layerId);}
+ for(const item of file.extractedContainers||[]){const object=metadata.containers?.find(o=>o.id===item.id);if(!object||!selection.some(b=>boardKey(b)===boardKey(object)))throw Error('ArtCraft 交付范围未覆盖拆分容器的独立画板：'+item.id);}
  return selection;
 }
 async function exportDelivery(doc,metadata,selection,{nativeImage,destination,stem}){

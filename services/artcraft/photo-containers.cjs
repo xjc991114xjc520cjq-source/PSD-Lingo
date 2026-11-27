@@ -34,4 +34,4 @@ function catalogue(nodes,boards,shapes){
  return result;
 }
 async function apply(doc,edits=[]){for(const e of edits){const result=await doc.session.execute('shape.edit',{layer:e.layerId,rect:e.box,radii:e.radii});if(!liveRectangle(result)||!same(result.live.rect,e.box)||!same(result.live.radii,e.radii))throw Error('PhotoCraft 容器结果与批准区域/圆角不一致');}}
-module.exports={catalogue,apply,liveRectangle,rectangleKnots};
+module.exports={catalogue,apply,liveRectangle,rectangleKnots,safe};

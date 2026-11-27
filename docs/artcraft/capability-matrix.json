@@ -410,6 +410,24 @@
         "work/evidence/combined-preview-1795802847082/verified.json",
         "work/evidence/creation-workflow/photocraft-jdDoH9/verified.json"
       ]
+    },
+    {
+      "id": "raster-container-extraction",
+      "photocraft": "bounded-pure-background-native-and-real-ui-undo-recovery-preview-save-reopen-jpeg-passed",
+      "vectorcraft": "unsupported-ai-extraction",
+      "scope": "PSD-and-PSB;canvas-and-disjoint-positive-integer-duplicate-name-boards;pure-solid-rectangles-with-original-editable-text",
+      "newTextCombination": "failed-shared-virtual-negative-id-collision-reported-to-development",
+      "evidence": [
+        "work/evidence/extraction-ui-1795810070232/verified.json",
+        "work/evidence/extraction-ui-1795810119451/verified.json",
+        "work/evidence/extraction-1795810126793/verified.json"
+      ],
+      "failureEvidence": [
+        "work/evidence/extraction-ui-1795809878908/error.txt",
+        "work/evidence/extraction-ui-1795809878908/new-text-project.json"
+      ],
+      "fullWorkflow": "incomplete",
+      "adobeInvoked": false
     }
   ],
   "enginePatches": [

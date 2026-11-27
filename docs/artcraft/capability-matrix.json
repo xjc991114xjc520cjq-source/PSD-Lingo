@@ -603,7 +603,6 @@
       "work/evidence/containers-1795808002244/verified.json"
     ],
     "pending": [
-      "photocraft-containers",
       "extracted-containers",
       "recovery-auto-display-without-refresh"
     ],
@@ -611,12 +610,15 @@
     "sharedRecoveryFix": "4451c7f -> 90cd7e3; real Vector UI restored negative text owner"
   },
   "photoCraftContainers": {
-    "status": "verified-bounded-native-rectangles-and-rounded-rectangles-on-canvas-PSD",
+    "status": "verified-bounded-native-rectangles-and-rounded-rectangles-PSD-PSB-canvas-and-disjoint-boards",
     "source": "explicit-source-built-CLI-c82ca17",
     "nodeRegression": 1133,
     "evidence": [
       "work/evidence/photo-containers-1795809105832/verified.json",
-      "work/evidence/containers-ui-1795809062831/verified.json"
+      "work/evidence/containers-ui-1795809062831/verified.json",
+      "work/evidence/photo-container-boards-1795809259784/verified.json",
+      "work/evidence/containers-ui-1795809364699/verified.json",
+      "work/evidence/containers-ui-1795809374891/verified.json"
     ],
     "verified": [
       "automatic-sibling-association-and-expansion",
@@ -628,8 +630,6 @@
       "full-shape-snapshot-with-persistent-layer-identity"
     ],
     "pending": [
-      "multi-artboard-containers",
-      "PSB-containers",
       "extracted-containers",
       "customer-visual-acceptance"
     ]

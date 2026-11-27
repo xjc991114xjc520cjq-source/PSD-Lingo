@@ -1,0 +1,27 @@
+'use strict';
+const {app,nativeImage}=require('electron'),fs=require('node:fs/promises'),path=require('node:path'),assert=require('node:assert/strict');
+const {ArtcraftWorkflow}=require('../services/artcraft/workflow.cjs'),{hash}=require('../core.cjs'),{boardFields}=require('../board-identity.cjs'),{hashFile}=require('../photoshop-file-io.cjs');
+const root=path.resolve('work/evidence/photo-container-boards-'+Date.now());
+if(!process.env.SPARKIT_PHOTOCRAFT_EXE)throw Error('Explicit source-built executable required');
+const pixel=(img,x,y)=>{const b=img.toBitmap(),i=(y*img.getSize().width+x)*4;return [...b.subarray(i,i+4)];};
+app.whenReady().then(async()=>{
+ await fs.mkdir(root,{recursive:true});const cases=[];
+ for(const format of ['psd','psb']){
+  const dir=root+'/'+format,w=new ArtcraftWorkflow({directory:dir+'/sessions',nativeImage}),source=dir+'/source.'+format,seed=await w.document('photocraft',source);
+  try{await seed.session.execute('file.new',{width:1250,height:400,background:'transparent'});
+   for(let i=0;i<2;i++){await seed.session.execute('layer.new.artboard',{name:'Same',rect:[650*i,0,600,400],background:'transparent'});await seed.session.execute('shape.create',{kind:'roundedRect',rect:[25+650*i,70,240,80],radii:[12,8,4,0],fill:i?'#dd9933':'#1144cc',name:'Background'});await seed.session.execute('type.create',{x:50+650*i,y:100,text:'Original '+i,font:'Arial',size:20,color:'#ffffff'});}
+   await seed.save(seed.directory+'/source.'+format);await fs.copyFile(seed.directory+'/source.'+format,source);
+  }finally{seed.close();}
+  const imported=await w.read(source),m=imported.metadata;await fs.writeFile(dir+'/metadata.json',JSON.stringify(m,null,2));assert.equal(m.artboards.length,2);assert.equal(m.containers.length,2);assert.equal(m.layers.length,2);
+  const shape=m.containers.find(s=>s.box[0]<600),other=m.containers.find(s=>s.box[0]>600),text=m.layers.find(l=>l.boardKey===shape.boardKey),otherText=m.layers.find(l=>l.boardKey===other.boardKey);assert.ok(text&&otherText);assert.notEqual(shape.parentId,other.parentId);assert.equal(require('../container-fit.cjs').recommendedContainer(m,text).recommended.id,shape.id);
+  const target='Updated label',edit={layerId:shape.id,textLayerId:text.id,sourceBox:shape.box,sourceRadii:shape.radii,box:[40,60,360,110],radii:[20,14,8,2]},job={layerId:text.id,original:text.original,target,recordId:'r',font:text.font,size:text.size,minSize:text.size,box:text.box},file={backend:'artcraft',engine:'photocraft',format:format.toUpperCase(),path:source,name:'source.'+format,fingerprint:imported.fingerprint,width:m.width,height:m.height,artboards:m.artboards,jobs:[job],containerEdits:[edit],deliveryBoards:m.artboards.map(b=>({name:b.name,...boardFields(b),crop:b.box}))},plan={version:1,records:[{id:'r',target,digest:hash(target)}],files:[file]};
+  const bg=nativeImage.createFromDataURL(await w.background(source,[text.id],{fingerprint:imported.fingerprint,containerEdits:[structuredClone(edit)]}));assert.deepEqual(pixel(bg,70,65),[204,68,17,255]);assert.equal(pixel(bg,26,75)[3],0);assert.deepEqual(pixel(bg,680,75),[51,153,221,255]);await fs.writeFile(dir+'/background.png',bg.toPNG());
+  const cross=structuredClone(plan);cross.files[0].jobs.push({...job,layerId:otherText.id,original:otherText.original,box:otherText.box});cross.files[0].containerEdits[0].textLayerId=otherText.id;assert.match((await w.run(cross,dir+'/cross'))[0].error,/同一真实画板/);
+  const missing=structuredClone(plan);missing.files[0].jobs=[];missing.files[0].deliveryBoards=missing.files[0].deliveryBoards.filter(b=>b.boardKey===other.boardKey);assert.throws(()=>require('../services/artcraft/delivery.cjs').deliverySelection(missing.files[0],m),/未覆盖容器/);
+  const receipt=(await w.run(plan,dir+'/output'))[0];assert.equal(receipt.error,undefined,JSON.stringify(receipt));assert.equal(receipt.delivery.verified,true);assert.equal(receipt.delivery.boards.length,2);
+  const reopened=await w.document('photocraft',receipt.output);try{const after=await reopened.open(receipt.output),changed=after.containers.find(c=>c.boardBox[0]===0),unchanged=after.containers.find(c=>c.boardBox[0]===650);assert.deepEqual(changed.box,edit.box);assert.deepEqual(changed.radii,edit.radii);assert.deepEqual(unchanged.box,other.box);assert.deepEqual(unchanged.radii,other.radii);assert.equal(after.layers.find(l=>l.boardBox[0]===650).original,otherText.original);assert.equal(after.layers.find(l=>l.boardBox[0]===0).original,target);await fs.writeFile(dir+'/reopened.png',nativeImage.createFromDataURL((await require('../services/artcraft/overview.cjs').exportOverview(reopened,after,nativeImage)).image).toPNG());}finally{reopened.close();}
+  for(const b of receipt.delivery.boards){const visual=await require('../photoshop-delivery.cjs').deliveryVisual(receipt,{boardKey:b.boardKey,boardId:b.boardId,crop:b.crop},{nativeImage});assert.equal(visual.deliveryEvidence.jpegPath,b.path);}
+  assert.equal(await hashFile(source),imported.fingerprint);cases.push({format,receipt,crossBoardRefused:true,missingContainerBoardRefused:true,sourceUnchanged:true});
+ }
+ await fs.writeFile(root+'/verified.json',JSON.stringify({passed:true,realPhotoCraft:true,realUi:false,duplicateBoardNames:true,cases,visualAcceptance:'pending'},null,2));console.log('PASS PhotoCraft multi-board containers:',root);
+}).then(()=>app.exit(0)).catch(async e=>{await fs.mkdir(root,{recursive:true});await fs.writeFile(root+'/error.txt',e.stack);console.error(e);app.exit(1)});

@@ -142,8 +142,8 @@
     {
       "id": "create_text",
       "photocraft": "native-roundtrip-failed-font-style",
-      "vectorcraft": "backend-workflow-native-roundtrip-delivery-tested",
-      "productWorkflow": "assistant-blocked-shared-board-creation-contract",
+      "vectorcraft": "actual-assistant-native-roundtrip-delivery-tested",
+      "productWorkflow": "vector-assistant-passed-project-recovery-blocked-shared-race;photo-canvas-grouping-and-font-roundtrip-failed",
       "evidence": ["practice-records/2026-11-27-artcraft-creation/实施与验收.md"]
     },
     {

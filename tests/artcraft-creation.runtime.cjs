@@ -12,7 +12,7 @@ for(const kind of ['photocraft','vectorcraft'])test(kind+': 新增可编辑文�
  const doc=await workflow.document(kind,source);let reopened;
  try{
   const before=await doc.open(source),catalog=await workflow.fonts(kind),face=catalog.find(f=>f.family==='Arial'&&f.style==='Bold');assert.ok(face);
-  const makeJob=(id,alignment,y,board=before.artboards[0])=>({layerId:id,original:'',name:'Added '+alignment,alignment,box:[board.box[0]+40,board.box[1]+y,500,80],nativeCreation:{color:'#112233',boardId:board.id,boardKey:'id:'+board.id,boardBox:board.box,boardName:board.name},previewLayout:{text:'Added '+alignment,font:face.name,size:28,leading:36,tracking:10,weight:'original',stretchX:100,stretchY:100,box:[board.box[0]+40,board.box[1]+y,500,80]}});
+  const makeJob=(id,alignment,y,board=before.artboards[0])=>({layerId:id,original:'',name:'Added '+alignment,alignment,box:[board.box[0]+40,board.box[1]+y,500,80],nativeCreation:{color:'#112233',...require('../board-identity.cjs').boardFields(board),boardBox:board.box,boardName:board.name},previewLayout:{text:'Added '+alignment,font:face.name,size:28,leading:36,tracking:10,weight:'original',stretchX:100,stretchY:100,box:[board.box[0]+40,board.box[1]+y,500,80]}});
   const invalid=makeJob(-1,'center',40);invalid.previewLayout.font='missing font xyz';await assert.rejects(doc.createText(invalid),/不存在|不唯一/);assert.equal((await doc.inspect()).layers.length,0);
   const outside=makeJob(-1,'center',450);await assert.rejects(doc.createText(outside),/超出|越界/);assert.equal((await doc.inspect()).layers.length,0);
   const wrong=makeJob(-1,'center',40);wrong.nativeCreation.boardId=999;await assert.rejects(doc.createText(wrong),/未找到/);assert.equal((await doc.inspect()).layers.length,0);
@@ -25,6 +25,6 @@ for(const kind of ['photocraft','vectorcraft'])test(kind+': 新增可编辑文�
   for(const item of mapping)assert.ok(saved.layers.some(l=>l.id===item.layerId&&l.original.startsWith('Added ')));
   const images=await reopened.exportBoards(path.join(reopened.directory,'created'),{format:'jpg'});assert.equal(images.length,before.artboards.length);
   require('../services/artcraft/raster-warnings.cjs').assertRasterWarnings(reopened.exportWarnings,'jpg');await doc.verifySource();
-  await fs.writeFile(path.join(directory,'verified.json'),JSON.stringify({kind,mapping,nativeRoundtrip:'passed',sourceUnchanged:true,workflowIntegration:'pending-shared-contract',visualAcceptance:'pending'},null,2));console.log('Evidence:',directory);
+  await fs.writeFile(path.join(directory,'verified.json'),JSON.stringify({kind,mapping,nativeRoundtrip:'passed',sourceUnchanged:true,workflowIntegration:'covered-separately-in-electron-tests',visualAcceptance:'pending'},null,2));console.log('Evidence:',directory);
  }catch(error){await fs.writeFile(path.join(directory,'failure.json'),JSON.stringify({kind,error:error.message,nativeRoundtrip:'not-passed'},null,2));console.log('Failure evidence:',directory);throw error;}finally{reopened?.close();doc.close();}
 });

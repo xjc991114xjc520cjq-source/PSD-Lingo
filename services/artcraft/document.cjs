@@ -30,8 +30,8 @@ class ArtcraftDocument {
   }
   const boards=this.kind==='vectorcraft'?(raw.artboards||[]).map((b,i)=>({id:i+1,name:b.name,box:[b.x,b.y,b.width,b.height]})):nodes.filter(n=>n.artboard?.rect).map(n=>({id:n.id,name:n.name,box:n.artboard.rect}));
   const width=raw.width||Math.max(...boards.map(b=>b.box[0]+b.box[2]),1),height=raw.height||Math.max(...boards.map(b=>b.box[1]+b.box[3]),1);
-  const actualBoards=boards.length?boards:[{id:-1,name:'整个画布',box:[0,0,width,height]}];
-  for(const l of layers){const bs=actualBoards.filter(b=>l.box[0]<b.box[0]+b.box[2]&&l.box[0]+l.box[2]>b.box[0]&&l.box[1]<b.box[1]+b.box[3]&&l.box[1]+l.box[3]>b.box[1]);l.boardNames=bs.map(b=>b.name);if(bs.length===1){l.boardId=bs[0].id;l.boardBox=bs[0].box;}}
+  const actualBoards=boards.length?boards:[{boardKey:'canvas',name:'整个画布',box:[0,0,width,height]}];
+  for(const l of layers){const bs=actualBoards.filter(b=>l.box[0]<b.box[0]+b.box[2]&&l.box[0]+l.box[2]>b.box[0]&&l.box[1]<b.box[1]+b.box[3]&&l.box[1]+l.box[3]>b.box[1]);l.boardNames=bs.map(b=>b.name);if(bs.length===1){Object.assign(l,require('../../board-identity.cjs').boardFields(bs[0]));l.boardBox=bs[0].box;}}
   const mode=raw.mode||raw.colorMode,colorMode={Rgb:3,Cmyk:4,Gray:1,Grayscale:1,Lab:9}[mode];
   return {width,height,bitsPerChannel:this.kind==='photocraft'?raw.depth:8,colorMode,resolution:raw.resolution||72,layers,containers:[],artboards:actualBoards,format:this.kind==='vectorcraft'?'AI':path.extname(this.source||'.psd').slice(1).toUpperCase(),backend:'artcraft',engine:this.kind,engineWarnings:[...this.warnings],engineUnsupported:nodes.filter(n=>/smart/i.test(n.kind)).map(n=>({id:n.id,name:n.name,reason:'嵌套对象处理尚待接通验收'})),raw};
  }
@@ -89,15 +89,40 @@ class ArtcraftDocument {
   });
   this.addWarnings(created);const id=created.layer??created.id;
   if(!Number.isInteger(id)||id<=0||metadata.layers.some(l=>l.id===id))throw Error('Craft 未返回唯一新增文字身份');
-  if(this.kind==='photocraft'&&board.id!==-1)await this.session.execute('layer.moveTo',{layer:id,target:board.id,position:'into'});
+  if(this.kind==='photocraft'&&board.id!=null)await this.session.execute('layer.moveTo',{layer:id,target:board.id,position:'into'});
   // Moving into a PhotoCraft artboard may shift coordinates; position by actual glyph bounds afterwards.
   await this.applyPreview(id,{...p,font:face.name});await this.verifyFont(id,face);
+  // VectorCraft's document bounds include the whole font line, not just visible glyphs.
+  // Measure a disposable outline copy; the delivered object remains editable type.
+  let glyphBox=await this.inkBounds(id);
+  this.addWarnings(await this.session.execute(this.kind==='photocraft'?'type.edit':'object.move',this.kind==='photocraft'?{layer:id,move:[p.box[0]-glyphBox[0],p.box[1]-glyphBox[1]]}:{ids:[id],dx:p.box[0]-glyphBox[0],dy:p.box[1]-glyphBox[1]}));
+  glyphBox=await this.inkBounds(id);
   const after=await this.inspect(),layer=after.layers.find(l=>l.id===id);
   const color='rgb('+job.nativeCreation.color.slice(1).match(/../g).map(v=>parseInt(v,16)).join(',')+')';
-  if(!layer?.supported||layer.original!==text||layer.alignment!==job.alignment||layer.color!==color||Math.abs(layer.size-p.size)>.05||Math.abs(layer.leading-p.leading)>.05||Math.abs(layer.tracking-p.tracking)>.05||Math.abs(layer.box[0]-p.box[0])>.05||Math.abs(layer.box[1]-p.box[1])>.05)throw Error('Craft 新增文字的文案、样式或实际位置核验失败');
-  if(layer.boardId!==board.id||!require('../../board-identity.cjs').contains(p.box,layer.box))throw Error('Craft 新增文字实际字形超出批准范围或画板归属不符');
-  if(this.kind==='photocraft'&&board.id!==-1&&!layer.enginePath.slice(0,-1).includes(board.id))throw Error('PhotoCraft 新增文字未归入目标画板组');
-  return {workspaceLayerId:job.layerId,layerId:id,boardId:board.id};
+  if(!layer?.supported||layer.original!==text||layer.alignment!==job.alignment||layer.color!==color||Math.abs(layer.size-p.size)>.05||Math.abs(layer.leading-p.leading)>.05||Math.abs(layer.tracking-p.tracking)>.05||Math.abs(glyphBox[0]-p.box[0])>.05||Math.abs(glyphBox[1]-p.box[1])>.05)throw Error('Craft 新增文字的文案、样式或实际位置核验失败');
+  if(layer.boardId!==board.id||!require('../../board-identity.cjs').contains(p.box,glyphBox)){
+   await fs.writeFile(path.join(this.directory,'creation-mismatch.json'),JSON.stringify({job,board,actual:layer,glyphBox},null,2));
+   throw Error('Craft 新增文字实际字形超出批准范围或画板归属不符');
+  }
+  if(this.kind==='photocraft'&&board.id!=null&&!layer.enginePath.slice(0,-1).includes(board.id))throw Error('PhotoCraft 新增文字未归入目标画板组');
+  return {workspaceLayerId:job.layerId,layerId:id,...require('../../board-identity.cjs').boardFields(board),glyphBox};
+ }
+ async inkBounds(id){
+  if(this.kind==='photocraft'){const layer=(await this.inspect()).layers.find(l=>l.id===id);if(!layer)throw Error('字形测量对象不存在');return layer.box;}
+  const before=await this.session.inspect(),existing=new Set(flatten(before.layers).map(l=>l.id));if(!existing.has(id))throw Error('字形测量对象不存在');
+  const temporary=new Set();let result;
+  try{
+   const copy=await this.session.execute('object.transform',{ids:[id],matrix:[1,0,0,1,0,0],copy:true});
+   if(copy.ids?.length!==1||existing.has(copy.ids[0]))throw Error('字形测量未获得独立副本');temporary.add(copy.ids[0]);
+   await this.session.execute('select.set',{ids:copy.ids});const outlined=await this.session.execute('type.createOutlines',{});
+   if(outlined.ids?.length!==1||existing.has(outlined.ids[0]))throw Error('字形测量未获得独立轮廓');temporary.add(outlined.ids[0]);
+   const measured=await this.session.execute('document.inspect',{ids:outlined.ids,depth:0}),b=measured.nodes?.[0]?.bounds;
+   if(!b||![b.x,b.y,b.width,b.height].every(Number.isFinite)||b.width<=0||b.height<=0)throw Error('新增文字没有可验证的可见字形');result=[b.x,b.y,b.width,b.height];
+  }finally{
+   const current=new Set(flatten((await this.session.inspect()).layers).map(l=>l.id));for(const temporaryId of temporary)if(current.has(temporaryId))await this.session.execute('layer.delete',{id:temporaryId});
+   require('./snapshot.cjs').assertSnapshot(before.layers,(await this.session.inspect()).layers,'字形测量保留原生对象');
+  }
+  return result;
  }
  async resolveFont(name){
   this.fonts||=require('./fonts.cjs').readCatalog(this.session,this.kind);
@@ -140,7 +165,7 @@ class ArtcraftDocument {
   const metadata=await this.inspect(),outputs=[];
   for(let index=0;index<metadata.artboards.length;index++){
    const board=metadata.artboards[index];let output;
-   if(this.kind==='photocraft'&&board.id!==-1){
+   if(this.kind==='photocraft'&&board.id!=null){
     // Export one board at a time so returned paths cannot be paired with a different stack order.
     let result;
     try{result=await this.session.request('doc.exportArtboards',{dir:directory,format,artboards:[board.id]});}

@@ -20,3 +20,10 @@ test('平面交付只接受明确的合层和JPG压缩提示，颜色/ICC/未知
  for(const warning of ['ICC profile not supported; it will be dropped','CMYK will be converted to RGB (not colour-managed)','unknown warning','lossy compression'])assert.throws(()=>assertRasterWarnings([warning],'png'),/格式差异/);
  assert.throws(()=>assertRasterWarnings(['native text lost'],'jpg'),/格式差异/);
 });
+
+test('无原生画板的canvas身份可交付，文字对象ID不能冒充画板ID',()=>{
+ const metadata={artboards:[{name:'整个画布',boardKey:'canvas',box:[0,0,600,400]}],layers:[{id:1,boardKey:'canvas'}]};
+ const selected=deliverySelection({jobs:[{layerId:1}]},metadata);assert.equal(selected[0].boardKey,'canvas');assert.equal(selected[0].boardId,undefined);
+ assert.throws(()=>deliverySelection({jobs:[{layerId:1}]},{artboards:[{id:1,name:'Board',box:[0,0,600,400]}],layers:[{id:1}]}),/未覆盖/);
+ assert.throws(()=>deliverySelection({jobs:[{layerId:1}],deliveryBoards:[{name:'Board',boardKey:'id:1',crop:[0,0,600,400]}]},metadata),/身份/);
+});

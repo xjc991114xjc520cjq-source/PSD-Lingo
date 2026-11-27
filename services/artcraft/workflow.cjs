@@ -97,6 +97,7 @@ class ArtcraftWorkflow{
      const actual=require('./snapshot.cjs').snapshot(after);
      try{require('./snapshot.cjs').assertSnapshot(expected,actual);}catch(error){await fs.writeFile(path.join(doc.directory,'roundtrip-mismatch.json'),JSON.stringify({error:error.message,expected,actual},null,2));throw error;}
      for(const job of [...writtenJobs,...(file.mixedTextEdits||[])])if(!after.layers.some(l=>l.id===job.layerId&&l.original===(job.previewLayout?.text??job.target).replace(/\r\n?/g,'\n')))throw Error('保存重开文字核验失败：'+job.layerId);
+     for(const created of createdLayers)require('./snapshot.cjs').assertSnapshot(created.glyphBox,await verification.inkBounds(created.layerId),'新增文字保存重开可见字形');
      for(const a of file.textActions||[]){const l=after.layers.find(l=>l.id===a.layerId);if(a.mode==='clear'?!!l:!l?.hidden)throw Error('保存重开文字对象处理核验失败：'+a.layerId);}
      if(verification.warnings.length||doc.warnings.length)throw Error('引擎报告格式差异，需核验：'+[...doc.warnings,...verification.warnings].join('；'));
      require('./delivery.cjs').deliverySelection({...file,jobs:writtenJobs,textActions:(file.textActions||[]).filter(a=>a.mode!=='clear')},after);

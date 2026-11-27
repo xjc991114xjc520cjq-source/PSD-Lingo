@@ -34,8 +34,9 @@ class ArtcraftDocument {
   for(const l of layers){const bs=actualBoards.filter(b=>l.box[0]<b.box[0]+b.box[2]&&l.box[0]+l.box[2]>b.box[0]&&l.box[1]<b.box[1]+b.box[3]&&l.box[1]+l.box[3]>b.box[1]);l.boardNames=bs.map(b=>b.name);if(bs.length===1){Object.assign(l,require('../../board-identity.cjs').boardFields(bs[0]));l.boardBox=bs[0].box;}}
   const nativeVectorRoots=this.kind==='vectorcraft'?await Promise.all((raw.layers||[]).map(n=>this.session.execute('document.node',{id:n.id}))):undefined;
   const artworkObjects=nativeVectorRoots?require('./artwork.cjs').catalogue(nodes,actualBoards,nativeVectorRoots):[];
+  const containers=nativeVectorRoots?require('./containers.cjs').catalogue(nodes,actualBoards,nativeVectorRoots):[];
   const mode=raw.mode||raw.colorMode,colorMode={Rgb:3,Cmyk:4,Gray:1,Grayscale:1,Lab:9}[mode];
-  return {width,height,bitsPerChannel:this.kind==='photocraft'?raw.depth:8,colorMode,resolution:raw.resolution||72,layers,containers:[],artboards:actualBoards,artworkObjects,nativeVectorRoots,format:this.kind==='vectorcraft'?'AI':path.extname(this.source||'.psd').slice(1).toUpperCase(),backend:'artcraft',engine:this.kind,engineWarnings:[...this.warnings],engineUnsupported:nodes.filter(n=>/smart/i.test(n.kind)).map(n=>({id:n.id,name:n.name,reason:'嵌套对象处理尚待接通验收'})),raw};
+  return {width,height,bitsPerChannel:this.kind==='photocraft'?raw.depth:8,colorMode,resolution:raw.resolution||72,layers,containers,artboards:actualBoards,artworkObjects,nativeVectorRoots,format:this.kind==='vectorcraft'?'AI':path.extname(this.source||'.psd').slice(1).toUpperCase(),backend:'artcraft',engine:this.kind,engineWarnings:[...this.warnings],engineUnsupported:nodes.filter(n=>/smart/i.test(n.kind)).map(n=>({id:n.id,name:n.name,reason:'嵌套对象处理尚待接通验收'})),raw};
  }
  text(id){return this.session.execute(this.kind==='photocraft'?'type.info':'text.getRange',this.kind==='photocraft'?{layer:id}:{id});}
  async replace(id,{original,target,spans}){

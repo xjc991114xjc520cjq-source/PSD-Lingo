@@ -28,7 +28,8 @@ class ArtcraftWorkflow{
   }finally{doc.close();}
  }
  assertSupported(file){
-  for(const key of ['containerEdits','extractedContainers'])if(file[key]?.length)throw Error(`ArtCraft ${key} 尚未接通验收，已停止制作`);
+  if(file.extractedContainers?.length)throw Error('ArtCraft extractedContainers 尚未接通验收，已停止制作');
+  if(file.containerEdits?.length&&(file.engine||selectedEngine(file.path,'artcraft'))!=='vectorcraft')throw Error('PhotoCraft containerEdits 尚未接通验收，已停止制作');
   for(const job of file.jobs||[])if((job.position||job.smart||job.manual)&&!job.previewLayout)throw Error('ArtCraft 排版参数缺少对应预览合同');
   for(const edit of file.mixedTextEdits||[])if((edit.scale??1)!==1)throw Error('ArtCraft 混合文字缩放尚未接通验收');
  }
@@ -37,6 +38,7 @@ class ArtcraftWorkflow{
   for(const a of actions)await doc.session.execute(a.mode==='clear'?'layer.delete':'layer.setProps',doc.kind==='photocraft'?{layer:a.layerId,...(a.mode==='hidden'?{visible:false}:{})}:{id:a.layerId,...(a.mode==='hidden'?{visible:false}:{})});
  }
  async preflightEdits(doc,file,before){
+    require('./containers.cjs').validate(file.containerEdits,before,file.jobs.map(j=>j.layerId),{artworkHides:file.artworkHides});
     require('../../artwork-visibility.cjs').validateArtworkHides(file.artworkHides,{objects:before.artworkObjects,format:before.format,jobs:[...(file.jobs||[]),...(file.mixedTextEdits||[]),...(file.typographyEdits||[])],textActions:file.textActions});
     require('../../native-text-objects.cjs').validateTextActions(file.textActions,{layers:before.layers,jobs:file.jobs});
     for(const job of [...file.jobs,...(file.mixedTextEdits||[])]){
@@ -59,6 +61,7 @@ class ArtcraftWorkflow{
     for(const edit of file.typographyEdits||[]){const layer=before.layers.find(l=>l.id===edit.layerId);if(!layer||!layer.supported||layer.original!==edit.original||layer.font!==edit.font)throw Error('字体修改的原始对象已变化');await doc.applyTypography(edit.layerId,edit.typography);}
     await this.applyActions(doc,file.textActions,before,file.jobs);
     await this.applyArtwork(doc,file.artworkHides);
+    await require('./containers.cjs').apply(doc,file.containerEdits);
   return {createdLayers,writtenJobs};
  }
  async applyArtwork(doc,edits=[]){for(const e of edits)await doc.session.execute('layer.setProps',{id:Number(e.objectId.slice(2)),visible:false});}
@@ -83,12 +86,14 @@ class ArtcraftWorkflow{
   }finally{doc.close();}
  }
  async background(file,ids,options={}){
-  this.assertSupported({...options,jobs:[]});
+  this.assertSupported({...options,path:file,jobs:[]});
   if(options.mixedTextEdits?.length)throw Error('ArtCraft 混合文字背景预览尚未接通验收');
   const doc=await this.document(selectedEngine(file,'artcraft'),file);
   try{
    const metadata=await doc.open(file);
    if(options.fingerprint&&doc.sourceHash!==options.fingerprint)throw Error('原稿已变化');
+   require('./containers.cjs').validate(options.containerEdits,metadata,ids,{artworkHides:options.artworkHides});
+   await require('./containers.cjs').apply(doc,options.containerEdits);
    require('../../artwork-visibility.cjs').validateArtworkHides(options.artworkHides,{objects:metadata.artworkObjects,format:metadata.format,jobs:ids.map(layerId=>({layerId})),textActions:options.textActions});
    await this.applyArtwork(doc,options.artworkHides);
    await this.applyActions(doc,options.textActions,metadata,ids.map(layerId=>({layerId})));

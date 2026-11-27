@@ -171,21 +171,28 @@
       "photocraft": "not-verified",
       "vectorcraft": "bounded-native-catalogue-and-real-ui-tested",
       "productWorkflow": "synthetic-workflow-tested-customer-acceptance-pending",
-      "evidence": ["work/evidence/artwork-ui-1795805363270/verified.json"]
+      "evidence": [
+        "work/evidence/artwork-ui-1795805363270/verified.json"
+      ]
     },
     {
       "id": "inspect_artwork",
       "photocraft": "not-verified",
       "vectorcraft": "real-local-before-after-pixels-tested",
       "productWorkflow": "synthetic-workflow-tested-customer-acceptance-pending",
-      "evidence": ["work/evidence/artwork-1795805129947/verified.json", "work/evidence/artwork-ui-1795805363270/verified.json"]
+      "evidence": [
+        "work/evidence/artwork-1795805129947/verified.json",
+        "work/evidence/artwork-ui-1795805363270/verified.json"
+      ]
     },
     {
       "id": "set_artwork_visibility",
       "photocraft": "not-verified",
       "vectorcraft": "hide-restore-undo-project-recovery-reopen-delivery-tested",
       "productWorkflow": "synthetic-workflow-tested-customer-acceptance-pending",
-      "evidence": ["work/evidence/artwork-ui-1795805363270/verified.json"]
+      "evidence": [
+        "work/evidence/artwork-ui-1795805363270/verified.json"
+      ]
     },
     {
       "id": "workspace",
@@ -523,7 +530,7 @@
     "sourceCommit": "1af30fabbcd779edc0754600e76e8a6ebd5fa8a9",
     "sha256": "D5E23DC05B9E966318929DA3AEDF9CC80142D1DDCA47EA5AE6E5D2143F3ACD71",
     "installedOfficialReplaced": false,
-    "fullSourceGates": "4815-library-tests-pass;30-crate-layers-pass;wasm-23-crates-and-heif-pass-before-final-predicate-edits;clippy-failed-two-existing-engine-collapsible-match;corpus-fetched-and-hash-verified-not-executed",
+    "fullSourceGates": "strict-clippy-four-packages-pass;final-wasm-23-crates-and-heif-pass;panic-hunt-pass;6286-tests-in-first-run-with-one-windows-symlink-fixture-failure;automation-it-fixed-109-pass;42-ignored-in-first-run;release-corpus-compiling;latest-cli-rebuild-in-progress",
     "evidence": [
       "work/evidence/combined-preview-1795802847082/verified.json",
       "work/evidence/creation-ui-1795803076791/verified.json",
@@ -538,13 +545,33 @@
       "automation": 139,
       "ignored": 23
     },
-    "latestSourceCommit": "9ba5b30237f6d52c6930a4ffe6c3f4939e4484c2",
+    "latestSourceCommit": "c82ca17",
     "trialArtifactIncludesLatestPredicateChanges": false,
     "predicateTests": {
       "codepage": 37,
       "nefc": 19,
       "smartMap": 101,
       "smartMapIgnored": 1
+    },
+    "sourceValidation": {
+      "completeFirstRun": {
+        "passed": 6286,
+        "failed": 1,
+        "ignored": 42,
+        "targets": 45,
+        "log": "work/photocraft-source-complete-tests.log"
+      },
+      "fixedAutomationIt": {
+        "passed": 109,
+        "failed": 0,
+        "ignored": 0,
+        "log": "work/photocraft-automation-junction-tests.log"
+      },
+      "clippy": "work/photocraft-final-clippy.log",
+      "wasm": "work/photocraft-final-wasm.log",
+      "panicHunt": "work/photocraft-final-panic-hunt.log",
+      "corpus": "pending-terminal-result",
+      "cli": "pending-terminal-result"
     }
   }
 }

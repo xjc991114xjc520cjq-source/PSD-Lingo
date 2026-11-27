@@ -27,3 +27,7 @@ Set-Location (Join-Path $taskRoot 'work/engines/photocraft-0.23.1')
 源码库回归追加：io685、text348、engine3643、automation139，共4815通过/23忽略；依赖层级30 crates通过。automation原6000尺寸/半径1000的取消夹具被真实内存门禁提前拒绝，0006改为2048/40后仍检查100ms取消、取消状态及文档不变，全套139通过。此修正仅测试，试验CLI哈希不变。当前源码HEAD为82bc103d185766eae4f686b601f9672d1228a187。严格Clippy失败于原有psd/codepage.rs:243布尔表达式的nonminimal_bool（work/photocraft-source-clippy.log），未抑制；Wasm与语料尚无通过终态。完整源码门禁仍未完成。
 
 追加终态：Wasm23 crates+HEIF检查通过（在最后RAW/IO谓词修改前）；语料固定pin下载及摘要校验重试后通过，尚未执行语料测试。0007等价简化PSD/RAW/IO三处谓词，专项37/19/101通过（其中IO1忽略）；源码HEAD9ba5b30237f6d52c6930a4ffe6c3f4939e4484c2，当前CLI仍为1af30fa生产源码构建，不包含0007。严格Clippy继续失败于engine两处原有collapsible_match，未降级lint或将失败记为通过。全部集成/语料/最终源码重建及Wasm复跑仍待完成，实际终态见实施与验收记录。
+
+最终源码追加（2026-11-28）：命令match守卫等价整理提交3caa37a，补丁0008；干净ask保持允许、脏ask保持拒绝。Windows只读根目录越界写入测试首次因os1314失败；提交c82ca17/补丁0009使用非提权junction回退实际验证同一路径隔离，不跳过断言。automation it109通过；全四包lib+tests首次6286通过/1失败/42忽略（45目标），失败目标修复后整体109通过。完整严格Clippy四包 --all-targets -D warnings最终通过work/photocraft-final-clippy.log；最终Wasm23 crates及HEIF通过work/photocraft-final-wasm.log；当前三个修改文件rustfmt检查通过；实际panic_hunt1通过work/photocraft-final-panic-hunt.log。release语料测试仍在首次编译work/photocraft-release-corpus.log，不能当通过。最终源码CLI重建进行中work/photocraft-final-cli-build.log，未取得终态和新SHA256前仍保留此前试验产物来源记录。正式安装版未替换。
+
+C盘增量缓存已移到D:/PSD-Lingo/work/artcraft-target/photocraft-gnu-incremental-archive-20261128，释放约19GB；不移动源码或改写工具链默认设置。可恢复缓存不是源码交付物，未纳入Git。

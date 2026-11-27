@@ -1,0 +1,53 @@
+From 3caa37abc46735f339ed5a0cc4f05459075d5d62 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Sat, 28 Nov 2026 02:55:30 +0800
+Subject: [PATCH] Simplify command match guards while preserving clean ask
+ close
+
+---
+ crates/engine/src/cmd.rs                            | 8 +++-----
+ crates/engine/src/cmd/atn_cmds/steps_layer_style.rs | 6 ++----
+ 2 files changed, 5 insertions(+), 9 deletions(-)
+
+diff --git a/crates/engine/src/cmd.rs b/crates/engine/src/cmd.rs
+index a17fdec..102b73f 100644
+--- a/crates/engine/src/cmd.rs
++++ b/crates/engine/src/cmd.rs
+@@ -337,14 +337,12 @@ fn build() -> Vec<CommandSpec> {
+             |s, p| {
+                 let i = p.get("document").and_then(Value::as_u64).map(|v| v as usize).or(s.active_index()).ok_or(EngineError::NoDocument)?;
+                 match p.get("save").filter(|v| !v.is_null()) {
+-                    Some(v) if v == "ask" => {
+-                        if s.documents().get(i).ok_or(EngineError::NoDocument)?.is_dirty() {
+-                            return Err(bad("file.close", "the document has unsaved changes; save it or explicitly discard them"));
+-                        }
++                    Some(v) if v == "ask" && s.documents().get(i).ok_or(EngineError::NoDocument)?.is_dirty() => {
++                        return Err(bad("file.close", "the document has unsaved changes; save it or explicitly discard them"));
+                     }
+                     // `false` (don't save) is the older spelling of discard.
+                     Some(Value::Bool(false)) => {}
+-                    Some(v) if v != "discard" => return Err(bad("file.close", "`save` must be ask, discard or false")),
++                    Some(v) if v != "discard" && v != "ask" => return Err(bad("file.close", "`save` must be ask, discard or false")),
+                     _ => {}
+                 }
+                 s.close(i).ok_or(EngineError::NoDocument)?;
+diff --git a/crates/engine/src/cmd/atn_cmds/steps_layer_style.rs b/crates/engine/src/cmd/atn_cmds/steps_layer_style.rs
+index 4b85127..8fa0612 100644
+--- a/crates/engine/src/cmd/atn_cmds/steps_layer_style.rs
++++ b/crates/engine/src/cmd/atn_cmds/steps_layer_style.rs
+@@ -86,10 +86,8 @@ fn has_style_reference(value: &D) -> bool {
+     let mut pending = vec![value];
+     while let Some(value) = pending.pop() {
+         match value {
+-            D::Reference(parts) => {
+-                if parts.iter().any(|part| matches!(part, ReferenceItem::Property { key, .. } if key.is("Lefx"))) {
+-                    return true;
+-                }
++            D::Reference(parts) if parts.iter().any(|part| matches!(part, ReferenceItem::Property { key, .. } if key.is("Lefx"))) => {
++                return true;
+             }
+             D::Descriptor(d) | D::GlobalObject(d) => pending.extend(d.items.iter().map(|(_, value)| value)),
+             D::List(values) => pending.extend(values),
+-- 
+2.56.0.windows.4
+

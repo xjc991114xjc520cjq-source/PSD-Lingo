@@ -29,7 +29,6 @@ class ArtcraftWorkflow{
  }
  assertSupported(file){
   for(const key of ['artworkHides','containerEdits','extractedContainers'])if(file[key]?.length)throw Error(`ArtCraft ${key} 尚未接通验收，已停止制作`);
-  for(const job of file.jobs||[])for(const key of ['nativeCreation'])if(job[key])throw Error(`ArtCraft ${key} 尚未接通验收，已停止制作`);
   for(const job of file.jobs||[])if((job.position||job.smart||job.manual)&&!job.previewLayout)throw Error('ArtCraft 排版参数缺少对应预览合同');
   for(const edit of file.mixedTextEdits||[])if((edit.scale??1)!==1)throw Error('ArtCraft 混合文字缩放尚未接通验收');
  }
@@ -45,7 +44,11 @@ class ArtcraftWorkflow{
    const metadata=await doc.open(file);
    if(options.fingerprint&&doc.sourceHash!==options.fingerprint)throw Error('原稿已变化');
    await this.applyActions(doc,options.textActions,metadata,ids.map(layerId=>({layerId})));
-   for(const id of ids){if(!metadata.layers.some(l=>l.id===id))throw Error('背景预览文字不存在：'+id);await doc.session.execute('layer.setProps',doc.kind==='photocraft'?{layer:id,visible:false}:{id,visible:false});}
+   for(const id of ids){
+    // Negative IDs belong to workspace-only creations; they have no source glyphs to hide.
+    if(Number.isInteger(id)&&id<0)continue;
+    if(!metadata.layers.some(l=>l.id===id))throw Error('背景预览文字不存在：'+id);await doc.session.execute('layer.setProps',doc.kind==='photocraft'?{layer:id,visible:false}:{id,visible:false});
+   }
    let image;
    if(metadata.artboards.length>1||metadata.artboards.some(b=>b.box[0]!==0||b.box[1]!==0))image=(await require('./overview.cjs').exportOverview(doc,metadata,this.nativeImage)).image;
    else{const output=path.join(doc.directory,'background.png');await doc.exportImage(output);image='data:image/png;base64,'+(await fs.readFile(output)).toString('base64');}
@@ -57,7 +60,7 @@ class ArtcraftWorkflow{
   require('../../core.cjs').validatePlan(plan);for(const file of plan.files)this.assertSupported(file);
   const results=[];
   for(const file of plan.files){
-   const kind=file.engine||selectedEngine(file.path,'artcraft');let doc,output;
+   const kind=file.engine||selectedEngine(file.path,'artcraft');let doc,output;const createdLayers=[];
    try{
     if(await hashFile(file.path)!==file.fingerprint)throw Error('原稿已变化，请重新导入');
     doc=await this.document(kind,file.path);const before=await doc.open(file.path);
@@ -68,11 +71,16 @@ class ArtcraftWorkflow{
     if((multi||file.deliveryBoards?.length)&&!this.nativeImage)throw Error('ArtCraft 逐画板交付需要实际图片解码支持');
     require('../../native-text-objects.cjs').validateTextActions(file.textActions,{layers:before.layers,jobs:file.jobs});
     for(const job of [...file.jobs,...(file.mixedTextEdits||[])]){
+     if(job.nativeCreation){require('./creation.cjs').creationBoard(job,before);await doc.resolveFont(job.previewLayout.font);continue;}
      const l=before.layers.find(l=>l.id===job.layerId);
      if(!l||!l.supported||l.original!==job.original)throw Error('原始文字或可编辑状态已变化：'+job.layerId);
      if(!job.spans&&(l.font!==job.font||l.size!==job.size||JSON.stringify(l.box)!==JSON.stringify(job.box)))throw Error('文字层元数据校验失败：'+job.layerId);
     }
-    for(const job of [...file.jobs,...(file.mixedTextEdits||[])]){await doc.replace(job.layerId,{...job,target:job.previewLayout?.text??job.target});if(job.previewLayout)await doc.applyPreview(job.layerId,job.previewLayout);}
+    for(const job of [...file.jobs,...(file.mixedTextEdits||[])]){
+     if(job.nativeCreation){createdLayers.push(await doc.createText(job));continue;}
+     await doc.replace(job.layerId,{...job,target:job.previewLayout?.text??job.target});if(job.previewLayout)await doc.applyPreview(job.layerId,job.previewLayout);
+    }
+    const writtenJobs=file.jobs.map(job=>{const created=createdLayers.find(l=>l.workspaceLayerId===job.layerId);if(!created)return job;const {nativeCreation,...written}=job;return {...written,layerId:created.layerId};});
     require('../typography.cjs').validateTypographyEdits(file.typographyEdits);
     for(const edit of file.typographyEdits||[]){const layer=before.layers.find(l=>l.id===edit.layerId);if(!layer||!layer.supported||layer.original!==edit.original||layer.font!==edit.font)throw Error('字体修改的原始对象已变化');await doc.applyTypography(edit.layerId,edit.typography);}
     await this.applyActions(doc,file.textActions,before,file.jobs);
@@ -88,16 +96,16 @@ class ArtcraftWorkflow{
      const after=await verification.open(output);
      const actual=require('./snapshot.cjs').snapshot(after);
      try{require('./snapshot.cjs').assertSnapshot(expected,actual);}catch(error){await fs.writeFile(path.join(doc.directory,'roundtrip-mismatch.json'),JSON.stringify({error:error.message,expected,actual},null,2));throw error;}
-     for(const job of [...file.jobs,...(file.mixedTextEdits||[])])if(!after.layers.some(l=>l.id===job.layerId&&l.original===(job.previewLayout?.text??job.target).replace(/\r\n?/g,'\n')))throw Error('保存重开文字核验失败：'+job.layerId);
+     for(const job of [...writtenJobs,...(file.mixedTextEdits||[])])if(!after.layers.some(l=>l.id===job.layerId&&l.original===(job.previewLayout?.text??job.target).replace(/\r\n?/g,'\n')))throw Error('保存重开文字核验失败：'+job.layerId);
      for(const a of file.textActions||[]){const l=after.layers.find(l=>l.id===a.layerId);if(a.mode==='clear'?!!l:!l?.hidden)throw Error('保存重开文字对象处理核验失败：'+a.layerId);}
      if(verification.warnings.length||doc.warnings.length)throw Error('引擎报告格式差异，需核验：'+[...doc.warnings,...verification.warnings].join('；'));
-     require('./delivery.cjs').deliverySelection({...file,textActions:(file.textActions||[]).filter(a=>a.mode!=='clear')},after);
+     require('./delivery.cjs').deliverySelection({...file,jobs:writtenJobs,textActions:(file.textActions||[]).filter(a=>a.mode!=='clear')},after);
      if(multi||file.deliveryBoards?.length)delivery=await require('./delivery.cjs').exportDelivery(verification,after,selection,{nativeImage:this.nativeImage,destination,stem});
      else{const stagedJpg=path.join(verification.directory,'reopened.jpg');await verification.exportImage(stagedJpg);require('./raster-warnings.cjs').assertRasterWarnings(verification.exportWarnings,'jpg');await fs.copyFile(stagedJpg,jpg,require('node:fs').constants.COPYFILE_EXCL);}
      await verification.verifySource();
     }finally{verification.close();}
     await doc.verifySource();
-    const result={file:file.name,output,...(delivery?{delivery,jpgFiles:delivery.boards.map(b=>b.path),...(delivery.boards.length===1?{jpg:delivery.boards[0].path}:{})}:{jpg}),engine:kind,status:'结构核验通过，视觉验收待完成',visualAcceptance:'pending'};
+    const result={file:file.name,output,...(createdLayers.length?{createdLayers}:{}),...(delivery?{delivery,jpgFiles:delivery.boards.map(b=>b.path),...(delivery.boards.length===1?{jpg:delivery.boards[0].path}:{})}:{jpg}),engine:kind,status:'结构核验通过，视觉验收待完成',visualAcceptance:'pending'};
     if(delivery)await require('../../photoshop-delivery.cjs').verifyDelivery(result,{nativeImage:this.nativeImage,expectedBoards:selection});
     results.push(result);
    }catch(error){results.push({file:file.name,...(output?{output}:{}),error:error.message,status:'未通过'});}

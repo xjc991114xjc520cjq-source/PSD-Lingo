@@ -16,7 +16,7 @@ function deliverySelection(file,metadata){
  if(new Set(selection.map(b=>b.index)).size!==selection.length)throw Error('ArtCraft 交付画板重复');
  const edits=[...(file.jobs||[]),...(file.mixedTextEdits||[]),...(file.typographyEdits||[]),...(file.textActions||[])];
  for(const edit of edits){
-  const layer=metadata.layers.find(l=>l.id===edit.layerId);
+  const layer=edit.nativeCreation?{boardId:require('./creation.cjs').creationBoard(edit,metadata).id}:metadata.layers.find(l=>l.id===edit.layerId);
   if(!layer||layer.boardId===undefined||!selection.some(b=>b.boardId===layer.boardId))throw Error('ArtCraft 交付范围未覆盖修改对象的独立画板：'+edit.layerId);
  }
  return selection;

@@ -49,6 +49,25 @@ test('selection and skip remain available in either tab; ordinary render preserv
  f.$('bindingTab').click();f.controller.update();assert.equal(f.panel.dataset.mode,'binding');assert.equal(f.$('layoutTab').getAttribute('aria-controls'),'layoutStep');
  f.$('bindingTab').parentElement.onkeydown({key:'ArrowRight',preventDefault(){}});assert.equal(f.panel.dataset.mode,'layout');assert.equal(f.$('layoutTab').focused,true);
 });
+
+test('non-binding edit modes enable delivery with no document binding and retain preview/demo locks',()=>{
+ for(const mode of ['mixed','typography','hidden','clear','artwork']){
+  const f=fixture({records:false}),source=f.state.files[0];
+  f.controller.update();assert.equal(f.$('run').disabled,true);
+  if(mode==='mixed')source.mixedTextEdits=[{layerId:f.l.id}];
+  if(mode==='typography')f.l.typography={font:'ArialMT'};
+  if(mode==='hidden'||mode==='clear')f.l.nativeDisposition=mode;
+  if(mode==='artwork')source.artworkHides=[{objectId:'shape:1'}];
+  f.controller.update();assert.equal(f.$('run').disabled,false,mode);assert.equal(f.$('export').disabled,false,mode);
+  assert.equal(f.$('guideTitle').textContent,'检查预览并生成副本');
+  f.state.batchPreviewId='batch';f.controller.update();assert.equal(f.$('run').disabled,true);assert.equal(f.$('export').disabled,true);
+  delete f.state.batchPreviewId;source.demo=true;f.controller.update();assert.equal(f.$('run').disabled,true);assert.equal(f.$('export').disabled,true);
+ }
+ for(const patch of [{skipExport:true},{visible:false},{nativeDisposition:'hidden'}]){
+  const f=fixture({records:false});Object.assign(f.l,{typography:{font:'ArialMT'}},patch);if(patch.nativeDisposition)f.l.nativeCreation={};
+  f.controller.update();assert.equal(f.$('run').disabled,true,'ineligible font edit must not enable delivery');
+ }
+});
 test('manual apply changes only current layer then opens typography; next ignores kept original',()=>{
  const f=fixture();f.state.chosen='a';f.controller.update();f.$('confirmBinding').click();assert.equal(f.l.recordId,'a');assert.equal(f.second.recordId,null);assert.equal(f.panel.dataset.mode,'layout');assert.equal(f.$('inspectorTargetText').textContent,'Target copy');
  f.$('changeBoundCopy').click();assert.equal(f.panel.dataset.mode,'binding');assert.equal(f.$('searchRecords').focused,true);

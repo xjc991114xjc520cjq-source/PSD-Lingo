@@ -51,16 +51,16 @@ class ArtcraftDocument {
   const rendered=normalizeText(target);
   const sourceRuns=(await this.text(id)).runs;
   let mapped=require('./text-runs.cjs').mapRuns(this.kind,current,rendered,sourceRuns,spans);
-  if(spans&&(this.kind!=='vectorcraft'||!['left','center','right'].includes(anchor)))throw Error('混合文字原生类型或对齐无效');
+  if(spans&&(!['left','center','right'].includes(anchor)||this.kind==='photocraft'&&scale!==1))throw Error('混合文字原生类型或对齐无效');
   const beforeInk=spans?await this.inkBounds(id):undefined;
-  if(spans)mapped=mapped.map(r=>({...r,style:require('./mixed-text.cjs').scaledStyle(r.style,scale)}));
+  if(spans&&this.kind==='vectorcraft')mapped=mapped.map(r=>({...r,style:require('./mixed-text.cjs').scaledStyle(r.style,scale)}));
   if(this.kind==='photocraft'){
    this.addWarnings(await this.session.execute('type.edit',{layer:id,text:rendered}));
    for(const run of mapped)this.addWarnings(await this.session.execute('type.setStyle',{layer:id,range:[run.start,run.end],...require('./text-runs.cjs').photoStyle(run.style)}));
   }else{
    this.addWarnings(await this.session.execute('text.editRange',{id,start:0,end:Buffer.byteLength(current),runs:mapped.map(r=>({text:r.text,style:r.style}))}));
   }
-  if(beforeInk){const after=await this.inkBounds(id),factor={left:0,center:.5,right:1}[anchor],dx=beforeInk[0]+beforeInk[2]*factor-after[0]-after[2]*factor;this.addWarnings(await this.session.execute('object.move',{ids:[id],dx,dy:0}));const final=await this.inkBounds(id);if(Math.abs(final[0]+final[2]*factor-beforeInk[0]-beforeInk[2]*factor)>.01)throw Error('混合文字实际字形对齐锚点核验失败');}
+  if(beforeInk){const after=await this.inkBounds(id),factor={left:0,center:.5,right:1}[anchor],dx=beforeInk[0]+beforeInk[2]*factor-after[0]-after[2]*factor;this.addWarnings(await this.session.execute(this.kind==='photocraft'?'type.edit':'object.move',this.kind==='photocraft'?{layer:id,move:[dx,0]}:{ids:[id],dx,dy:0}));const final=await this.inkBounds(id);if(Math.abs(final[0]+final[2]*factor-beforeInk[0]-beforeInk[2]*factor)>(this.kind==='photocraft'?1.01:.01))throw Error('混合文字实际字形对齐锚点核验失败');}
   const written=await this.text(id);if(normalizeText(written.text)!==rendered)throw Error('引擎写入后文字核对失败');
   const actualRuns=this.kind==='photocraft'?written.runs:require('./text-runs.cjs').vectorRuns(written.runs);
   for(let index=0;index<[...rendered].length;index++){

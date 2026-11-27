@@ -6,7 +6,7 @@ function nativeMetadata(metadata){
  const roots=metadata.raw.layers,nativeBoards=flatten(roots).filter(n=>n.artboard);if(nativeBoards.length&&metadata.artboards.some(b=>b.id==null||!roots.some(n=>n.id===b.id&&n.artboard)))throw Error('请使用真实顶层画板，嵌套画板尚未接通验收');const canvas=nativeBoards.length===0;if(canvas&&(metadata.artboards.length!==1||metadata.artboards[0].boardKey!=='canvas'))throw Error('无画板原稿的完整画布身份不一致');
  return {...metadata,layers:metadata.layers.map(l=>({...l,nativePath:[...l.enginePath],mixedStyleRuns:l.engineRuns.map(r=>({from:r.start,to:r.end,signature:JSON.stringify(r.style)}))})),artboards:canvas?[]:metadata.artboards.map(b=>({...b,nativePath:[b.id]})),documentCanvas:canvas};
 }
-function createArtboardEngine({workflow}){
+function createPhotoArtboardEngine({workflow}){
  const w=()=>typeof workflow==='function'?workflow():workflow,check=doc=>{if(doc.warnings.length)throw Error('PhotoCraft 画板格式差异：'+doc.warnings.join('；'));};
  const open=async source=>{const doc=await w().document('photocraft',source.path);try{const metadata=nativeMetadata(await doc.open(source.path));if(doc.sourceHash!==source.fingerprint)throw Error('画板原稿已变化');check(doc);for(const l of metadata.layers.filter(l=>l.visible))for(const r of l.engineRuns)await doc.resolveFont(r.style.postscript_name||r.style.font_family);return {doc,metadata};}catch(e){doc.close();throw e;}};
  return {
@@ -65,5 +65,9 @@ function createArtboardEngine({workflow}){
   }finally{reopened?.close();doc.close();}
  }
  };
+}
+function createArtboardEngine(options){
+ const photo=createPhotoArtboardEngine(options),vector=require('./vector-artboards.cjs').createVectorArtboardEngine(options),provider=request=>/\.ai$/i.test(request.source.path)?vector:photo;
+ return {inspect:r=>provider(r).inspect(r),validate:r=>provider(r).validate(r),run:r=>provider(r).run(r)};
 }
 module.exports={nativeMetadata,createArtboardEngine};

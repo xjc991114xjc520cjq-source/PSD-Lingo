@@ -179,3 +179,9 @@ VectorCraft独立新增文字已接通原生测量预览；此前只对关联容
 ### VectorCraft源码空文字修复已完成限定复验
 
 独立源码CLI SHA256 B8DD0BE04AEF3DD97CE2361DAF2CC7443704AA0226BC1AC298908C6CE07DEC0D；两补丁见patches/vectorcraft，1405项EPS与格式通过。五类独立空白文字的原生保存重开/全样式保留/再次写入通过work/evidence/vector-empty-1795819291407。最终bulk真实界面/项目恢复/全部JPG/空目标/取消恢复通过work/evidence/craft-bulk-ai-1795819327317；1170 Node通过。此前官方CLI空目标失败保留，源码仅显式环境路径使用。线程空白、完整Vector源码门禁与全部业务仍未完成；不据此声称全面优于Adobe或可正式交付。
+
+### VectorCraft通用画板完整限定闭环
+
+合入共享AI合同9108d0d→68a73c7，新增Vector原生通用画板提供器和按源格式路由，保留Photo/Adobe。只允许显式Craft Vector AI→auto/AI，不伪装PSD。复制用独立源会话原生移动生成预期，除真实重分配ID外全原生节点比较并建立递归映射，再核对原板/副本PNG；批准文案、最终范围、AI另开重读全snapshot、移动前/重开像素和逐板JPG均核验。隐藏/锁定、65%透明度矩形/分组、画板外对象有真实专项。
+
+work/evidence/vector-artboard-native-1795820103890、vector-artboard-native-1795820184144：真实renderer/preload/IPC及实际main函数，inspect/rename/arrange/configure/preview、undo/redo、普通保存打开相同预览、export_files三板实际JPG精确字节审验传输通过。Photo既有PSD同链路回归work/evidence/craft-artboards-native-psd-1795820048591通过；1175 Node通过。详细记录practice-records/2026-11-28-vector-artboards/实施与验收.md。审验回包确定性；无Adobe/外部模型/客户视觉批准/发布。SKU模板、深层对象、全对象组合和完整main/源码门禁继续待完成。

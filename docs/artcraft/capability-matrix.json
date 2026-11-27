@@ -123,45 +123,53 @@
     {
       "id": "inspect_artboards",
       "photocraft": "bounded-real-board-and-whole-canvas-PSD-PSB-verified",
-      "vectorcraft": "not-verified",
+      "vectorcraft": "bounded-real-AI-native-and-full-renderer-workflow-verified",
       "productWorkflow": "ordinary-artboards-only;SKU-template-pending",
       "evidence": [
         "work/evidence/craft-artboards-native-psd-1795816471338/ui-verified.json",
         "work/evidence/craft-artboards-native-psb-1795816495686/ui-verified.json",
         "work/evidence/craft-artboard-canvas-psd-1795817036097/ui-verified.json",
-        "work/evidence/craft-artboard-canvas-complex-psb-1795817055307/ui-verified.json"
+        "work/evidence/craft-artboard-canvas-complex-psb-1795817055307/ui-verified.json",
+        "work/evidence/vector-artboard-native-1795820103890/ui-verified.json",
+        "work/evidence/vector-artboard-native-1795820184144/ui-verified.json"
       ]
     },
     {
       "id": "arrange_artboards",
       "photocraft": "bounded-real-top-level-PSD-PSB-verified",
-      "vectorcraft": "not-verified",
+      "vectorcraft": "bounded-real-AI-native-and-full-renderer-workflow-verified",
       "productWorkflow": "ordinary-artboards-only;SKU-template-pending",
       "evidence": [
         "work/evidence/craft-artboards-native-psd-1795816471338/ui-verified.json",
-        "work/evidence/craft-artboards-native-psb-1795816495686/ui-verified.json"
+        "work/evidence/craft-artboards-native-psb-1795816495686/ui-verified.json",
+        "work/evidence/vector-artboard-native-1795820103890/ui-verified.json",
+        "work/evidence/vector-artboard-native-1795820184144/ui-verified.json"
       ]
     },
     {
       "id": "rename_artboards",
       "photocraft": "bounded-real-top-level-PSD-PSB-verified",
-      "vectorcraft": "not-verified",
+      "vectorcraft": "bounded-real-AI-native-and-full-renderer-workflow-verified",
       "productWorkflow": "ordinary-artboards-only;SKU-template-pending",
       "evidence": [
         "work/evidence/craft-artboards-native-psd-1795816471338/ui-verified.json",
-        "work/evidence/craft-artboards-native-psb-1795816495686/ui-verified.json"
+        "work/evidence/craft-artboards-native-psb-1795816495686/ui-verified.json",
+        "work/evidence/vector-artboard-native-1795820103890/ui-verified.json",
+        "work/evidence/vector-artboard-native-1795820184144/ui-verified.json"
       ]
     },
     {
       "id": "configure_artboards",
       "photocraft": "bounded-real-board-and-whole-canvas-PSD-PSB-verified",
-      "vectorcraft": "not-verified",
+      "vectorcraft": "bounded-real-AI-native-and-full-renderer-workflow-verified",
       "productWorkflow": "ordinary-artboards-only;SKU-template-pending",
       "evidence": [
         "work/evidence/craft-artboards-native-psd-1795816471338/ui-verified.json",
         "work/evidence/craft-artboards-native-psb-1795816495686/ui-verified.json",
         "work/evidence/craft-artboard-canvas-psd-1795817036097/ui-verified.json",
-        "work/evidence/craft-artboard-canvas-complex-psb-1795817055307/ui-verified.json"
+        "work/evidence/craft-artboard-canvas-complex-psb-1795817055307/ui-verified.json",
+        "work/evidence/vector-artboard-native-1795820103890/ui-verified.json",
+        "work/evidence/vector-artboard-native-1795820184144/ui-verified.json"
       ]
     },
     {
@@ -926,7 +934,6 @@
       "all-character-styles-and-geometry",
       "full-main-licensing-settings-and-task-authorization",
       "all-cancel-pause-resume",
-      "VectorCraft-artboard-production",
       "customer-and-performance-acceptance",
       "all-layer-effects-mask-blend-and-geometry-combinations"
     ],
@@ -994,5 +1001,44 @@
       "work/vector-empty-eps-regression-fixed.log",
       "work/vector-empty-native.log"
     ]
+  },
+  "vectorCraftArtboards": {
+    "scope": "ordinary-8bit-RGB-AI;native-two-board-source-and-three-board-composition;groups-opacity-hidden-locks-and-outside-objects",
+    "evidence": [
+      "work/evidence/vector-artboard-native-1795820103890/ui-verified.json",
+      "work/evidence/vector-artboard-native-1795820184144/ui-verified.json"
+    ],
+    "providerEvidence": "work/evidence/vector-artboard-native-1795820184144/integration-verified.json",
+    "verified": [
+      "explicit-AI-backend-and-engine-shared-contract",
+      "duplicate-native-objects-with-independent-source-transform-verification",
+      "all-non-ID-native-properties-and-recursive-path-map",
+      "rename-preserves-all-native-objects",
+      "arrange-with-original-content-and-reverse-order",
+      "two-independent-approved-copy-records",
+      "native-transparent-blank-board-and-white-final-JPEG",
+      "outside-objects-retained-on-rename-arrange",
+      "hidden-locked-shapes-and-opacity65-group",
+      "source-and-duplicate-PNG-identical-before-changes",
+      "native-save-independent-reopen-full-snapshot-and-PNG-identical",
+      "prepared-output-and-image-tampering-refused",
+      "renderer-preload-IPC-inspect-rename-arrange-configure-preview",
+      "undo-redo-project-save-open-identical-preview",
+      "export_files-delivered-JPEG-exact-byte-review-transport"
+    ],
+    "sharedCommit": "68a73c7",
+    "nodeRegression": 1175,
+    "nodeLog": "work/vector-artboard-node.log",
+    "photoRegression": "work/evidence/craft-artboards-native-psd-1795820048591/ui-verified.json",
+    "reviewVerdict": "deterministic;not-external-model-or-customer-visual-approval",
+    "pending": [
+      "SKU-product-template-and-deep-native-text",
+      "all-character-styles-effects-masks-and-overlapping-board-combinations",
+      "all-cancel-pause-resume",
+      "full-main-licensing-settings-startup-and-task-authorization",
+      "full-Vector-source-gates",
+      "customer-performance-and-visual-acceptance"
+    ],
+    "adobe": "existing-providers-retained;Adobe-not-invoked"
   }
 }

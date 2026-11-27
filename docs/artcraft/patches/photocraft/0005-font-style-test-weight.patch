@@ -1,0 +1,25 @@
+From 1af30fabbcd779edc0754600e76e8a6ebd5fa8a9 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Sat, 28 Nov 2026 01:59:16 +0800
+Subject: [PATCH] Correct integer font weight in style roundtrip fixture
+
+---
+ crates/text/src/psd/import.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/crates/text/src/psd/import.rs b/crates/text/src/psd/import.rs
+index 539f812..f5a346c 100644
+--- a/crates/text/src/psd/import.rs
++++ b/crates/text/src/psd/import.rs
+@@ -815,7 +815,7 @@ mod sparkit_face_label_tests {
+             font_family: "Arial".into(),
+             postscript_name: Some("Arial-BoldMT".into()),
+             font_style: "Bold".into(),
+-            weight: 700.0,
++            weight: 700,
+             ..Default::default()
+         };
+         let data = super::super::build::style_sheet_data(&source, 0, 1.0);
+-- 
+2.56.0.windows.4
+

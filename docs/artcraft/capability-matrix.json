@@ -141,11 +141,15 @@
     },
     {
       "id": "create_text",
-      "photocraft": "actual-assistant-and-ordinary-native-preview-pixel-match;production-font-style-roundtrip-failed",
+      "photocraft": "patched-source-cli-ordinary-ui-recovery-and-combined-assistant-native-save-reopen-jpeg-passed;full-scope-incomplete",
       "vectorcraft": "actual-assistant-native-roundtrip-delivery-tested",
-      "productWorkflow": "vector-assistant-ui-recovery-and-combined-backend-native-delivery-passed;photo-combined-preview-passed-production-font-style-and-runtime-id-mapping-failed;full-scope-incomplete",
+      "productWorkflow": "both-engines-synthetic-creation-native-delivery-passed;full-scope-incomplete",
       "evidence": [
-        "practice-records/2026-11-27-artcraft-creation/实施与验收.md"
+        "practice-records/2026-11-27-artcraft-creation/实施与验收.md",
+        "work/evidence/combined-preview-1795802847082/verified.json",
+        "work/evidence/creation-ui-1795803076791/verified.json",
+        "work/evidence/assistant-patched-photo-1795803229381/verified.json",
+        "work/evidence/creation-workflow/photocraft-jdDoH9/verified.json"
       ]
     },
     {
@@ -258,7 +262,9 @@
       "photocraft": "synthetic-new-text-native-draft-accept-reject-stop-and-project-recovery-tested;full-workflow-incomplete",
       "vectorcraft": "not-verified",
       "productWorkflow": "not-connected",
-      "evidence": ["work/evidence/craft-design-layout-1795801475994/verified.json"]
+      "evidence": [
+        "work/evidence/craft-design-layout-1795801475994/verified.json"
+      ]
     },
     {
       "id": "preview",
@@ -315,14 +321,15 @@
     },
     {
       "id": "all_board_export",
-      "photocraft": "failed-missing-scoped-rpc",
+      "photocraft": "patched-cli-two-duplicate-name-positive-integer-boards-reopen-scoped-jpeg-and-delivery-visual-passed",
       "vectorcraft": "synthetic-two-board-native-reopen-jpeg-hash-and-delivery-visual-pass",
       "productWorkflow": "positive-integer-disjoint-vector-ui-and-sidebar-pass-full-scope-incomplete",
       "visualAcceptance": "synthetic-output-viewed-customer-not-tested",
       "evidence": [
         "work/evidence/overview/vectorcraft-0zr5Go/verified.json",
         "work/evidence/ui-1795782225204/verified.json",
-        "work/evidence/assistant-vectorcraft-0a0650b7d7ee40a7b64e35a04630e79b/verified.json"
+        "work/evidence/assistant-vectorcraft-0a0650b7d7ee40a7b64e35a04630e79b/verified.json",
+        "work/evidence/creation-workflow/photocraft-jdDoH9/verified.json"
       ]
     },
     {
@@ -368,7 +375,7 @@
       "id": "native-creation-glyph-preview-proposal",
       "status": "both-engines-real-backend-measurement-tested",
       "productWorkflow": "photocraft-sidebar-existing-plus-new-text-native-pixel-match;other-combinations-backend-only",
-      "photocraftProduction": "measured-layout-passes-but-font-style-native-roundtrip-still-fails",
+      "photocraftProduction": "patched-cli-ordinary-ui-and-assistant-native-roundtrip-passed;official-binary-still-fails",
       "vectorcraftProduction": "measured-layout-native-roundtrip-passes",
       "evidence": [
         "work/evidence/creation-measurement-1795797142056/verified.json",
@@ -376,19 +383,24 @@
         "work/evidence/assistant-photocraft-native-preview-7c510370a70646718421240a506f4a88/verified.json",
         "work/evidence/creation-ui-1795799384136/verified.json",
         "work/evidence/combined-preview-1795799921110/verified.json",
-        "work/evidence/assistant-photocraft-combined-preview-4fc37c7aa58641d8b75a2bcc07f50084/verified.json"
+        "work/evidence/assistant-photocraft-combined-preview-4fc37c7aa58641d8b75a2bcc07f50084/verified.json",
+        "work/evidence/combined-preview-1795802847082/verified.json",
+        "work/evidence/creation-ui-1795803076791/verified.json",
+        "work/evidence/assistant-patched-photo-1795803229381/verified.json"
       ],
       "scope": "new-text-plus-existing-copy-font-hide-clear;vector-mixed-spans-backend-tested;other-workflows-incomplete"
     },
     {
       "id": "photocraft-cross-session-layer-identities",
-      "status": "failed-runtime-handles-renumber-after-clear",
+      "status": "patched-cli-combined-and-multi-board-runtime-passed",
       "persistentPsdIds": "verified-present-and-retained-for-existing-objects",
-      "adapterMapping": "not-implemented",
-      "nativeDelivery": "rejected-no-successful-receipt",
+      "adapterMapping": "complete-persistent-table-and-full-file-snapshot-check;session-selection-excluded;six-identity-plus-selection-contract-tests",
+      "nativeDelivery": "synthetic-reopen-and-jpeg-passed",
       "evidence": [
         "work/evidence/combined-preview-1795799921110/verified.json",
-        "work/evidence/combined-preview-1795799921110/photocraft/persistent-psd-ids.json"
+        "work/evidence/combined-preview-1795799921110/photocraft/persistent-psd-ids.json",
+        "work/evidence/combined-preview-1795802847082/verified.json",
+        "work/evidence/creation-workflow/photocraft-jdDoH9/verified.json"
       ]
     }
   ],
@@ -396,24 +408,34 @@
     {
       "engine": "photocraft",
       "id": "inspect-locks",
-      "status": "written-not-built",
-      "blocker": "MSVC link.exe missing"
+      "status": "gnu-development-cli-runtime-tested;library-tests-and-layers-pass;full-gates-incomplete",
+      "blocker": null
     },
     {
       "engine": "photocraft",
       "id": "scoped-artboard-export",
       "commit": "fd0ab98323b569d33c2c401e069a1da705777f9f",
-      "status": "written-not-built",
-      "blocker": "MSVC link.exe missing",
-      "runtime": "failed-official-binary-missing-rpc"
+      "status": "gnu-development-cli-runtime-tested;library-tests-and-layers-pass;full-gates-incomplete",
+      "blocker": null,
+      "runtime": "patched-cli-two-duplicate-name-board-export-passed;official-binary-missing-rpc"
     },
     {
       "engine": "photocraft",
       "id": "psd-font-style-label",
       "commit": "82acf8abb0a5975dd611b263faeb45e29cd5f3ab",
-      "status": "written-not-built",
-      "blocker": "MSVC link.exe missing",
-      "runtime": "failed-official-binary-font_style-lost-on-reopen"
+      "status": "gnu-development-cli-runtime-tested;library-tests-and-layers-pass;full-gates-incomplete",
+      "blocker": null,
+      "runtime": "patched-cli-bold-font-style-roundtrip-passed;official-binary-still-fails"
+    },
+    {
+      "engine": "photocraft",
+      "id": "persistent-psd-layer-allocation",
+      "commit": "2f6d87605ef6435d30144f4abab5b065ae1ca0e0",
+      "status": "gnu-development-cli-runtime-tested;library-tests-and-layers-pass;full-gates-incomplete",
+      "runtime": "patched-cli-combined-clear-create-and-two-board-roundtrip-passed",
+      "evidence": [
+        "work/photocraft-identity-gnu-test-linked.log"
+      ]
     }
   ],
   "integratedBaseline": {
@@ -494,5 +516,26 @@
         "work/evidence/creation-ui-1795799384136/verified.json"
       ]
     }
-  ]
+  ],
+  "sourceTrial": {
+    "profile": "development-cpu-no-default-features",
+    "sourceCommit": "1af30fabbcd779edc0754600e76e8a6ebd5fa8a9",
+    "sha256": "D5E23DC05B9E966318929DA3AEDF9CC80142D1DDCA47EA5AE6E5D2143F3ACD71",
+    "installedOfficialReplaced": false,
+    "fullSourceGates": "4815-library-tests-pass;30-crate-layer-check-pass;clippy-failed-existing-psd-codepage-nonminimal-bool;wasm-running;corpus-pending",
+    "evidence": [
+      "work/evidence/combined-preview-1795802847082/verified.json",
+      "work/evidence/creation-ui-1795803076791/verified.json",
+      "work/evidence/assistant-patched-photo-1795803229381/verified.json",
+      "work/evidence/creation-workflow/photocraft-jdDoH9/verified.json"
+    ],
+    "sourceTestCommit": "82bc103d185766eae4f686b601f9672d1228a187",
+    "libraryTests": {
+      "io": 685,
+      "text": 348,
+      "engine": 3643,
+      "automation": 139,
+      "ignored": 23
+    }
+  }
 }

@@ -93,7 +93,7 @@ class ArtcraftWorkflow{
     const selection=require('./delivery.cjs').deliverySelection(file,before);
     if((multi||file.deliveryBoards?.length)&&!this.nativeImage)throw Error('ArtCraft 逐画板交付需要实际图片解码支持');
     const applied=await this.applyEdits(doc,file,before);createdLayers.push(...applied.createdLayers);const writtenJobs=applied.writtenJobs;
-    const expected=require('./snapshot.cjs').snapshot(await doc.inspect());
+    const expectedMetadata=await doc.inspect(),expected=require('./snapshot.cjs').snapshot(expectedMetadata);
     const destination=outputDirectory||path.dirname(file.path);await fs.mkdir(destination,{recursive:true});
     const stem=path.basename(file.path,path.extname(file.path))+'-ArtCraft-'+crypto.randomUUID();
     const staged=path.join(doc.directory,'edited'+path.extname(file.path));
@@ -104,15 +104,19 @@ class ArtcraftWorkflow{
     try{
      const after=await verification.open(output);
      const actual=require('./snapshot.cjs').snapshot(after);
-     try{require('./snapshot.cjs').assertSnapshot(expected,actual);}catch(error){await fs.writeFile(path.join(doc.directory,'roundtrip-mismatch.json'),JSON.stringify({error:error.message,expected,actual},null,2));throw error;}
-     for(const job of [...writtenJobs,...(file.mixedTextEdits||[])])if(!after.layers.some(l=>l.id===job.layerId&&l.original===(job.previewLayout?.text??job.target).replace(/\r\n?/g,'\n')))throw Error('保存重开文字核验失败：'+job.layerId);
-     for(const created of createdLayers)require('./snapshot.cjs').assertSnapshot(created.glyphBox,await verification.inkBounds(created.layerId),'新增文字保存重开可见字形');
-     for(const a of file.textActions||[]){const l=after.layers.find(l=>l.id===a.layerId);if(a.mode==='clear'?!!l:!l?.hidden)throw Error('保存重开文字对象处理核验失败：'+a.layerId);}
+     let identity;
+     try{identity=kind==='photocraft'?require('./roundtrip-identity.cjs').verifyRoundtripIdentity(expectedMetadata,after):(require('./snapshot.cjs').assertSnapshot(expected,actual),{actualId:id=>id});}catch(error){await fs.writeFile(path.join(doc.directory,'roundtrip-mismatch.json'),JSON.stringify({error:error.message,expected,actual,psdExportLayerIds:expectedMetadata.raw.psdExportLayerIds},null,2));throw error;}
+     const mapped=edit=>({...edit,layerId:identity.actualId(edit.layerId)});
+     for(const job of [...writtenJobs,...(file.mixedTextEdits||[])])if(!after.layers.some(l=>l.id===identity.actualId(job.layerId)&&l.original===(job.previewLayout?.text??job.target).replace(/\r\n?/g,'\n')))throw Error('保存重开文字核验失败：'+job.layerId);
+     for(const created of createdLayers)require('./snapshot.cjs').assertSnapshot(created.glyphBox,await verification.inkBounds(identity.actualId(created.layerId)),'新增文字保存重开可见字形');
+     for(const a of file.textActions||[]){const l=a.mode==='clear'?expectedMetadata.layers.find(l=>l.id===a.layerId):after.layers.find(l=>l.id===identity.actualId(a.layerId));if(a.mode==='clear'?!!l:!l?.hidden)throw Error('保存重开文字对象处理核验失败：'+a.layerId);}
      if(verification.warnings.length||doc.warnings.length)throw Error('引擎报告格式差异，需核验：'+[...doc.warnings,...verification.warnings].join('；'));
-     require('./delivery.cjs').deliverySelection({...file,jobs:writtenJobs,textActions:(file.textActions||[]).filter(a=>a.mode!=='clear')},after);
-     if(multi||file.deliveryBoards?.length)delivery=await require('./delivery.cjs').exportDelivery(verification,after,selection,{nativeImage:this.nativeImage,destination,stem});
+     const reopenedSelection=selection.map(b=>{if(b.boardId==null)return b;const actualBoard=after.artboards.find(a=>a.id===identity.actualId(b.boardId));if(!actualBoard)throw Error('保存重开交付画板不存在');return {...b,...require('../../board-identity.cjs').boardFields(actualBoard)};});
+     require('./delivery.cjs').deliverySelection({...file,deliveryBoards:reopenedSelection,jobs:writtenJobs.map(mapped),mixedTextEdits:(file.mixedTextEdits||[]).map(mapped),typographyEdits:(file.typographyEdits||[]).map(mapped),textActions:(file.textActions||[]).filter(a=>a.mode!=='clear').map(mapped)},after);
+     if(multi||file.deliveryBoards?.length){delivery=await require('./delivery.cjs').exportDelivery(verification,after,reopenedSelection,{nativeImage:this.nativeImage,destination,stem});delivery.boards=delivery.boards.map((b,i)=>({...b,...require('../../board-identity.cjs').boardFields(selection[i]),...(b.boardId!==selection[i].boardId?{nativeBoardId:b.boardId}:{})}));}
      else{const stagedJpg=path.join(verification.directory,'reopened.jpg');await verification.exportImage(stagedJpg);require('./raster-warnings.cjs').assertRasterWarnings(verification.exportWarnings,'jpg');await fs.copyFile(stagedJpg,jpg,require('node:fs').constants.COPYFILE_EXCL);}
      await verification.verifySource();
+     for(const created of createdLayers){created.layerId=identity.actualId(created.layerId);if(created.boardId!=null){const board=after.artboards.find(b=>b.id===identity.actualId(created.boardId));Object.assign(created,require('../../board-identity.cjs').boardFields(board));}}
     }finally{verification.close();}
     await doc.verifySource();
     const result={file:file.name,output,...(createdLayers.length?{createdLayers}:{}),...(delivery?{delivery,jpgFiles:delivery.boards.map(b=>b.path),...(delivery.boards.length===1?{jpg:delivery.boards[0].path}:{})}:{jpg}),engine:kind,status:'结构核验通过，视觉验收待完成',visualAcceptance:'pending'};

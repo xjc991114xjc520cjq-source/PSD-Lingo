@@ -141,9 +141,9 @@
     },
     {
       "id": "create_text",
-      "photocraft": "actual-assistant-glyph-fit-failed-and-backend-native-roundtrip-failed-font-style",
+      "photocraft": "actual-assistant-and-ordinary-native-preview-pixel-match;production-font-style-roundtrip-failed",
       "vectorcraft": "actual-assistant-native-roundtrip-delivery-tested",
-      "productWorkflow": "vector-assistant-and-ui-undo-redo-project-recovery-passed;photo-browser-raster-glyph-fit-and-font-roundtrip-failed",
+      "productWorkflow": "vector-assistant-and-ui-undo-redo-project-recovery-passed;photo-native-preview-and-recovery-passed-production-font-roundtrip-failed;combined-edit-plans-incomplete",
       "evidence": [
         "practice-records/2026-11-27-artcraft-creation/实施与验收.md"
       ]
@@ -367,13 +367,16 @@
     {
       "id": "native-creation-glyph-preview-proposal",
       "status": "both-engines-real-backend-measurement-tested",
-      "productWorkflow": "not-connected-to-renderer-preload-ipc",
+      "productWorkflow": "photocraft-actual-sidebar-and-ordinary-ui-native-pixel-match-and-recovery-tested",
       "photocraftProduction": "measured-layout-passes-but-font-style-native-roundtrip-still-fails",
       "vectorcraftProduction": "measured-layout-native-roundtrip-passes",
       "evidence": [
         "work/evidence/creation-measurement-1795797142056/verified.json",
-        "work/evidence/assistant-vectorcraft-measurement-regression-cf7f4c587ba5429b96a8195f3a51f8ad/verified.json"
-      ]
+        "work/evidence/assistant-vectorcraft-measurement-regression-cf7f4c587ba5429b96a8195f3a51f8ad/verified.json",
+        "work/evidence/assistant-photocraft-native-preview-7c510370a70646718421240a506f4a88/verified.json",
+        "work/evidence/creation-ui-1795799384136/verified.json"
+      ],
+      "scope": "new-text-only-jobs-with-retained-unbound-source-objects;combined-workflow-incomplete"
     }
   ],
   "enginePatches": [
@@ -466,6 +469,16 @@
       "evidence": [
         "work/evidence/assistant-photocraft-canvas-180d2626f2a946ee8e02e2bc76a64aff/verified.json",
         "work/evidence/assistant-photocraft-creation-diagnostic-47d4c709e4ce4e01becaba16191745fa/error.txt"
+      ]
+    },
+    {
+      "id": "workspace-summary-drops-explicit-canvas-key",
+      "status": "integrated-and-real-photocraft-project-recovery-workspace-key-preview-retested",
+      "developmentCommit": "0bc93b9ea4214639e82a788401b0461cdc516c2d",
+      "localCommit": "14ba0a2",
+      "evidence": [
+        "work/evidence/creation-ui-1795798816539/error.txt",
+        "work/evidence/creation-ui-1795799384136/verified.json"
       ]
     }
   ]

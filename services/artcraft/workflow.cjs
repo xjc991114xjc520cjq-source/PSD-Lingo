@@ -129,6 +129,7 @@ class ArtcraftWorkflow{
     const unselectedTree=nodes=>(nodes||[]).map(({selected,...n})=>({...n,children:unselectedTree(n.children)}));
     const sourceSnapshot=require('./snapshot.cjs').snapshot({...before,raw:{...before.raw,layers:unselectedTree(before.raw.layers)}}),created=[];
     for(const job of file.jobs){const measured=await doc.createText(job,{measureLayout:true});job.previewLayout=measured.previewLayout;created.push(measured);}
+    if(doc.warnings.length)throw Error('引擎报告格式差异，需核验：'+doc.warnings.join('；'));
     const after=await doc.inspect();
     let image;
     if(after.artboards.length>1||after.artboards.some(b=>b.box[0]!==0||b.box[1]!==0))image=(await require('./overview.cjs').exportOverview(doc,after,this.nativeImage)).image;

@@ -37,6 +37,7 @@ import {installAiLayoutHighlight} from './ai-layout-highlight.js';
 import {installPreviewNavigation} from './preview-navigation.js';
 import {clampPosition} from '../position.cjs';
 import {createLayoutEditor} from './layout-editor.js';
+import {createCraftPreviews} from './craft-preview.js';
 import {createContainerEditor} from './container-editor.js';
 import {installContainerSplit} from './container-split.js';
 import {createContainerExtractor} from './container-extraction.js';
@@ -59,11 +60,12 @@ function toast(text, error = false) { $('toast').textContent = text; $('toast').
 const pendingWorkspaceCalls=new Set();
 async function call(method, payload) {
   if (!window.desktop) throw new Error('请通过“启动测试版.cmd”打开桌面软件。此页面仅支持示例预览。');
-  const lock=['importPsd','importDocument','loadProject','resplitDocument','runPhotoshop','runLanguageBatch','prepareBatchPreview','loadBatchTemplate','saveBatchTemplate','exportPlan','suggest','suggestLayout'].includes(method);if(lock)pendingWorkspaceCalls.add(method);try{const execute=async value=>{const r=await window.desktop[method](value);if(!r.ok)throw restoreError(r);return r.value;};return workRecords?await workRecords.trackedCall(method,payload,execute):await execute(payload);}finally{if(lock)pendingWorkspaceCalls.delete(method);}
+  const lock=['importPsd','importDocument','loadProject','resplitDocument','runPhotoshop','runLanguageBatch','prepareBatchPreview','loadBatchTemplate','saveBatchTemplate','exportPlan','suggest','suggestLayout','craftCreationPreview'].includes(method);if(lock)pendingWorkspaceCalls.add(method);try{const execute=async value=>{const r=await window.desktop[method](value);if(!r.ok)throw restoreError(r);return r.value;};return workRecords?await workRecords.trackedCall(method,payload,execute):await execute(payload);}finally{if(lock)pendingWorkspaceCalls.delete(method);}
 }
 const file = () => state.files[state.fileIndex];
 const layer = () => file()?.layers[state.layerIndex];
 const record = id => state.records.find(r => r.id === id);
+const craftPreviews=createCraftPreviews({state,call});
 function node(tag, className, text) { const n = document.createElement(tag); if (className) n.className = className; if (text !== undefined) n.textContent = text;
  if(/(?:^|\s)(?:file-card|layer-card)(?:\s|$)/.test(className||'')){n.tabIndex=0;n.setAttribute('role','button');n.setAttribute('aria-pressed',String(n.classList.contains('active')));n.addEventListener('keydown',event=>{if(event.target===n&&['Enter',' '].includes(event.key)){event.preventDefault();const list=n.parentElement;n.click();list?.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});}});}
  return n; }
@@ -224,10 +226,11 @@ function report(){
 function previewLayoutFor(l){const fit=fitText(l,record(l.recordId)),m=l.manual,stretchY=(m?.stretchY??100)/100,box=l.position?[l.position.x,l.position.y,l.box[2],l.box[3]]:l.box;
  return {...(l.textLayout?.sourceText===(typeof l.customText==='string'?l.customText:record(l.recordId).target)?{paragraphs:validateParagraphs(l.textLayout.sourceText,l.textLayout.paragraphs)}:{}),text:fit.text,breaks:fit.breaks,size:fit.size,font:m?.font||l.font,tracking:fit.tracking,leading:fit.leading/stretchY,weight:m?.weight||'original',stretchX:m?.stretchX??100,stretchY:m?.stretchY??100,box:[box[0]+(l.alignment==='center'?(box[2]-fit.width)/2:l.alignment==='right'?box[2]-fit.width:0),box[1],Math.max(1,fit.width),Math.max(1,fit.height)]};
 }
-async function makePlan({allowEmpty=false,fileIndices}={}){
+async function makePlan({allowEmpty=false,fileIndices,nativePreviewFile}={}){
  if((fileIndices||state.files.map((_,i)=>i)).some(i=>state.files[i]?.artboardPlan))throw Error('当前包含多画板合成计划，请通过AI助手的preview和export_files执行，避免按旧原稿导出');
   if(fileIndices!==undefined&&(!Array.isArray(fileIndices)||!fileIndices.length||new Set(fileIndices).size!==fileIndices.length||fileIndices.some(i=>!Number.isInteger(i)||!state.files[i])))throw Error('导出文件范围无效');
-  const selected=fileIndices===undefined?state.files:fileIndices.map(i=>state.files[i]);
+  let selected=fileIndices===undefined?state.files:fileIndices.map(i=>state.files[i]);
+  if(nativePreviewFile){if(selected.length!==1||selected[0].path!==nativePreviewFile.path||selected[0].fingerprint!==nativePreviewFile.fingerprint)throw Error('原生预览草稿与当前原稿不符');selected=[nativePreviewFile];}
   if(selected.some(f=>f.bulkState?.edits?.length))throw Error('存在深层批量替换预览，请在“批量查找替换”中导出修改副本；导入副本后可继续排版。');
   void startLearningTask(()=>layoutLearning?.prepareExport?.());
   const files=[],skipped=[];
@@ -239,7 +242,8 @@ async function makePlan({allowEmpty=false,fileIndices}={}){
   }
   for(const f of files)for(const e of f.typographyEdits||[]){const j=f.jobs.find(j=>j.layerId===e.layerId),m=f.mixedTextEdits?.find(m=>m.layerId===e.layerId);if(j)e.target=j.previewLayout.text;else if(m)e.target=m.target;}
   if(!files.length&&!allowEmpty)throw new Error('没有可执行的文字层；所有绑定层已跳过或尚未绑定。');
-  return {version:1,createdAt:new Date().toISOString(),docName:state.docName,docFingerprint:state.docFingerprint,records:state.records,files,skipped,copyAdjustments:selected.flatMap(f=>f.layers.filter(l=>l.copyAdjustment&&l.customText===l.copyAdjustment.text).map(l=>({file:f.name,boardNames:l.boardNames||[],layerId:l.id,layer:l.name,...l.copyAdjustment})))};
+  const plan={version:1,createdAt:new Date().toISOString(),docName:state.docName,docFingerprint:state.docFingerprint,records:state.records,files,skipped,copyAdjustments:selected.flatMap(f=>f.layers.filter(l=>l.copyAdjustment&&l.customText===l.copyAdjustment.text).map(l=>({file:f.name,boardNames:l.boardNames||[],layerId:l.id,layer:l.name,...l.copyAdjustment})))};
+  return craftPreviews.prepare(plan,{files:selected});
 }
 function task(fn){return async()=>{try{if(workRecords)await workRecords.runAction(fn);else await fn();}catch(e){if($('settingsDialog').open)$('savedKeyState').textContent=e.message;toast(e.message+(e.reportId?'\n错误编号：'+e.reportId:''),true);}};}
 $('loadDemo').onclick=task(demo);
@@ -338,7 +342,7 @@ $('codexSuggest').onclick=task(async()=>{if(!state.records.length||!state.files.
   $('codexSuggest').disabled=true;$('codexSuggest').textContent='正在查找并绑定…';const requestId=bindingProgress.start();let completed=false;try{const result=await call('suggest',{...capture.request,requestId});bindingProgress.applying();let summary;history.transaction(()=>{summary=applyBindingResult(state,capture,result.matches);state.checked=false;state.chosen=layer()?.recordId||null;},'ai-binding');render();containerEditor.check();focusBoundLayer();completed=true;toast('文案对应完成：已自动绑定 '+summary.bound+' 个文字层，'+summary.unmatched+' 个未匹配。请预览检查；Ctrl+Z 可撤回本次绑定。'+(result.configurationWarning?'\n'+result.configurationWarning:''));}finally{bindingProgress.finish(completed);$('codexSuggest').disabled=false;$('codexSuggest').textContent='帮我找对应文案';}});
 window.addEventListener('resize',()=>{if(file())applyScale();});
 window.addEventListener('error',e=>toast('页面异常：'+e.message,true));
-layoutEditor=createLayoutEditor({$,file,layer,record,fitText,call,changed:()=>{state.checked=false;renderProof();$('checkCount').textContent='待检查';$('minSize').disabled=!layer()||!!layer().manual;layoutEditor.sync();const l=layer();$('bindingState').textContent=l?.recordId?(typeof l.customText==='string'?'替换文案已手动修改，来源：':'已绑定：')+record(l.recordId)?.source:'先选择文档条目绑定；绑定后可双击替换文字编辑。';workflow?.update();document.querySelectorAll('.layer-card').forEach((n,i)=>{const l=file().layers[i];n.querySelector('.layer-status').textContent=l.skipExport?'−':l.recordId?'✓':l.issues.length?'!':'○';});},selectLayer:selectedLayer,onCanvasSelection:selection=>{if(selection){containerEditor?.clearSelection?.();contextProperties?.show(selection);}else{containerEditor?.clearSelection?.();contextProperties?.clear();}},onShapeHit:e=>containerEditor?.hitSelect?.(e)||false,afterDraw:()=>{containerEditor?.draw();aiHighlights?.draw();layoutLearning?.rendered();const selection=containerEditor?.getSelection?.()||layoutEditor?.getSelection?.();if(selection)contextProperties?.update(selection);else contextProperties?.clear();}});
+layoutEditor=createLayoutEditor({$,file,layer,record,fitText,call,nativePreview:{needs:craftPreviews.needs,get:craftPreviews.get,prepare:async f=>{const index=state.files.findIndex(source=>source.path===f.path&&source.fingerprint===f.fingerprint);if(index<0)throw Error('原稿已移出工作区');await makePlan({fileIndices:[index],nativePreviewFile:f});}},changed:()=>{state.checked=false;renderProof();$('checkCount').textContent='待检查';$('minSize').disabled=!layer()||!!layer().manual;layoutEditor.sync();const l=layer();$('bindingState').textContent=l?.recordId?(typeof l.customText==='string'?'替换文案已手动修改，来源：':'已绑定：')+record(l.recordId)?.source:'先选择文档条目绑定；绑定后可双击替换文字编辑。';workflow?.update();document.querySelectorAll('.layer-card').forEach((n,i)=>{const l=file().layers[i];n.querySelector('.layer-status').textContent=l.skipExport?'−':l.recordId?'✓':l.issues.length?'!':'○';});},selectLayer:selectedLayer,onCanvasSelection:selection=>{if(selection){containerEditor?.clearSelection?.();contextProperties?.show(selection);}else{containerEditor?.clearSelection?.();contextProperties?.clear();}},onShapeHit:e=>containerEditor?.hitSelect?.(e)||false,afterDraw:()=>{containerEditor?.draw();aiHighlights?.draw();layoutLearning?.rendered();const selection=containerEditor?.getSelection?.()||layoutEditor?.getSelection?.();if(selection)contextProperties?.update(selection);else contextProperties?.clear();}});
 const originalNavigation=installPreviewNavigation($('viewport'),$('stage'),{getScale:()=>file()?state.scale:0,setScale:scale=>{state.scale=scale;applyScale();}});
 
 // History contains document edits only. Selection, focus, zoom and scrolling are

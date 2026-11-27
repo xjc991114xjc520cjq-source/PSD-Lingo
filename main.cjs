@@ -196,6 +196,12 @@ ipcMain.handle('check-update',safeOperation('check-update',async()=>updates.chec
 ipcMain.handle('defer-update',safeOperation('defer-update',async skip=>updates.defer(!!skip)));
 ipcMain.handle('install-update',safeOperation('install-update',async()=>{if(psBusy||batchBusy||codexAbort||agentIntegration.active())throw new Error('请等待当前 Photoshop 或 Codex 任务完成后更新');if(!app.isPackaged)throw new Error('自动安装仅在便携发布包中可用');const updateHelper=await fs.access(path.join(__dirname,'update-helper.exe')).then(()=>path.join(__dirname,'update-helper.exe'),()=>helperPath);return updates.install({appPath:app.getAppPath(),exe:process.execPath,helperPath:updateHelper,quit:()=>app.quit(),onProgress:p=>win.webContents.send('update-progress',p)});}));
 ipcMain.handle('service-ready',safeOperation('service-ready',async()=>{await require('./services/update-ack.cjs').acknowledgeStartup({argv:process.argv,dataDir:app.getPath('userData')});return true;}));
+ipcMain.handle('craft-creation-preview',safeOperation('craft-creation-preview',async plan=>{
+ if(psBusy||batchBusy)throw Error('原生文件任务正在运行，请等待后重试预览');
+ require('./core.cjs').validatePlan(plan);
+ for(const f of plan.files)if(imported.get(f.path)!==f.fingerprint||importedMetadata.get(f.path)?.metadata?.backend!=='artcraft'||importedMetadata.get(f.path)?.metadata?.engine!==f.engine)throw Error('请先导入并验证对应Craft原稿');
+ psBusy=true;try{return await craft().previewCreations(plan);}finally{psBusy=false;}
+}));
 ipcMain.handle('preview-background',safeOperation('preview-background',async request=>{
   if(psBusy||batchBusy)throw new Error('原生文件任务正在运行，请等待当前任务完成后重试预览。');
   if(!request||imported.get(request.path)!==request.fingerprint||!Array.isArray(request.ids)||request.ids.length>500||request.ids.some(id=>!Number.isInteger(id)))throw new Error('预览请求无效，请重新导入 PSD');

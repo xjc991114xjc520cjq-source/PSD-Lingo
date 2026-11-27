@@ -70,6 +70,7 @@ contextBridge.exposeInMainWorld('desktop', {
   runPhotoshop: value => ipcRenderer.invoke('run-photoshop', value),
   inspectArtwork: value => ipcRenderer.invoke('inspect-artwork', value),
   previewBackground: value => ipcRenderer.invoke('preview-background', value),
+  craftCreationPreview: value => ipcRenderer.invoke('craft-creation-preview', value),
   recordLayoutSample: value => ipcRenderer.invoke('record-layout-sample',value),
   layoutMemoryStatus: () => ipcRenderer.invoke('layout-memory-status'),
   onLearningProgress: callback => {const handler=(_,value)=>callback(value);ipcRenderer.on('learning-progress',handler);return ()=>ipcRenderer.removeListener('learning-progress',handler);},

@@ -7,7 +7,7 @@ import {installPreviewNavigation} from './preview-navigation.js';
 import {restoreReplacementZoom,replacementScale} from './replacement-zoom.js';
 import {activeContainerEdits} from '../container-fit.cjs';
 import {manualStyleFor} from '../layout.cjs';
-export function createLayoutEditor({$,file,layer,record,fitText,call,changed,selectLayer,afterDraw=()=>{},onCanvasSelection=()=>{},onShapeHit=()=>false}){
+export function createLayoutEditor({$,file,layer,record,fitText,call,changed,selectLayer,nativePreview,afterDraw=()=>{},onCanvasSelection=()=>{},onShapeHit=()=>false}){
   let fontEngine=null;let previewEpoch=0;let timer,backgroundBusy=false,drag=null,moveDrag=null,editing=null,guides=[],lastVisualSignature='';
   let canvasSelection=null;
   function selectionAnchor(l){const b=textBounds(l),r=$('replacementStage').getBoundingClientRect(),s=Number($('replacementStage').dataset.scale)||1;return {left:r.left+b[0]*s,right:r.left+(b[0]+b[2])*s,top:r.top+b[1]*s,bottom:r.top+(b[1]+b[3])*s};}
@@ -24,7 +24,9 @@ export function createLayoutEditor({$,file,layer,record,fitText,call,changed,sel
   const sourceKey=f=>JSON.stringify([f?.fingerprint,bound(f).map(l=>l.id),f?.extractedContainers||[],f?.artworkHides||[],textActionsFor(f||{}),f?.mixedTextEdits||[],typographyEditsFor(f||{})]);
   const key=f=>JSON.stringify([f?.fingerprint,bound(f).map(l=>l.id),containerEdits(f),f?.extractedContainers||[],f?.artworkHides||[],textActionsFor(f||{}),f?.mixedTextEdits||[],typographyEditsFor(f||{})]);
   const visualSignature=f=>JSON.stringify([key(f),bound(f).map(l=>[l.id,l.recordId,l.customText,l.box,l.position,l.manual,l.capitalization,style(l),fitText(l,record(l.recordId))])]);
+  const nativeImageFor=f=>nativePreview?.get(f)?.image;
   function textBounds(l){const r=record(l.recordId);if(!r)throw Error('文字绑定的文案记录不存在，请检查当前文案与绑定');const box=targetBox(l.box,l.position),fit=fitText(l,r);
+    const actual=nativePreview?.get(file())?.file.jobs.find(j=>j.layerId===l.id)?.previewLayout.box;if(actual)return [...actual];
     const x=box[0]+(l.alignment==='center'?(box[2]-fit.width)/2:l.alignment==='right'?box[2]-fit.width:0);
     return [x,box[1],Math.max(1,fit.width),Math.max(1,fit.height)];}
 
@@ -86,6 +88,7 @@ export function createLayoutEditor({$,file,layer,record,fitText,call,changed,sel
   $('refreshBackground').onclick=()=>{const f=file();if(f){failures.delete(key(f));backgrounds.delete(key(f));requestBackground();}};
   async function loadedImage(url){const img=imageFor(url);if(!img.complete||!img.naturalWidth)await img.decode();if(!img.naturalWidth)throw Error('预览图像解码失败');return img;}
   async function ensureBackground(f){
+    if(nativePreview?.needs(f)){const failedKey='native:'+visualSignature(f);try{await nativePreview.prepare(f);const url=nativeImageFor(f);if(!url)throw Error('当前原生文字预览尚未生成');await loadedImage(url);failures.delete(failedKey);draw();return;}catch(e){failures.set(failedKey,e.message);throw e;}}
     const epoch=previewEpoch,k=key(f),sk=sourceKey(f);if(failures.has(k))throw Error(failures.get(k));
     if(!backgrounds.has(k)&&!backgroundJobs.has(k)){
       const request=JSON.parse(JSON.stringify({path:f.path,fingerprint:f.fingerprint,ids:bound(f).map(l=>l.id),containerEdits:containerEdits(f),extractedContainers:f.extractedContainers||[],mixedTextEdits:f.mixedTextEdits||[],typographyEdits:typographyEditsFor(f),textActions:textActionsFor(f),artworkHides:f.artworkHides||[]}));const job=backgroundTail.then(async()=>{try{if(epoch!==previewEpoch)throw Error('原稿已重新导入，本次预览已失效');const url=await call('previewBackground',request);if(epoch!==previewEpoch)throw Error('原稿已重新导入，本次预览已失效');await loadedImage(url);if(epoch!==previewEpoch)throw Error('原稿已重新导入，本次预览已失效');backgrounds.set(k,url);lastBackgrounds.set(sk,url);if(backgrounds.size>12)backgrounds.delete(backgrounds.keys().next().value);if(lastBackgrounds.size>6)lastBackgrounds.delete(lastBackgrounds.keys().next().value);}catch(e){if(epoch===previewEpoch)failures.set(k,String(e.message||e));throw e;}finally{if(backgroundJobs.get(k)===job)backgroundJobs.delete(k);}});backgroundJobs.set(k,job);backgroundTail=job.catch(()=>{});
@@ -116,11 +119,13 @@ export function createLayoutEditor({$,file,layer,record,fitText,call,changed,sel
     const pixelScale=Math.min(scale,Math.sqrt(6000000/(f.width*f.height)),16384/f.width,16384/f.height);
     const stage=$('replacementStage'),c=$('replacementArt');stage.style.width=f.width*scale+'px';stage.style.height=f.height*scale+'px';stage.dataset.scale=scale;
     c.width=Math.max(1,Math.ceil(f.width*pixelScale));c.height=Math.max(1,Math.ceil(f.height*pixelScale));const ctx=c.getContext('2d');ctx.scale(pixelScale,pixelScale);
-    const k=key(f),currentBackground=backgrounds.get(k),background=currentBackground||lastBackgrounds.get(sourceKey(f)),url=background;
+    const k=key(f),native=nativeImageFor(f),currentBackground=native||(!nativePreview?.needs(f)&&backgrounds.get(k)),background=currentBackground||(!nativePreview?.needs(f)&&lastBackgrounds.get(sourceKey(f))),url=background;
     if(f.demo){ctx.drawImage($('art'),0,0,f.width,f.height);}else if(url){const img=imageFor(url);if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,f.width,f.height);}
     $('replacementNote').textContent=background?currentBackground?'当前导出排版 · 背景已隐藏绑定原文 · Photoshop 字形渲染可能有差异':failures.has(k)?'容器背景更新失败，显示上次背景；请重新载入。原因：'+failures.get(k):'容器轮廓已调整，正在通过 Photoshop 更新背景…':f.demo?'演示预览 · 原文字仍保留在背景中':backgroundBusy?'正在生成替换预览背景，请稍候…':'背景生成失败，暂不显示合成画面。请确认 Photoshop 窗口正常打开后点击“重新载入背景”。'+(failures.get(k)?' 原因：'+failures.get(k):'');
     if(!f.demo&&!background){$('multiSelections').replaceChildren();$('snapGuides').replaceChildren();$('replacementSelection').hidden=true;afterDraw();return;}
-    for(const l of bound(f))drawReplacementLayer(ctx,l,record(l.recordId));
+    if(native)$('replacementNote').textContent='当前排版 · 原生引擎实际渲染预览';
+    else if(nativePreview?.needs(f))$('replacementNote').textContent=backgroundBusy?'正在生成原生文字预览…':'当前原生文字预览尚未生成。'+(failures.get('native:'+visualSignature(f))||'请重新载入预览。');
+    if(!native)for(const l of bound(f))drawReplacementLayer(ctx,l,record(l.recordId));
     $('multiSelections').replaceChildren();for(const item of (getSelection()?selected():[]).filter(item=>item!==layer())){const b=textBounds(item),n=document.createElement('div');n.className='multi-selection';n.dataset.layerId=item.id;Object.assign(n.style,{left:b[0]*scale+'px',top:b[1]*scale+'px',width:b[2]*scale+'px',height:b[3]*scale+'px'});$('multiSelections').append(n);}
     $('snapGuides').replaceChildren();for(const guide of guides){const n=document.createElement('div');n.className='snap-guide '+(guide.axis===0?'x':'y');n.style[guide.axis===0?'left':'top']=guide.value*scale+'px';$('snapGuides').append(n);}
     const l=layer(),box=$('replacementSelection');box.hidden=!getSelection()||canvasSelection.id!==l?.id||!l?.recordId||l.skipExport||!!l.issues.length;
@@ -133,7 +138,7 @@ export function createLayoutEditor({$,file,layer,record,fitText,call,changed,sel
     for(let i=0;i<fit.lines.length;i++)ctx.fillText(displayText(fit.lines[i],l.capitalization),offset/ratio,(fit.ascent+i*fit.leading)/((m?.stretchY??100)/100));ctx.restore();
   }
   $('replacementZoom').onchange=draw;
-  function hit(e){const f=file();if(!f||!f.demo&&!backgrounds.has(key(f)))return null;const rect=$('replacementStage').getBoundingClientRect(),s=Number($('replacementStage').dataset.scale),x=(e.clientX-rect.left)/s,y=(e.clientY-rect.top)/s;
+  function hit(e){const f=file();if(!f||!f.demo&&!backgrounds.has(key(f))&&!nativeImageFor(f))return null;const rect=$('replacementStage').getBoundingClientRect(),s=Number($('replacementStage').dataset.scale),x=(e.clientX-rect.left)/s,y=(e.clientY-rect.top)/s;
     const hits=bound(f).filter(l=>{const b=textBounds(l);return x>=b[0]&&x<=b[0]+b[2]&&y>=b[1]&&y<=b[1]+b[3];});return hits.find(l=>l.id===layer()?.id)||hits.at(-1);}
   $('replacementArt').onpointerdown=e=>{if(e.button!==0||replacementNavigation.isPanning())return;const l=hit(e);if(!l){clearSelection();onShapeHit(e);return;}e.preventDefault();if(e.ctrlKey||e.metaKey){setSelection(l.id);l.transformSelected=!l.transformSelected;changed();return;}if(!l.transformSelected)for(const other of file().layers)delete other.transformSelected;const viewport=$('replacementViewport'),left=viewport.scrollLeft,top=viewport.scrollTop;
     if(layer()?.id!==l.id){selectLayer(file().layers.indexOf(l));viewport.scrollLeft=left;viewport.scrollTop=top;}
@@ -198,7 +203,7 @@ export function createLayoutEditor({$,file,layer,record,fitText,call,changed,sel
   function visualToken(value){let n=2166136261;for(const ch of value)n=Math.imul(n^ch.charCodeAt(0),16777619);return (n>>>0).toString(16);}
   function visualSnapshot({thumbnail=true,stage='final',baseline,designReview=false,crop:requestedCrop}={}){
     if(stage==='source'||stage==='substituted')return baselineVisual(stage,baseline,requestedCrop);
-    const f=file(),l=layer(),c=$('replacementArt'),url=f&&backgrounds.get(key(f)),img=url&&images.get(url);
+    const f=file(),l=layer(),c=$('replacementArt'),url=f&&(nativeImageFor(f)||(!nativePreview?.needs(f)&&backgrounds.get(key(f)))),img=url&&images.get(url);
     if(!f||f.demo||!url||!img?.complete||!img.naturalWidth||!c.width||!c.height||lastVisualSignature!==visualSignature(f))return {quality:'estimated'};
     if(!thumbnail)return {quality:'native-background'};
     if(designReview){
@@ -230,8 +235,8 @@ export function createLayoutEditor({$,file,layer,record,fitText,call,changed,sel
     const encode=c=>{let url=c.toDataURL('image/png');while(url.length>1300000&&c.width>200){const small=document.createElement('canvas');small.width=Math.ceil(c.width*.75);small.height=Math.ceil(c.height*.75);small.getContext('2d').drawImage(c,0,0,small.width,small.height);c.width=small.width;c.height=small.height;c.getContext('2d').drawImage(small,0,0);url=c.toDataURL('image/png');}return url;};
     const art=$('art'),sourceImage=art.dataset.image===f.preview?art:images.get(f.preview),sourceWidth=sourceImage?.naturalWidth||sourceImage?.width,sourceHeight=sourceImage?.naturalHeight||sourceImage?.height;if(sourceWidth&&sourceHeight){const c=make();c.getContext('2d').drawImage(sourceImage,left/f.width*sourceWidth,top/f.height*sourceHeight,width/f.width*sourceWidth,height/f.height*sourceHeight,0,0,c.width,c.height);visuals.push({stage:'source',quality:'original-source',crop:[...crop],dataURL:encode(c)});}
     if(sourceOnly)return visuals;
-    const k=key(working),url=backgrounds.get(k),img=url&&images.get(url);
-    if(img?.complete&&img.naturalWidth){const c=make(),ctx=c.getContext('2d');ctx.scale(c.width/width,c.height/height);ctx.translate(-left,-top);ctx.drawImage(img,0,0,f.width,f.height);for(const l of bound(working))drawReplacementLayer(ctx,l,record(l.recordId));const bg=visualToken(k),rev=visualToken(visualSignature(working));visuals.push({stage:'current',quality:'native-background',crop:[...crop],dataURL:encode(c),provenance:{backgroundKey:bg,expectedBackgroundKey:bg,renderRevision:rev,expectedRenderRevision:rev}});}
+    const k=key(working),native=nativeImageFor(working),url=native||(!nativePreview?.needs(working)&&backgrounds.get(k)),img=url&&images.get(url);
+    if(img?.complete&&img.naturalWidth){const c=make(),ctx=c.getContext('2d');ctx.scale(c.width/width,c.height/height);ctx.translate(-left,-top);ctx.drawImage(img,0,0,f.width,f.height);if(!native)for(const l of bound(working))drawReplacementLayer(ctx,l,record(l.recordId));const bg=visualToken(k),rev=visualToken(visualSignature(working));visuals.push({stage:'current',quality:'native-background',crop:[...crop],dataURL:encode(c),provenance:{backgroundKey:bg,expectedBackgroundKey:bg,renderRevision:rev,expectedRenderRevision:rev}});}
     return visuals;
   }
   return {sync,update,draw,focusSelection,visualSnapshot,designVisuals,readyDesignVisuals,setSelection,clearSelection,getSelection,resetImportedPreview,cacheBackground};

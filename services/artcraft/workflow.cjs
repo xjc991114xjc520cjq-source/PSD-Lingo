@@ -28,7 +28,7 @@ class ArtcraftWorkflow{
   }finally{doc.close();}
  }
  assertSupported(file){
-  for(const key of ['artworkHides','containerEdits','extractedContainers'])if(file[key]?.length)throw Error(`ArtCraft ${key} 尚未接通验收，已停止制作`);
+  for(const key of ['containerEdits','extractedContainers'])if(file[key]?.length)throw Error(`ArtCraft ${key} 尚未接通验收，已停止制作`);
   for(const job of file.jobs||[])if((job.position||job.smart||job.manual)&&!job.previewLayout)throw Error('ArtCraft 排版参数缺少对应预览合同');
   for(const edit of file.mixedTextEdits||[])if((edit.scale??1)!==1)throw Error('ArtCraft 混合文字缩放尚未接通验收');
  }
@@ -37,6 +37,7 @@ class ArtcraftWorkflow{
   for(const a of actions)await doc.session.execute(a.mode==='clear'?'layer.delete':'layer.setProps',doc.kind==='photocraft'?{layer:a.layerId,...(a.mode==='hidden'?{visible:false}:{})}:{id:a.layerId,...(a.mode==='hidden'?{visible:false}:{})});
  }
  async preflightEdits(doc,file,before){
+    require('../../artwork-visibility.cjs').validateArtworkHides(file.artworkHides,{objects:before.artworkObjects,format:before.format,jobs:[...(file.jobs||[]),...(file.mixedTextEdits||[]),...(file.typographyEdits||[])],textActions:file.textActions});
     require('../../native-text-objects.cjs').validateTextActions(file.textActions,{layers:before.layers,jobs:file.jobs});
     for(const job of [...file.jobs,...(file.mixedTextEdits||[])]){
      if(job.nativeCreation){require('./creation.cjs').creationBoard(job,before);await doc.resolveFont(job.previewLayout.font);continue;}
@@ -57,7 +58,29 @@ class ArtcraftWorkflow{
     require('../typography.cjs').validateTypographyEdits(file.typographyEdits);
     for(const edit of file.typographyEdits||[]){const layer=before.layers.find(l=>l.id===edit.layerId);if(!layer||!layer.supported||layer.original!==edit.original||layer.font!==edit.font)throw Error('字体修改的原始对象已变化');await doc.applyTypography(edit.layerId,edit.typography);}
     await this.applyActions(doc,file.textActions,before,file.jobs);
+    await this.applyArtwork(doc,file.artworkHides);
   return {createdLayers,writtenJobs};
+ }
+ async applyArtwork(doc,edits=[]){for(const e of edits)await doc.session.execute('layer.setProps',{id:Number(e.objectId.slice(2)),visible:false});}
+ async inspectArtwork(file,{fingerprint,objectId}){
+  if(!this.nativeImage)throw Error('ArtCraft 对象局部对照需要实际图片解码支持');
+  const doc=await this.document('vectorcraft',file);
+  try{
+   const metadata=await doc.open(file);if(doc.sourceHash!==fingerprint)throw Error('AI 原稿已变化');
+   const object=metadata.artworkObjects.find(o=>o.objectId===objectId);if(!object)throw Error('对象不存在或不受支持');
+   const b=object.box,bb=object.boardBox,pad=Math.max(16,b[3]*.5),x=Math.max(bb[0],Math.floor(b[0]-pad)),y=Math.max(bb[1],Math.floor(b[1]-pad)),right=Math.min(bb[0]+bb[2],Math.ceil(b[0]+b[2]+pad)),bottom=Math.min(bb[1]+bb[3],Math.ceil(b[1]+b[3]+pad)),crop=[x,y,right-x,bottom-y];
+   const images=[];
+   for(let i=0;i<2;i++){
+    if(i)await this.applyArtwork(doc,[{objectId}]);
+    let image;if(metadata.artboards.length>1||metadata.artboards.some(b=>b.box[0]!==0||b.box[1]!==0))image=(await require('./overview.cjs').exportOverview(doc,metadata,this.nativeImage)).image;
+    else{const output=path.join(doc.directory,'artwork-'+i+'.png');await doc.exportImage(output);image='data:image/png;base64,'+(await fs.readFile(output)).toString('base64');}
+    require('./raster-warnings.cjs').assertRasterWarnings(doc.exportWarnings,'png');
+    const native=this.nativeImage.createFromDataURL(image),size=native.getSize();
+    if(native.isEmpty()||!crop.every(Number.isInteger)||x<0||y<0||crop[2]<=0||crop[3]<=0||right>size.width||bottom>size.height)throw Error('ArtCraft 对象局部对照范围或图片无效');
+    images.push(native.crop({x,y,width:crop[2],height:crop[3]}).toDataURL());
+   }
+   await doc.verifySource();return {object,crop,evidence:[{stage:'object-before',crop},{stage:'object-hidden-candidate',crop}],images};
+  }finally{doc.close();}
  }
  async background(file,ids,options={}){
   this.assertSupported({...options,jobs:[]});
@@ -66,6 +89,8 @@ class ArtcraftWorkflow{
   try{
    const metadata=await doc.open(file);
    if(options.fingerprint&&doc.sourceHash!==options.fingerprint)throw Error('原稿已变化');
+   require('../../artwork-visibility.cjs').validateArtworkHides(options.artworkHides,{objects:metadata.artworkObjects,format:metadata.format,jobs:ids.map(layerId=>({layerId})),textActions:options.textActions});
+   await this.applyArtwork(doc,options.artworkHides);
    await this.applyActions(doc,options.textActions,metadata,ids.map(layerId=>({layerId})));
    for(const id of ids){
     // Negative IDs belong to workspace-only creations; they have no source glyphs to hide.
@@ -112,7 +137,7 @@ class ArtcraftWorkflow{
      for(const a of file.textActions||[]){const l=a.mode==='clear'?expectedMetadata.layers.find(l=>l.id===a.layerId):after.layers.find(l=>l.id===identity.actualId(a.layerId));if(a.mode==='clear'?!!l:!l?.hidden)throw Error('保存重开文字对象处理核验失败：'+a.layerId);}
      if(verification.warnings.length||doc.warnings.length)throw Error('引擎报告格式差异，需核验：'+[...doc.warnings,...verification.warnings].join('；'));
      const reopenedSelection=selection.map(b=>{if(b.boardId==null)return b;const actualBoard=after.artboards.find(a=>a.id===identity.actualId(b.boardId));if(!actualBoard)throw Error('保存重开交付画板不存在');return {...b,...require('../../board-identity.cjs').boardFields(actualBoard)};});
-     require('./delivery.cjs').deliverySelection({...file,deliveryBoards:reopenedSelection,jobs:writtenJobs.map(mapped),mixedTextEdits:(file.mixedTextEdits||[]).map(mapped),typographyEdits:(file.typographyEdits||[]).map(mapped),textActions:(file.textActions||[]).filter(a=>a.mode!=='clear').map(mapped)},after);
+     require('./delivery.cjs').deliverySelection({...file,artworkHides:[],deliveryBoards:reopenedSelection,jobs:writtenJobs.map(mapped),mixedTextEdits:(file.mixedTextEdits||[]).map(mapped),typographyEdits:(file.typographyEdits||[]).map(mapped),textActions:(file.textActions||[]).filter(a=>a.mode!=='clear').map(mapped)},after);
      if(multi||file.deliveryBoards?.length){delivery=await require('./delivery.cjs').exportDelivery(verification,after,reopenedSelection,{nativeImage:this.nativeImage,destination,stem});delivery.boards=delivery.boards.map((b,i)=>({...b,...require('../../board-identity.cjs').boardFields(selection[i]),...(b.boardId!==selection[i].boardId?{nativeBoardId:b.boardId}:{})}));}
      else{const stagedJpg=path.join(verification.directory,'reopened.jpg');await verification.exportImage(stagedJpg);require('./raster-warnings.cjs').assertRasterWarnings(verification.exportWarnings,'jpg');await fs.copyFile(stagedJpg,jpg,require('node:fs').constants.COPYFILE_EXCL);}
      await verification.verifySource();

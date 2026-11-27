@@ -19,6 +19,7 @@ function deliverySelection(file,metadata){
   const layer=edit.nativeCreation?boardFields(require('./creation.cjs').creationBoard(edit,metadata)):metadata.layers.find(l=>l.id===edit.layerId);
   if(!layer||!layer.boardKey&&layer.boardId==null||!selection.some(b=>boardKey(b)===boardKey({boardKey:layer.boardKey,boardId:layer.boardId})))throw Error('ArtCraft 交付范围未覆盖修改对象的独立画板：'+edit.layerId);
  }
+ for(const edit of file.artworkHides||[]){const object=metadata.artworkObjects?.find(o=>o.objectId===edit.objectId);if(!object||!selection.some(b=>boardKey(b)===boardKey(object)))throw Error('ArtCraft 交付范围未覆盖图形对象的独立画板：'+edit.objectId);}
  return selection;
 }
 async function exportDelivery(doc,metadata,selection,{nativeImage,destination,stem}){

@@ -1,7 +1,7 @@
 'use strict';
 function snapshot(metadata){
  const tree=nodes=>(nodes||[]).map(n=>({...n,children:tree(n.children)}));
- return {width:metadata.width,height:metadata.height,mode:metadata.colorMode,depth:metadata.bitsPerChannel,boards:metadata.artboards,tree:tree(metadata.raw.layers),layers:metadata.layers.map(l=>({id:l.id,original:l.original,box:l.box,hidden:l.hidden,locked:l.locked,runs:l.engineRuns,transform:l.transform,paragraphs:l.paragraphs,node:l.engineNode}))};
+ return {width:metadata.width,height:metadata.height,mode:metadata.colorMode,depth:metadata.bitsPerChannel,boards:metadata.artboards,tree:tree(metadata.raw.layers),nativeVectorRoots:metadata.nativeVectorRoots,layers:metadata.layers.map(l=>({id:l.id,original:l.original,box:l.box,hidden:l.hidden,locked:l.locked,runs:l.engineRuns,transform:l.transform,paragraphs:l.paragraphs,node:l.engineNode}))};
 }
 function assertSnapshot(expected,actual,at='document'){
  if(typeof expected==='number'&&typeof actual==='number'&&Number.isFinite(expected)&&Number.isFinite(actual)&&Math.abs(expected-actual)<=.05)return;

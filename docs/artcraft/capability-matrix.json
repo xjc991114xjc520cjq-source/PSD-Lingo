@@ -169,23 +169,23 @@
     {
       "id": "artwork_objects",
       "photocraft": "not-verified",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "vectorcraft": "bounded-native-catalogue-and-real-ui-tested",
+      "productWorkflow": "synthetic-workflow-tested-customer-acceptance-pending",
+      "evidence": ["work/evidence/artwork-ui-1795805363270/verified.json"]
     },
     {
       "id": "inspect_artwork",
       "photocraft": "not-verified",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "vectorcraft": "real-local-before-after-pixels-tested",
+      "productWorkflow": "synthetic-workflow-tested-customer-acceptance-pending",
+      "evidence": ["work/evidence/artwork-1795805129947/verified.json", "work/evidence/artwork-ui-1795805363270/verified.json"]
     },
     {
       "id": "set_artwork_visibility",
       "photocraft": "not-verified",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "vectorcraft": "hide-restore-undo-project-recovery-reopen-delivery-tested",
+      "productWorkflow": "synthetic-workflow-tested-customer-acceptance-pending",
+      "evidence": ["work/evidence/artwork-ui-1795805363270/verified.json"]
     },
     {
       "id": "workspace",

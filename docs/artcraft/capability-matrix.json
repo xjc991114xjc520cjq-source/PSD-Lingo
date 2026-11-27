@@ -277,7 +277,7 @@
     {
       "id": "import_source",
       "status": "synthetic-structural-pass",
-      "productUi": "not-tested"
+      "productUi": "synthetic-electron-import-bind-save-restore-export-pass"
     },
     {
       "id": "background_preview",
@@ -297,6 +297,26 @@
     {
       "id": "all_current_workflows",
       "status": "incomplete"
+    },
+    {
+      "id": "adobe_authored_small_files",
+      "photocraft": "structural-roundtrip-pass",
+      "vectorcraft": "format-loss-warnings-not-accepted",
+      "adobeReopen": "not-run",
+      "evidence": [
+        "work/evidence/adobe/photocraft-1795779000668",
+        "work/evidence/adobe/vectorcraft-1795779001012"
+      ]
+    },
+    {
+      "id": "all_board_export",
+      "photocraft": "failed-missing-scoped-rpc",
+      "vectorcraft": "two-board-dimensions-pass",
+      "productWorkflow": "gated-pending-overview-and-full-acceptance",
+      "visualAcceptance": "pending",
+      "evidence": [
+        "work/evidence/boards/vectorcraft-kN5dAa"
+      ]
     }
   ],
   "enginePatches": [
@@ -305,6 +325,19 @@
       "id": "inspect-locks",
       "status": "written-not-built",
       "blocker": "MSVC link.exe missing"
+    },
+    {
+      "engine": "photocraft",
+      "id": "scoped-artboard-export",
+      "commit": "fd0ab98323b569d33c2c401e069a1da705777f9f",
+      "status": "written-not-built",
+      "blocker": "MSVC link.exe missing",
+      "runtime": "failed-official-binary-missing-rpc"
     }
-  ]
+  ],
+  "integratedBaseline": {
+    "version": "0.3.112",
+    "developmentCommit": "4c6b4f1",
+    "localCommit": "c5adf8f"
+  }
 }

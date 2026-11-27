@@ -52,6 +52,15 @@ function protectedAction(feature){if(!authorization||!updates)throw new Error('�
 const {validateArtworkHides}=require('./artwork-visibility.cjs');
 const imported = new Map(),importedMetadata=new Map();
 const {ArtcraftWorkflow,selectedEngine}=require('./services/artcraft/workflow.cjs');
+const backendSettings=new (require('./services/artcraft/settings.cjs').BackendSettings)(app.getPath('userData'));
+let backendSelection=process.env.SPARKIT_BACKEND||'adobe';
+ipcMain.handle('load-backend-settings',safeOperation('load-backend-settings',()=>({backend:backendSelection})));
+ipcMain.handle('save-backend-settings',safeOperation('save-backend-settings',async value=>{
+ if(psBusy||batchBusy||agentIntegration.active())throw Error('请等待当前制作任务结束后切换制作引擎');
+ const {validateBackend}=require('./services/artcraft/settings.cjs');validateBackend(value?.backend);
+ if(value.backend==='artcraft')for(const kind of ['photocraft','vectorcraft']){const folder=kind==='photocraft'?'PhotoCraft':'VectorCraft';try{await fs.access(path.join(process.env.ARTCRAFT_HOME||'D:/ArtCraft',folder,kind+'-cli.exe'));}catch{throw Error('未找到 '+folder+'，请先安装后再选择 ArtCraft');}}
+ const saved=await backendSettings.save(value);backendSelection=saved.backend;return saved;
+}));
 let craftWorkflow;
 function craft(){return craftWorkflow||(craftWorkflow=new ArtcraftWorkflow({directory:path.join(app.getPath('userData'),'artcraft')}));}
 async function importFilePath(value, extensions, label) {
@@ -64,7 +73,7 @@ async function importFilePath(value, extensions, label) {
 }
 function safeOperation(operation,handler){return safe(handler,operation);}
 function safe(handler,operation='ipc') { return async (_, ...args) => { try { return {ok: true, value: await handler(...args)}; } catch (e) { const reportId=e.diagnosticId||await captureDiagnostic({operation,error:e,environment:e.nativeEnvironment});return {ok: false, error: String(e.message || e),reportId,...require('./services/operation-error.cjs').errorDetails(e)}; } }; }
-async function readPsd(filePath,{preview=true,backend=process.env.SPARKIT_BACKEND||'adobe'}={}) {
+async function readPsd(filePath,{preview=true,backend=backendSelection}={}) {
   const engine=selectedEngine(filePath,backend);
   if(engine){
     if(psBusy||batchBusy)throw Error('原生文件任务正在运行，请稍后导入');
@@ -96,6 +105,7 @@ async function checkPlan(plan) {
     if (imported.get(file.path) !== file.fingerprint) throw new Error('请重新导入原 PSD，文件未在当前会话中验证。');
     if(await hashFile(file.path)!==file.fingerprint)throw new Error('原 PSD / PSB 已发生变化，请重新导入并确认绑定。');
     const metadata=await actualMetadata(file),actual=metadata.layers,{width,height}=metadata;
+    if((file.backend||'adobe')!==(metadata.backend||'adobe'))throw Error('制作引擎与导入来源不一致，请重新导入并确认计划');
     if(illustrator.isIllustrator(file)&&file.format!=='AI'||!illustrator.isIllustrator(file)&&file.format==='AI')throw Error('文件格式与原稿不一致');
     validateTextActions(file.textActions,{layers:actual,jobs:file.jobs});
     validateArtworkHides(file.artworkHides,{objects:metadata.artworkObjects||[],textActions:file.textActions,jobs:file.jobs,format:file.format});
@@ -113,6 +123,7 @@ async function checkPlan(plan) {
 }
 app.whenReady().then(async () => {
   if(!primaryInstance)return;
+  backendSelection=process.env.SPARKIT_BACKEND||(await backendSettings.get()).backend;
   app.setAppUserModelId('PSDLingo');
   codexSettings=new CodexSettings({dataDir:app.getPath('userData'),helperPath});
   const options={config:productConfig,version:app.getVersion(),dataDir:app.getPath('userData'),fetch:(...args)=>net.fetch(...args),onChange:changed};
@@ -136,7 +147,7 @@ app.whenReady().then(async () => {
 app.on('second-instance',()=>revealWindow(win,{focus:true}));
 app.on('window-all-closed', async () => { codexAbort?.abort();authorization?.close();updates?.close();learningCloud?.close();knowledgeCloud?.close();try{await agentIntegration.close();await workRecords.flush();}catch(e){console.error('关闭时保存工作记录失败：'+e.message);}app.quit(); });
 let bulkEngine;
-function bulk(){if(process.env.SPARKIT_BACKEND==='artcraft')throw Error('ArtCraft 批量修改流程尚未接通验收');return bulkEngine||(bulkEngine=new (require('./photoshop-bulk.cjs').PhotoshopBulk)(path.join(app.getPath('userData'),'bulk-previews'),{helperPath}));}
+function bulk(){if(backendSelection==='artcraft')throw Error('ArtCraft 批量修改流程尚未接通验收');return bulkEngine||(bulkEngine=new (require('./photoshop-bulk.cjs').PhotoshopBulk)(path.join(app.getPath('userData'),'bulk-previews'),{helperPath}));}
 async function bulkTask(action){if(psBusy||batchBusy)throw Error('原生文件任务正在运行，请稍后再试');psBusy=true;try{return await action();}finally{psBusy=false;win?.focus();}}
 ipcMain.handle('bulk-scan',safeOperation('bulk-scan',request=>bulkTask(async()=>{if(imported.get(request.path)!==request.fingerprint)throw Error('请先导入原稿');return bulk().scan(request.path,request.fingerprint);})));
 ipcMain.handle('bulk-preview',safeOperation('bulk-preview',request=>bulkTask(()=>bulk().preview(request.scanId,request.edits))));
@@ -147,7 +158,7 @@ ipcMain.handle('bulk-export',safeOperation('bulk-export',request=>bulkTask(async
  if(r.canceled)return null;return bulk().export(request.scanId,request.edits,r.filePath);
 })));
 let skuEngine;const skuOutputFolders=new Set();
-function sku(){if(process.env.SPARKIT_BACKEND==='artcraft')throw Error('ArtCraft SKU流程尚未接通验收');return skuEngine||(skuEngine=new (require('./sku-workflow.cjs').SkuWorkflow)(path.join(app.getPath('userData'),'sku-practice'),{helperPath,onProgress:p=>win?.webContents.send('sku-progress',p),visualProvider:async(manifest,rule,deps)=>{protectedAction('codex-match');if(codexAbort)throw Error('AI 正在处理，请等待或取消');const controller=new AbortController();codexAbort=controller;const abort=()=>controller.abort();deps.signal?.addEventListener('abort',abort,{once:true});try{const credentials=await codexSettings.credentials(),env=credentials.mode==='local'?await withLocalCodexProxy(process.env,url=>session.defaultSession.resolveProxy(url)):undefined;return await require('./sku-visual.cjs').recognizeTiles(manifest,rule,credentials,{...deps,signal:controller.signal,env,fetch:(...args)=>net.fetch(...args)});}finally{deps.signal?.removeEventListener('abort',abort);if(codexAbort===controller)codexAbort=null;}}}));}
+function sku(){if(backendSelection==='artcraft')throw Error('ArtCraft SKU流程尚未接通验收');return skuEngine||(skuEngine=new (require('./sku-workflow.cjs').SkuWorkflow)(path.join(app.getPath('userData'),'sku-practice'),{helperPath,onProgress:p=>win?.webContents.send('sku-progress',p),visualProvider:async(manifest,rule,deps)=>{protectedAction('codex-match');if(codexAbort)throw Error('AI 正在处理，请等待或取消');const controller=new AbortController();codexAbort=controller;const abort=()=>controller.abort();deps.signal?.addEventListener('abort',abort,{once:true});try{const credentials=await codexSettings.credentials(),env=credentials.mode==='local'?await withLocalCodexProxy(process.env,url=>session.defaultSession.resolveProxy(url)):undefined;return await require('./sku-visual.cjs').recognizeTiles(manifest,rule,credentials,{...deps,signal:controller.signal,env,fetch:(...args)=>net.fetch(...args)});}finally{deps.signal?.removeEventListener('abort',abort);if(codexAbort===controller)codexAbort=null;}}}));}
 const productMappings=require('./services/sku-product-mappings.cjs').createProductMappings(()=>path.join(app.getPath('userData'),'sku-product-mappings'));
 ipcMain.handle('sku-product-workbook',safeOperation('sku-product-workbook',async()=>{const r=await dialog.showOpenDialog(win,{title:'选择产品文案表',properties:['openFile'],filters:[{name:'Excel',extensions:['xlsx']}]});return r.canceled?null:r.filePaths[0];}));
 ipcMain.handle('sku-product-analyze',safeOperation('sku-product-analyze',async input=>productMappings.analyze({...input,source:await importFilePath(input.source,['.psd','.psb'],'Photoshop 原稿'),workbook:await importFilePath(input.workbook,['.xlsx'],'产品文案表')})));
@@ -155,7 +166,7 @@ ipcMain.handle('sku-product-approve',safeOperation('sku-product-approve',input=>
 ipcMain.handle('sku-product-read',safeOperation('sku-product-read',input=>productMappings.read(input.id)));
 ipcMain.handle('sku-product-list',safeOperation('sku-product-list',()=>productMappings.list()));
 const productBoardPreview=require('./services/product-board-preview.cjs').createBoardPreview({directory:()=>path.join(app.getPath('userData'),'product-board-previews'),readMapping:id=>productMappings.read(id),isBusy:()=>psBusy||batchBusy,reserve:()=>{psBusy=true;return ()=>{psBusy=false;};},prepare:()=>require('./photoshop-preview.cjs').preparePhotoshop(helperPath),execute:require('./photoshop-preview.cjs').executeScript,encode:bytes=>{const image=require('electron').nativeImage.createFromBuffer(bytes);if(image.isEmpty())throw Error('画板预览为空，请重新生成');return 'data:image/jpeg;base64,'+bytes.toString('base64');}});
-ipcMain.handle('sku-product-preview',safeOperation('sku-product-preview',input=>productBoardPreview(input)));
+ipcMain.handle('sku-product-preview',safeOperation('sku-product-preview',input=>{if(backendSelection==='artcraft')throw Error('ArtCraft 产品画板预览尚未接通验收');return productBoardPreview(input);}));
 ipcMain.handle('sku-choose-source',safeOperation('sku-choose-source',async()=>{const r=await dialog.showOpenDialog(win,{title:'添加多图改字原稿（可多选）',properties:['openFile','multiSelections'],filters:[{name:'Photoshop',extensions:['psd','psb']}]});return r.canceled?null:r.filePaths;}));
 ipcMain.handle('sku-choose-output',safeOperation('sku-choose-output',async()=>{const r=await dialog.showOpenDialog(win,{title:'选择新建结果文件夹的位置',properties:['openDirectory','createDirectory']});return r.canceled?null:r.filePaths[0];}));
 ipcMain.handle('sku-analyze',safeOperation('sku-analyze',request=>bulkTask(async()=>{if(request.method==='visual'){protectedAction('codex-match');await codexSettings.credentials();}const input=await importFilePath(request.path,['.psd','.psb'],'Photoshop 原稿');return sku().analyze(input,request.rule,{method:request.method||'traditional',visualConsent:request.visualConsent});})));
@@ -192,6 +203,7 @@ ipcMain.handle('preview-background',safeOperation('preview-background',async req
   psBusy=true;try{if(await hashFile(request.path)!==request.fingerprint)throw new Error('源 PSD 已变化，请重新导入');const sourceMetadata=await actualMetadata(request);require('./mixed-text.cjs').validateMixedEdits(request.mixedTextEdits,{layers:sourceMetadata.layers,format:illustrator.isIllustrator(request.path)?'AI':'PSD'});if((request.mixedTextEdits||[]).some(e=>request.ids.includes(e.layerId)))throw Error('混合字符不能同时普通预览覆盖');validateTextActions(request.textActions,{layers:sourceMetadata.layers,jobs:request.ids.map(layerId=>({layerId}))});validateArtworkHides(request.artworkHides,{objects:sourceMetadata.artworkObjects||[],textActions:request.textActions,jobs:request.ids.map(layerId=>({layerId})),format:illustrator.isIllustrator(request.path)?'AI':'PSD'});if(request.containerEdits?.length||request.extractedContainers?.length){const m=await actualMetadata(request);validateExtractedContainers(request.extractedContainers,{width:m.width,height:m.height,fingerprint:request.fingerprint,layers:m.layers});validateContainerEdits(request.containerEdits,{width:m.width,height:m.height,textIds:request.ids,containers:[...(m.containers||[]),...extractedMetadata(request.extractedContainers)]});}else{validateExtractedContainers(request.extractedContainers);validateContainerEdits(request.containerEdits,{textIds:request.ids});}return await (illustrator.isIllustrator(request.path)?illustrator.createBackground:createBackground)(path.join(app.getPath('userData'),'previews',Date.now().toString()),request.path,request.ids,{helperPath,fingerprint:request.fingerprint,mixedTextEdits:request.mixedTextEdits,textActions:request.textActions,artworkHides:request.artworkHides,containerEdits:request.containerEdits,extractedContainers:request.extractedContainers});}finally{psBusy=false;if(win&&!win.isDestroyed())win.focus();}
 }));
 ipcMain.handle('inspect-artwork',safeOperation('inspect-artwork',async request=>{
+ if(importedMetadata.get(request?.path)?.metadata?.backend==='artcraft')throw Error('VectorCraft 图形对象检查尚未接通验收');
  if(psBusy||batchBusy)throw Error('原生程序正忙，请等待');
  if(!request||!illustrator.isIllustrator(request.path)||imported.get(request.path)!==request.fingerprint)throw Error('请先导入并验证 AI');
  if(await hashFile(request.path)!==request.fingerprint)throw Error('AI 原稿已变化');
@@ -199,6 +211,7 @@ ipcMain.handle('inspect-artwork',safeOperation('inspect-artwork',async request=>
  psBusy=true;try{return await illustrator.inspectArtwork(path.join(app.getPath('userData'),'previews','artwork-'+Date.now()),request.path,object,{fingerprint:request.fingerprint});}finally{psBusy=false;}
 }));
 const fontCatalog=require('./services/adobe-font-catalog.cjs').createAdobeFontCatalog({load:async(format)=>{
+  if(backendSelection==='artcraft')throw Error('ArtCraft 字体清单尚未接通验收');
   if(psBusy||batchBusy)throw new Error('Photoshop 正忙，请稍后读取字体');
   psBusy=true;try{return await (format==='AI'?illustrator.installedFonts:installedFonts)(path.join(app.getPath('userData'),'fonts',Date.now().toString()));}finally{psBusy=false;if(win&&!win.isDestroyed())win.focus();}
 }});
@@ -250,7 +263,7 @@ async function hydrateSavedProject(data,{readCache=new Map(),onProgress=()=>{},v
   const files = [];
   for (const file of data.files) {
     if (file.demo) { files.push(file); continue; }
-    onProgress('正在读取原稿：'+file.name+'（'+(files.length+1)+' / '+data.files.length+'）');const key=path.resolve(file.path).toLowerCase();if(!readCache.has(key))readCache.set(key,(async()=>await require('./services/continuation-runtime.cjs').restoreFile(file,{runtime,verifiedSources,metadata:importedMetadata,imported,nativeText:nativeTextEngine,productCopy:productCopyEngine,onProgress})||await readPsd(file.path,{backend:file.backend||process.env.SPARKIT_BACKEND||'adobe'}))());const loaded = {...await readCache.get(key)};if(file.artboardPlan&&!loaded.metadata){loaded.metadata=await readPhotoshopMetadata(path.join(app.getPath('userData'),'artboard-metadata',require('node:crypto').randomUUID()),file.path,{helperPath});if(await hashFile(file.path)!==loaded.fingerprint)throw Error('恢复画板计划时源文件已变化');importedMetadata.set(file.path,{fingerprint:loaded.fingerprint,metadata:loaded.metadata});}
+    onProgress('正在读取原稿：'+file.name+'（'+(files.length+1)+' / '+data.files.length+'）');const key=path.resolve(file.path).toLowerCase();if(!readCache.has(key))readCache.set(key,(async()=>await require('./services/continuation-runtime.cjs').restoreFile(file,{runtime,verifiedSources,metadata:importedMetadata,imported,nativeText:nativeTextEngine,productCopy:productCopyEngine,onProgress})||await readPsd(file.path,{backend:file.backend||backendSelection}))());const loaded = {...await readCache.get(key)};if(file.artboardPlan&&!loaded.metadata){loaded.metadata=await readPhotoshopMetadata(path.join(app.getPath('userData'),'artboard-metadata',require('node:crypto').randomUUID()),file.path,{helperPath});if(await hashFile(file.path)!==loaded.fingerprint)throw Error('恢复画板计划时源文件已变化');importedMetadata.set(file.path,{fingerprint:loaded.fingerprint,metadata:loaded.metadata});}
     if (loaded.fingerprint !== file.fingerprint) throw new Error('原稿已改变：' + file.name + '。请重新导入并绑定。');
     let restored=file;if(file.nativeTextScanId||file.artboardPlan?.nativeTextScanId){if(psBusy||batchBusy)throw Error('请先完成当前原生任务再恢复嵌套文字');psBusy=true;try{loaded.metadata=await nativeTextEngine.inspect({source:{path:file.path,fingerprint:loaded.fingerprint},metadata:loaded.metadata||await actualMetadata(loaded)});restored={...file,nativeTextScanId:loaded.metadata.nativeTextScanId,artboardPlan:file.artboardPlan?{...file.artboardPlan,nativeTextScanId:loaded.metadata.nativeTextScanId}:undefined};if(restored.artboardPlan)require('./photoshop-artboard-plan.cjs').validateArtboardPlan(restored.artboardPlan,loaded.metadata);}finally{psBusy=false;}}
     files.push({...restored, ...loaded});
@@ -370,9 +383,9 @@ ipcMain.handle('choose-language-folder',safeOperation('choose-language-folder',a
   return {folder,documents};
 }));
 let referenceLanguageFlow;
-function languageReference(){return referenceLanguageFlow||(referenceLanguageFlow=new (require('./language-reference.cjs').LanguageReferenceWorkflow)(path.join(app.getPath('userData'),'language-reference'),{onProgress:p=>win?.webContents.send('language-reference-progress',p)}));}
+function languageReference(){if(backendSelection==='artcraft')throw Error('ArtCraft 参考成稿流程尚未接通验收');return referenceLanguageFlow||(referenceLanguageFlow=new (require('./language-reference.cjs').LanguageReferenceWorkflow)(path.join(app.getPath('userData'),'language-reference'),{onProgress:p=>win?.webContents.send('language-reference-progress',p)}));}
 let recipeLanguageFlow;
-function languageRecipe(){return recipeLanguageFlow||(recipeLanguageFlow=new (require('./language-recipe.cjs').LanguageRecipeWorkflow)(path.join(app.getPath('userData'),'language-recipes'),{onProgress:p=>win?.webContents.send('language-reference-progress',p)}));}
+function languageRecipe(){if(backendSelection==='artcraft')throw Error('ArtCraft 关系排版方案流程尚未接通验收');return recipeLanguageFlow||(recipeLanguageFlow=new (require('./language-recipe.cjs').LanguageRecipeWorkflow)(path.join(app.getPath('userData'),'language-recipes'),{onProgress:p=>win?.webContents.send('language-reference-progress',p)}));}
 ipcMain.handle('list-language-recipes',safeOperation('list-language-recipes',async()=>languageRecipe().list()));
 ipcMain.handle('load-language-recipe',safeOperation('load-language-recipe',request=>bulkTask(async()=>{
  if(!request?.source||!imported.has(request.source))throw Error('请先导入 AI 原稿');

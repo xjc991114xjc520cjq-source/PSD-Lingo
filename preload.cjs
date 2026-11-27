@@ -80,6 +80,8 @@ contextBridge.exposeInMainWorld('desktop', {
   suggest: value => ipcRenderer.invoke('codex-suggest', value),
   suggestLayout: value => ipcRenderer.invoke('codex-layout', value),
   loadCodexSettings:()=>ipcRenderer.invoke('load-codex-settings'),
+  loadBackendSettings:()=>ipcRenderer.invoke('load-backend-settings'),
+  saveBackendSettings:v=>ipcRenderer.invoke('save-backend-settings',v),
   saveCodexSettings:value=>ipcRenderer.invoke('save-codex-settings',value),
   clearCodexSettings:()=>ipcRenderer.invoke('clear-codex-settings'),
   listApiModels: value => ipcRenderer.invoke('list-api-models', value),

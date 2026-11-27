@@ -16,6 +16,7 @@ class ArtcraftWorkflow{
   const doc=await this.document(kind,file);
   try{
    const metadata=await doc.open(file);
+   if(metadata.artboards.length>1)throw Error('ArtCraft 多画板整体预览与完整流程尚待验收，已停止导入');
    if(metadata.bitsPerChannel!==8||metadata.colorMode!==3)throw Error('ArtCraft 当前导入流程只接受实际 8 位 RGB 文档');
    let image;if(preview){const output=path.join(doc.directory,'preview.png');await doc.exportImage(output);image='data:image/png;base64,'+(await fs.readFile(output)).toString('base64');}
    await doc.verifySource();return {path:file,name:path.basename(file),fingerprint:doc.sourceHash,format:metadata.format,metadata,preview:image};
@@ -23,7 +24,8 @@ class ArtcraftWorkflow{
  }
  assertSupported(file){
   for(const key of ['artworkHides','typographyEdits','containerEdits','extractedContainers','deliveryBoards'])if(file[key]?.length)throw Error(`ArtCraft ${key} 尚未接通验收，已停止制作`);
-  for(const job of file.jobs||[])for(const key of ['nativeCreation','previewLayout','position','smart','manual'])if(job[key])throw Error(`ArtCraft ${key} 尚未接通验收，已停止制作`);
+  for(const job of file.jobs||[])for(const key of ['nativeCreation'])if(job[key])throw Error(`ArtCraft ${key} 尚未接通验收，已停止制作`);
+  for(const job of file.jobs||[])if((job.position||job.smart||job.manual)&&!job.previewLayout)throw Error('ArtCraft 排版参数缺少对应预览合同');
   for(const edit of file.mixedTextEdits||[])if((edit.scale??1)!==1)throw Error('ArtCraft 混合文字缩放尚未接通验收');
  }
  async applyActions(doc,actions=[],metadata,jobs=[]){
@@ -52,28 +54,33 @@ class ArtcraftWorkflow{
    try{
     if(await hashFile(file.path)!==file.fingerprint)throw Error('原稿已变化，请重新导入');
     doc=await this.document(kind,file.path);const before=await doc.open(file.path);
+    if(before.artboards.length>1)throw Error('ArtCraft 多画板整体预览与完整流程尚待验收，已停止制作');
     require('../../native-text-objects.cjs').validateTextActions(file.textActions,{layers:before.layers,jobs:file.jobs});
     for(const job of [...file.jobs,...(file.mixedTextEdits||[])]){
      const l=before.layers.find(l=>l.id===job.layerId);
      if(!l||!l.supported||l.original!==job.original)throw Error('原始文字或可编辑状态已变化：'+job.layerId);
      if(!job.spans&&(l.font!==job.font||l.size!==job.size||JSON.stringify(l.box)!==JSON.stringify(job.box)))throw Error('文字层元数据校验失败：'+job.layerId);
     }
-    for(const job of [...file.jobs,...(file.mixedTextEdits||[])])await doc.replace(job.layerId,job);
+    for(const job of [...file.jobs,...(file.mixedTextEdits||[])]){await doc.replace(job.layerId,{...job,target:job.previewLayout?.text??job.target});if(job.previewLayout)await doc.applyPreview(job.layerId,job.previewLayout);}
     await this.applyActions(doc,file.textActions,before,file.jobs);
+    const expected=require('./snapshot.cjs').snapshot(await doc.inspect());
     const destination=outputDirectory||path.dirname(file.path);await fs.mkdir(destination,{recursive:true});
     const stem=path.basename(file.path,path.extname(file.path))+'-ArtCraft-'+crypto.randomUUID();
-    const staged=path.join(doc.directory,'edited'+path.extname(file.path)),stagedJpg=path.join(doc.directory,'edited.jpg');
-    await doc.save(staged);await doc.exportImage(stagedJpg);await doc.verifySource();
+    const staged=path.join(doc.directory,'edited'+path.extname(file.path));
+    await doc.save(staged);await doc.verifySource();
     const target=path.join(destination,stem+path.extname(file.path)),jpg=path.join(destination,stem+'.jpg');
     await fs.copyFile(staged,target,require('node:fs').constants.COPYFILE_EXCL);output=target;
-    await fs.copyFile(stagedJpg,jpg,require('node:fs').constants.COPYFILE_EXCL);
     const verification=await this.document(kind,output);
     try{
      const after=await verification.open(output);
-     for(const job of [...file.jobs,...(file.mixedTextEdits||[])])if(!after.layers.some(l=>l.id===job.layerId&&l.original===job.target.replace(/\r\n?/g,'\n')))throw Error('保存重开文字核验失败：'+job.layerId);
+     require('./snapshot.cjs').assertSnapshot(expected,require('./snapshot.cjs').snapshot(after));
+     for(const job of [...file.jobs,...(file.mixedTextEdits||[])])if(!after.layers.some(l=>l.id===job.layerId&&l.original===(job.previewLayout?.text??job.target).replace(/\r\n?/g,'\n')))throw Error('保存重开文字核验失败：'+job.layerId);
      for(const a of file.textActions||[]){const l=after.layers.find(l=>l.id===a.layerId);if(a.mode==='clear'?!!l:!l?.hidden)throw Error('保存重开文字对象处理核验失败：'+a.layerId);}
      if(verification.warnings.length||doc.warnings.length)throw Error('引擎报告格式差异，需核验：'+[...doc.warnings,...verification.warnings].join('；'));
+     const stagedJpg=path.join(verification.directory,'reopened.jpg');await verification.exportImage(stagedJpg);
+     await fs.copyFile(stagedJpg,jpg,require('node:fs').constants.COPYFILE_EXCL);await verification.verifySource();
     }finally{verification.close();}
+    await doc.verifySource();
     results.push({file:file.name,output,jpg,engine:kind,status:'结构核验通过，视觉验收待完成',visualAcceptance:'pending'});
    }catch(error){results.push({file:file.name,...(output?{output}:{}),error:error.message,status:'未通过'});}
    finally{doc?.close();}

@@ -2,18 +2,18 @@
 
 目标仍在进行：两款引擎作为新增后端覆盖灵搭现有完整流程；保留 Photoshop / Illustrator；未测试和失败的流程不得记为完成。功能清单见 capability-matrix.json。
 
-工作树：`C:/Users/JC/.codex/worktrees/sparkit-artcraft-backends/PSD-Lingo`，分支 `codex/artcraft-backends`。起点 `fa555d7` / 0.3.111。软件功能开发聊天为 `01a21bc2-d20b-7022-8ebf-6d653bbddc55`，仅通过具体提交协调，不复制其未提交修改。
+工作树：`C:/Users/JC/.codex/worktrees/sparkit-artcraft-backends/PSD-Lingo`，分支 `codex/artcraft-backends`。起点 `fa555d7` / 0.3.111；已合入开发提交 `4c6b4f1`（本分支 `c5adf8f`），当前基线 0.3.112。软件功能开发聊天为 `01a21bc2-d20b-7022-8ebf-6d653bbddc55`，仅通过具体提交协调，不复制其未提交修改。
 
 ## 当前实现和证据
 
-- 默认 `adobe`，开发进程显式设置 `SPARKIT_BACKEND=artcraft` 才切换新导入；不更改安装版或全局环境。
+- 默认 `adobe`；设置页可选择 PhotoCraft / VectorCraft，并独立持久保存。导入文件和项目保留实际后端身份；`SPARKIT_BACKEND` 仅覆盖开发进程启动选择。
 - 新增持久无界面引擎会话、真实元数据导入、renderer 导入合同、背景隐藏、批准文案计划、分流执行、原生副本保存和独立会话重开核对。源文件前后检查 SHA256；输出禁止覆盖；引擎仅向每次独立目录写入，再以排他复制交付。
 - 中文/数字混合字号简单样本、UTF16 到 UTF8/码点边界、整数扩大样式映射测试通过。隐藏和清除文字的原生保存重开通过。
-- 最近日志：`work/artcraft-regression.log`，1058 项 Node 回归全部通过。首次运行缺少忽略的本机 helper，8 项失败；在本工作树运行 `node services/build-helper.cjs` 补齐后复测通过。
+- 最近日志：`work/artcraft-regression.log`，1067 项 Node 回归全部通过（含原 Adobe 路由测试）。首次运行缺少忽略的本机 helper，8 项失败；在本工作树运行 `node services/build-helper.cjs` 补齐后复测通过。
 - 真实引擎测试：`node --test tests/artcraft.runtime.cjs`。样本、哈希、before/after、执行收据存于 `work/evidence/runtime/`；这些包含每次唯一目录，不提交生成文件。
 - 已查看最初两张 480×320 简单 JPG，文字/整数/小数层级显示正常；中文回退字形在两引擎间有区别。普通测试通过不能视为客户文件视觉验收，更不能证明优于 Adobe。
 
-目前只接通部分共享入口。实际 Electron 点击、工作记录恢复、多语言整批、最终审验、自动适配、字体替换、复杂混合属性、画板、SKU、产品/赠品模板、容器、嵌套对象、取消/接续和 Adobe 重新打开新引擎输出，均未完成整体验收。未接通的改动合同应拒绝，不能静默忽略；其他入口仍需逐项迁移并验证。此开发分支不可作为已完成版本发布。
+目前只接通部分共享入口。真实 Electron 已验证设置保存、首页导入、批准文案绑定、项目保存恢复及点击导出，证据 `work/evidence/ui-1795779448790/verified.json`。结构核验覆盖逐字符样式、位置、图层树和画板；JPG 从交付原生副本重开后生成。已查看前次 UI 导出 JPG 与 Unicode 样本，Emoji 在两引擎间有彩色/黑白差异，不能视为字体等价。多语言整批、最终审验、自动适配、字体替换、复杂混合属性、多画板完整流程、SKU、产品/赠品模板、容器、嵌套对象、取消/接续和 Adobe 重新打开新引擎输出，仍未完成整体验收。未接通的改动合同应拒绝，不能静默忽略；其他入口仍需逐项迁移并验证。此开发分支不可作为已完成版本发布。
 
 ## 引擎源码
 
@@ -32,3 +32,13 @@ Rust 1.95.0 已安装。源码测试尝试失败：缺 MSVC `link.exe`，日志 
 ## 后续验收门槛
 
 每项流程记录：实际业务入口、输入结构/字体/哈希、批准来源、操作计划、输出/重开/样式和图像证据、失败/恢复、Adobe 回归与限制。将结构通过、图像已查看、设计通过、客户确认分别记录。软件本体缺陷提供最小复现、证据与补缺合同给功能开发聊天；收到可合并提交后复测。
+
+## Adobe 小样与多画板发现
+
+只读测试 `D:/PSD-Lingo/work/object-chain-native/source.psd` / `source.ai`，原件哈希未变化。两引擎均导入 3 个文字对象并完成结构保存重开，证据 `work/evidence/adobe/photocraft-1795779000668`、`vectorcraft-1795779001012`。VectorCraft 保存报告 brushes、graphic styles、部分文字属性、live effects、部分 swatches 丢失；因此不判定 AI 兼容验收通过。图层结构核对不覆盖所有矢量和非文字属性，不能证明无损。
+
+新增 `tests/artcraft-boards.runtime.cjs`：VectorCraft 两个重名且不同尺寸画板各自导出 PNG，数量/路径/尺寸和源哈希通过，证据 `work/evidence/boards/vectorcraft-kN5dAa`；视觉验收仍待完成。PhotoCraft 当前官方二进制没有受限目录的逐画板导出 RPC，测试明确失败；多画板导入和制作在完整预览验收前拦截，避免只输出第一板。
+
+PhotoCraft 新补丁 `patches/photocraft/0002-scoped-artboards.patch`（源码提交 `fd0ab98323b569d33c2c401e069a1da705777f9f`）增加 `doc.exportArtboards`，使用写目录能力、排他创建、重名安全文件名，并增加尺寸、越界及碰撞测试。rustfmt 语法解析通过；MSVC 缺失仍阻止编译，补丁和对应运行测试均未通过验收，未替换官方引擎。
+
+最近验证：`node --test tests/*.test.cjs` 1067/1067；`node --test tests/artcraft.runtime.cjs tests/artcraft-unicode.runtime.cjs` 4/4；Electron 两引擎入口流程通过。多画板运行测试 1/2，PhotoCraft 因缺少上述 RPC 失败。以上不可合并表述为全部通过。

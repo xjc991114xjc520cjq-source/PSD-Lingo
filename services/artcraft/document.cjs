@@ -24,7 +24,8 @@ class ArtcraftDocument {
    const b=n.bounds,box=Array.isArray(b)?b:[b?.x||0,b?.y||0,b?.width||1,b?.height||1];
    const runs=this.kind==='photocraft'?text.runs:require('./text-runs.cjs').vectorRuns(text.runs);
    const first=runs?.[0]?.style||{},font=first.postscript_name||first.font_family||'',size=first.size_pt||first.size||12;
-   layers.push({id:n.id,name:n.name,group:n.ancestors.map(a=>a.name).join(' / '),original,box,font,size,hidden,locked,visible:!hidden,supported:!hidden&&!locked,issues:[...(hidden?['隐藏文字层']:[]),...(locked?['文字层或分组已锁定']:[])],engine:this.kind,engineRuns:runs,engineText:text,enginePath:n.ancestors.map(a=>a.id).concat(n.id)});
+   const color=this.kind==='photocraft'?first.color?.c:undefined;
+   layers.push({id:n.id,name:n.name,group:n.ancestors.map(a=>a.name).join(' / '),original,box,font,size,minSize:Math.max(1,size*.75),family:first.font_family,fontStyle:first.font_style||'Regular',tracking:first.tracking||0,leading:first.leading_pt||first.leading||size*1.2,aspectScale:1,scaleX:1,scaleY:1,alignment:'left',color:color?`rgb(${color.slice(0,3).map(c=>Math.round(c*255)).join(',')})`:'#000000',recordId:null,suggestedId:null,hidden,locked,visible:!hidden,supported:!hidden&&!locked,issues:[...(hidden?['隐藏文字层']:[]),...(locked?['文字层或分组已锁定']:[])],engine:this.kind,engineRuns:runs,engineText:text,enginePath:n.ancestors.map(a=>a.id).concat(n.id)});
   }
   const boards=this.kind==='vectorcraft'?(raw.artboards||[]).map((b,i)=>({id:i+1,name:b.name,box:[b.x,b.y,b.width,b.height]})):nodes.filter(n=>n.artboard?.rect).map(n=>({id:n.id,name:n.name,box:n.artboard.rect}));
   const width=raw.width||Math.max(...boards.map(b=>b.box[0]+b.box[2]),1),height=raw.height||Math.max(...boards.map(b=>b.box[1]+b.box[3]),1);
@@ -47,15 +48,50 @@ class ArtcraftDocument {
   }else{
    this.addWarnings(await this.session.execute('text.editRange',{id,start:0,end:Buffer.byteLength(current),runs:mapped.map(r=>({text:r.text,style:r.style}))}));
   }
-  if(normalizeText((await this.text(id)).text)!==rendered)throw Error('引擎写入后文字核对失败');
+  const written=await this.text(id);if(normalizeText(written.text)!==rendered)throw Error('引擎写入后文字核对失败');
+  const actualRuns=this.kind==='photocraft'?written.runs:require('./text-runs.cjs').vectorRuns(written.runs);
+  for(let index=0;index<[...rendered].length;index++){
+   const expected=mapped.find(r=>index>=r.start&&index<r.end)?.style,actual=actualRuns.find(r=>index>=r.start&&index<r.end)?.style;
+   if(!expected||!actual)throw Error('引擎写入后字符样式覆盖不完整');
+   require('./snapshot.cjs').assertSnapshot(expected,actual,'字符样式.'+index);
+  }
  }
  async save(output){
   if(this.source&&path.resolve(output).toLowerCase()===path.resolve(this.source).toLowerCase())throw Error('禁止覆盖源文件');
   await fs.access(output).then(()=>{throw Error('输出文件已存在');},e=>{if(e.code!=='ENOENT')throw e;});
   const r=this.kind==='photocraft'?await this.session.request('doc.save',{path:output}):await this.session.execute('document.save',{path:output});this.addWarnings(r);return r;
  }
+ async applyPreview(id,p){
+  if(p.weight!=='original')throw Error('ArtCraft 指定字体字重尚未完成实际字体映射验收');
+  const text=await this.text(id),runs=this.kind==='photocraft'?text.runs:require('./text-runs.cjs').vectorRuns(text.runs);
+  if(new Set(runs.map(r=>JSON.stringify(r.style))).size>1)throw Error('混合样式必须使用分段样式流程，不能被普通预览排版覆盖');
+  if(p.stretchX!==100||p.stretchY!==100)throw Error('ArtCraft 文字拉伸尚未接通验收');
+  this.addWarnings(await this.session.execute(this.kind==='photocraft'?'type.setStyle':'text.setStyle',this.kind==='photocraft'?{layer:id,font:p.font,size:p.size/(text.pxPerPt||1),tracking:p.tracking,leading:p.leading/(text.pxPerPt||1)}:{id,font:p.font,size:p.size,tracking:p.tracking,leading:p.leading}));
+  const current=(await this.inspect()).layers.find(l=>l.id===id);if(!current)throw Error('排版后文字对象丢失');
+  this.addWarnings(await this.session.execute(this.kind==='photocraft'?'type.edit':'object.move',this.kind==='photocraft'?{layer:id,move:[p.box[0]-current.box[0],p.box[1]-current.box[1]]}:{ids:[id],dx:p.box[0]-current.box[0],dy:p.box[1]-current.box[1]}));
+ }
  async exportImage(output,{artboard=0,quality=95}={}){
   const r=this.kind==='photocraft'?await this.session.request('doc.save',{path:output,quality}):await this.session.execute('document.export',{path:output,artboard,ppi:72,quality});this.exportWarnings.push(...(r?.warnings||[]));return r;
+ }
+ async exportBoards(directory,{format='jpg'}={}){
+  if(!['jpg','png'].includes(format))throw Error('不支持的画板导出格式');
+  await fs.mkdir(directory,{recursive:true});
+  const metadata=await this.inspect(),outputs=[];
+  for(let index=0;index<metadata.artboards.length;index++){
+   const board=metadata.artboards[index];let output;
+   if(this.kind==='photocraft'&&board.id!==-1){
+    // Export one board at a time so returned paths cannot be paired with a different stack order.
+    let result;
+    try{result=await this.session.request('doc.exportArtboards',{dir:directory,format,artboards:[board.id]});}
+    catch(error){if(/unknown|unsupported|method|not found/i.test(error.message))throw Error('PhotoCraft 当前安装版缺少 doc.exportArtboards；源码补丁待编译验证');throw error;}
+    if(result.files?.length!==1)throw Error('画板导出数量与选择不符');
+    output=path.resolve(result.files[0]);
+    if(path.dirname(output)!==path.resolve(directory))throw Error('画板导出位置超出本次目录');
+   }else{output=path.join(directory,String(index+1).padStart(4,'0')+'.'+format);await this.exportImage(output,{artboard:index});}
+   const bytes=await fs.readFile(output);if(!bytes.length)throw Error('画板导出文件为空');
+   outputs.push({id:board.id,name:board.name,box:board.box,path:output});
+  }
+  await this.verifySource();return outputs;
  }
  async verifySource(){if(this.source&&await hashFile(this.source)!==this.sourceHash)throw Error('原稿在处理期间发生变化');return true;}
  close(){this.session.close();}

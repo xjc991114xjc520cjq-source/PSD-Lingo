@@ -32,7 +32,7 @@ test('native mixed edit rejects changed or locked source before any write and cl
 });
 test('mixed edit participates in artboard selection and audit copy context without enabling ordinary font replacement',()=>{
  const e=makeMixedEdit(layer,args,[record]),file={format:'AI',width:600,height:600,layers:[layer],mixedTextEdits:[e]};
- const {deliveryBoardsFor}=require('../design-document-audit.cjs');assert.deepEqual(deliveryBoardsFor(file,[record]),[{name:'Page',crop:[0,0,600,600]}]);
+ const {deliveryBoardsFor}=require('../design-document-audit.cjs');assert.deepEqual(deliveryBoardsFor(file,[record]),[{boardKey:'box:["Page",[0,0,600,600]]',name:'Page',crop:[0,0,600,600]}]);
  const request=require('../design-layout-context.cjs').buildDesignLayoutRequest({file,layer,records:[record],auditOnly:true});assert.equal(request.layers[0].target,e.target);assert.equal(request.layers[0].immutable,true);assert.equal(request.layers[0].bound,false);assert.equal(request.layers[0].nativeMixedEdit.recordId,record.id);
 });
 

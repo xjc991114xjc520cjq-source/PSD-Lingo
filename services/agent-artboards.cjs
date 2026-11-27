@@ -1,8 +1,10 @@
+const {selectBoard,boardFields}=require('../board-identity.cjs');
 const fs=require('node:fs/promises'),path=require('node:path'),crypto=require('node:crypto');
 const boardWorkPolicy=require('./template-board-work.cjs');
 const {artboardVisual}=require('../photoshop-artboards.cjs');
 function selectPreviewBoards(entry,input){
  const offset=input.offset??0,limit=input.limit??3;if(!Number.isInteger(offset)||offset<0||!Number.isInteger(limit)||limit<1||limit>3)throw Error('画板预览每批1至3张，请按boardName或offset分页');
+ if(input.boardKey||input.boardId!=null)return [selectBoard(entry.boards,input)];
  if(input.crop!==undefined){const c=input.crop;if(!Array.isArray(c)||c.length!==4||!c.every(Number.isFinite)||c[2]<=0||c[3]<=0)throw Error('画板预览范围须为全局坐标[x,y,width,height]');const matches=entry.boards.filter(b=>{const r=b.crop||b.box;if(!r)return false;return c[0]>=r[0]&&c[1]>=r[1]&&c[0]+c[2]<=r[0]+r[2]+.1&&c[1]+c[3]<=r[1]+r[3]+.1;});if(matches.length!==1)throw Error('预览范围必须完整落在一个画板内，请使用返回的boards.box或指定boardName查看整页');return matches;}
  const selected=input.boardName?entry.boards.filter(b=>b.name===input.boardName):entry.boards.slice(offset,offset+limit);if(!selected.length)throw Error('画板名称不存在');return selected;
 }
@@ -16,7 +18,7 @@ function createArtboardOperations({run,directory,requireOutput,visual=artboardVi
   const sampling=input.action==='preview'&&boardWorkPolicy.canSample(input.plan);
   const representatives=sampling?boardWorkPolicy.representativeBoardIds(input.plan):[];
   const representativeNames=new Set(input.plan.boards?.filter(b=>representatives.includes(b.templateId)).map(b=>b.name));
-  const explicit=!!input.boardName||input.crop!==undefined;
+  const explicit=!!input.boardKey||input.boardId!=null||!!input.boardName||input.crop!==undefined;
   const plannedBoards=input.plan.boards?.map(b=>({...b,box:b.box||input.artboards?.find(a=>a.id===b.templateId)?.box}));
   const previewPlan=sampling?{boards:explicit?plannedBoards:plannedBoards.filter(b=>representativeNames.has(b.name))}:null;
   const requested=sampling?selectPreviewBoards(previewPlan,input).map(b=>b.templateId):[];
@@ -46,7 +48,7 @@ function createArtboardOperations({run,directory,requireOutput,visual=artboardVi
    deliveredVisuals.set(key,exported);return exported;
   }
   const offset=input.offset??0,limit=input.limit??3,previewEntry=sampling&&!explicit?{boards:entry.boards.filter(b=>representativeNames.has(b.name))}:entry,selected=selectPreviewBoards(previewEntry,input);
-  const visuals=[];for(const b of selected)visuals.push(await visual(entry,{boardName:b.name,crop:input.crop}));
+  const visuals=[];for(const b of selected)visuals.push(await visual(entry,{...boardFields(b),boardName:b.name,crop:input.crop}));
   return {...entry,visuals,shownBoards:selected.map(b=>b.name),previewScope:entry.partial?'template-representatives':'full',representativeBoards:entry.partial?entry.boards.map(b=>b.name):undefined,remainingBoards:entry.partial?input.plan.boards.filter(b=>!entry.boards.some(r=>r.name===b.name)).map(b=>b.name):[],nextOffset:!input.boardName&&!input.crop&&offset+limit<previewEntry.boards.length?offset+limit:null,reused:!!result.reused};
  };
  operate.capture=scope=>{const keys=[...scopes].filter(([,v])=>v===scope).map(([k])=>k);return {schema:1,scope,cache:keys.map(k=>[k,cache.get(k)]),delivered:keys.filter(k=>delivered.has(k)).map(k=>[k,delivered.get(k)]),visuals:keys.filter(k=>deliveredVisuals.has(k)).map(k=>[k,deliveredVisuals.get(k)]),boards:[...boardWork].filter(([,b])=>b.scope===scope)};};

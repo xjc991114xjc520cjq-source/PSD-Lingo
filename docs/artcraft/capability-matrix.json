@@ -706,8 +706,7 @@
     ],
     "pending": [
       "customer-visual-acceptance",
-      "unsupported-path-transformed-threaded-types",
-      "backend-specific-preview-copy"
+      "unsupported-path-transformed-threaded-types"
     ],
     "adobe": "retained",
     "evidence": [
@@ -724,6 +723,13 @@
       "work/evidence/containers-ui-1795812090847/verified.json",
       "work/evidence/containers-ui-1795812162195/verified.json",
       "work/evidence/extraction-ui-1795812333985/verified.json"
-    ]
+    ],
+    "previewCopy": {
+      "sharedFix": "7103969 -> 651aec1",
+      "status": "actual-vector-UI-text-and-native-delivery-verified",
+      "evidence": "work/evidence/mixed-ui-1795812586353/verified.json",
+      "screenshot": "work/evidence/mixed-ui-1795812586353/page.png",
+      "nodeTargeted": 12
+    }
   }
 }

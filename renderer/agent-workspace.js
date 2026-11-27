@@ -117,7 +117,7 @@ export function createAgentWorkspace({state,call,importOriginal,render,history,f
   if(tool==='create_text'){
    const f=current(args.fileIndex),l=createTextLayer(f,args,state.records);if(!isCurrent())throw interrupted('任务已变化');
    history.transaction(()=>{f.layers.push(l);state.checked=false;},'ai-text-create');render();
-   return {changed:true,fileIndex:args.fileIndex,layerKey:args.fileIndex+':'+(f.layers.length-1),boardBox:l.boardBox,boardNames:l.boardNames,visualAcceptance:'新增可编辑文字已进入预览及撤回流程；必须排版、preview审阅并export_files另存原生副本'};
+   return {changed:true,fileIndex:args.fileIndex,layerKey:args.fileIndex+':'+(f.layers.length-1),...boardFields(l),boardBox:l.boardBox,boardNames:l.boardNames,visualAcceptance:'新增可编辑文字已进入预览及撤回流程；必须排版、preview审阅并export_files另存原生副本'};
   }
   if(tool==='set_text_presence'){
    if(typeof args.layerKey!=='string'||!/^\d+:\d+$/.test(args.layerKey)||!['hidden','clear','restore'].includes(args.mode)||typeof args.reason!=='string'||!args.reason.trim()||args.reason.length>2000)throw Error('文字对象处理参数无效');

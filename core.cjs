@@ -94,7 +94,7 @@ function validatePlan(plan) {
     if((file.mixedTextEdits||[]).some(e=>file.jobs.some(j=>j.layerId===e.layerId)||(file.textActions||[]).some(a=>a.layerId===e.layerId)||(file.artworkHides||[]).some(a=>a.objectId==='t:'+e.layerId)))throw Error('同一混合文字不能同时普通改字、隐藏或清除');
     const seen = new Set();
     for (const job of file.jobs) {
-      validateCreation(job,{width:file.width,height:file.height});if(job.layerId<0&&!job.nativeCreation)throw Error("新增文字缺少创建合同");
+      validateCreation(job,{...file,layers:file.layers});if(job.layerId<0&&!job.nativeCreation)throw Error("新增文字缺少创建合同");
       if (!Number.isInteger(job.layerId) || seen.has(job.layerId)) throw new Error('文字层缺少唯一 ID 或重复绑定');
       seen.add(job.layerId);
       const r = records.get(job.recordId);
@@ -172,7 +172,7 @@ try {
       app.activeDocument = original;
       // 原文校验在复制前执行，防止绑定到已变化的 PSD。
       for (var j = 0; j < item.jobs.length; j++) {
-        var job = item.jobs[j];if(job.nativeCreation)continue;var l = findLayer(original, job.layerId);
+        var job = item.jobs[j];if(job.nativeCreation){nativeCreationBoard(original,job);continue;}var l = findLayer(original, job.layerId);
         if (!l || l.typename !== "ArtLayer" || l.kind !== LayerKind.TEXT) throw new Error("找不到可编辑文字层 ID " + job.layerId);
         if (l.textItem.kind !== TextType.POINTTEXT) throw new Error("段落文字暂不支持自动导出：" + l.name);
         if (canonical(l.textItem.contents) !== canonical(job.original)) throw new Error("原文变化：" + l.name);

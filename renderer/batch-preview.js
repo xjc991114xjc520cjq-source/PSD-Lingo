@@ -7,10 +7,10 @@ export async function hydrateBatchFiles({items,plan,savedLayers},parseImported){
   for(const item of items){
    const f=await parseImported(item),source=plan.files.find(p=>p.path===f.path);
    if(!source)throw new Error('语言预览原稿与模板不一致。');
-   const savedNew=savedLayers?.find(s=>s.path===f.path);for(const l of savedNew?.layers||[])if(l.nativeCreation&&!f.layers.some(x=>x.id===l.id))f.layers.push(JSON.parse(JSON.stringify(l)));
+   const savedNew=savedLayers?.find(s=>s.path===f.path);for(const l of savedNew?.layers||[])if(l.nativeCreation&&!f.layers.some(x=>x.id===l.id)){validateCreation({...l,layerId:l.id},f);f.layers.push(JSON.parse(JSON.stringify(l)));}
    for(const j of source.jobs.filter(j=>j.nativeCreation))if(!f.layers.some(l=>l.id===j.layerId)){
-    validateCreation(j,{width:f.width,height:f.height,layers:f.format==='AI'?f.layers:undefined,artworkObjects:f.artworkObjects});
-    const p=j.previewLayout,l=createTextLayer(f,{boardName:j.nativeCreation.boardName,recordIds:[j.recordId],box:j.box,style:{font:p.font,size:p.size,color:j.nativeCreation.color,alignment:j.alignment||'left'},reason:'恢复语言模板中的已批准新增文字'},plan.records);
+    validateCreation(j,f);
+    const p=j.previewLayout,l=createTextLayer(f,{boardKey:j.nativeCreation.boardKey,boardId:j.nativeCreation.boardId,boardName:j.nativeCreation.boardName,recordIds:j.copyAdjustment?.recordIds||[j.recordId],separator:j.copyAdjustment?.separator,box:j.box,style:{font:p.font,size:p.size,color:j.nativeCreation.color,alignment:j.alignment||'left'},reason:'恢复语言模板中的已批准新增文字'},plan.records);
     l.id=j.layerId;l.name=j.name;f.layers.push(l);
    }
    for(const l of f.layers){

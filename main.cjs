@@ -58,7 +58,7 @@ ipcMain.handle('load-backend-settings',safeOperation('load-backend-settings',()=
 ipcMain.handle('save-backend-settings',safeOperation('save-backend-settings',async value=>{
  if(psBusy||batchBusy||agentIntegration.active())throw Error('请等待当前制作任务结束后切换制作引擎');
  const {validateBackend}=require('./services/artcraft/settings.cjs');validateBackend(value?.backend);
- if(value.backend==='artcraft')for(const kind of ['photocraft','vectorcraft']){const folder=kind==='photocraft'?'PhotoCraft':'VectorCraft';try{await fs.access(path.join(process.env.ARTCRAFT_HOME||'D:/ArtCraft',folder,kind+'-cli.exe'));}catch{throw Error('未找到 '+folder+'，请先安装后再选择 ArtCraft');}}
+ if(value.backend==='artcraft')for(const kind of ['photocraft','vectorcraft']){const file=require('./services/artcraft/executables.cjs').executableFor(kind);try{await fs.access(file);}catch{throw Error('未找到 '+(kind==='photocraft'?'PhotoCraft':'VectorCraft')+'，请先安装后再选择 ArtCraft');}}
  const saved=await backendSettings.save(value);backendSelection=saved.backend;return saved;
 }));
 let craftWorkflow;

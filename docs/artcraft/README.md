@@ -8,7 +8,7 @@
 
 PhotoCraft源码补丁已实际编译，最新试验源码c82ca171673f0dda09b0c9a78f86916db349f076、development CPU CLI SHA256 `97B7CEDB502F46D9EBD4D12B87D1B4A3C3525BA4E72BAEC2EFDDDF63E0E2DA1F`。此前字体款式、锁定读取、逐板RPC及持久ID缺口已在该试验构建修复并经真实界面/原生重开复验。最终Clippy、Wasm23 crates+HEIF和panic_hunt通过；全包最终重跑及release语料仍待终态。详见[source-build.md](source-build.md)。
 
-**试验构建目前只通过测试显式executable参数注入；普通main.cjs仍按安装目录选择官方引擎。** 未替换D:/ArtCraft安装版，不能把试验构建通过说成正式主程序默认已获得这些补丁。待源码/语料门禁完成，仍需接入并验收实际主程序的受控试验引擎路径与失败恢复，再决定交付方式。Adobe默认路由保持。
+**未替换D:/ArtCraft安装版；无显式配置时仍使用官方引擎。** 主进程设置检查与实际工作流已统一路径解析，开发进程可通过 `SPARKIT_PHOTOCRAFT_EXE` / `SPARKIT_VECTORCRAFT_EXE` 指定本机绝对EXE路径，调用方显式executable优先。实际默认工作流显式选取源码Photo的混排保存重开/JPG已通过；设置处理器的相同路径检查和失败不保存已测试。不能把这些测试说成整套main.cjs启动/授权/全部业务已经验收。Adobe默认路由保持；源码/语料与完整主程序验收后再决定正式交付方式。
 
 最新真实证据（均在忽略work目录，不提交二进制/原稿/运行日志）：
 

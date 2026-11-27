@@ -7,7 +7,7 @@ if(patchedPhoto&&!process.env.SPARKIT_PHOTOCRAFT_EXE)throw Error('Patched PhotoC
 const root=path.resolve(__dirname,'..'),out=path.resolve('work/evidence/creation-ui-'+Date.now());let win,saved,exported,submitted,measured;let previewRequests=0;
 app.setPath('userData',out+'/profile');app.on('window-all-closed',()=>{});
 app.whenReady().then(async()=>{
- await fs.mkdir(out,{recursive:true});const workflow=new ArtcraftWorkflow({directory:out+'/sessions',nativeImage,executables:{photocraft:process.env.SPARKIT_PHOTOCRAFT_EXE}}),source=out+'/empty.'+(photo?'psd':'ai'),seed=await workflow.document(kind,source),errors=[];
+ await fs.mkdir(out,{recursive:true});const workflow=new ArtcraftWorkflow({directory:out+'/sessions',nativeImage}),source=out+'/empty.'+(photo?'psd':'ai'),seed=await workflow.document(kind,source),errors=[];
  try{await seed.session.execute('file.new',{width:600,height:400});if(!photo){await seed.session.execute('artboard.setProps',{index:0,name:'Same'});await seed.session.execute('artboard.new',{x:650,y:40,width:450,height:300,name:'Same'});}const staged=seed.directory+'/empty.'+(photo?'psd':'ai');await seed.save(staged);await fs.copyFile(staged,source);}finally{seed.close();}
  const imported=await workflow.read(source),face=(await workflow.fonts(kind)).find(f=>f.family==='Arial'&&f.style==='Bold'),records=['Approved','replacement'].map((target,i)=>({id:'r'+i,target,digest:hash(target)}));assert.ok(face);assert.equal(imported.metadata.layers.length,0);
  const safe=fn=>async(_e,v)=>{try{return {ok:true,value:await fn(v)}}catch(e){return {ok:false,error:e.message}}};

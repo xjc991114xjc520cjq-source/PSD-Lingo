@@ -11,7 +11,7 @@ class ArtcraftWorkflow{
  fonts(kind,options){return this.fontCatalog.get(kind,options);}
  async document(kind,file){
   const directory=path.join(this.directory,crypto.randomUUID());await fs.mkdir(directory,{recursive:true});
-  return new ArtcraftDocument({kind,directory,readRoots:[path.dirname(file)],executable:this.executables[kind]||`${process.env.ARTCRAFT_HOME||'D:/ArtCraft'}/${kind==='photocraft'?'PhotoCraft':'VectorCraft'}/${kind}-cli.exe`});
+  return new ArtcraftDocument({kind,directory,readRoots:[path.dirname(file)],executable:require('./executables.cjs').executableFor(kind,{executables:this.executables})});
  }
  async read(file,{preview=true,kind=selectedEngine(file,'artcraft')}={}){
   const doc=await this.document(kind,file);

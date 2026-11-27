@@ -17,7 +17,7 @@ async function exportOverview(doc,metadata,nativeImage){
  const {width,height}=overviewGeometry(metadata);
  if(!nativeImage)throw Error('多画板整体预览需要图片解码与合成支持');
  const outputs=await doc.exportBoards(path.join(doc.directory,'overview-boards'),{format:'png'});
- if(doc.exportWarnings.length)throw Error('多画板预览导出报告格式差异：'+doc.exportWarnings.join('；'));
+ require('./raster-warnings.cjs').assertRasterWarnings(doc.exportWarnings,'png');
  if(outputs.length!==metadata.artboards.length)throw Error('多画板预览导出数量不符');
  // Disjoint boards are copied without rescaling. Gaps retain alpha=0; source coordinates stay intact.
  const bitmap=Buffer.alloc(width*height*4);

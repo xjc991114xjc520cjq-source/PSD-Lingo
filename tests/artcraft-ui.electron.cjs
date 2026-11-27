@@ -4,6 +4,7 @@ const fs=require('node:fs/promises'),path=require('node:path'),assert=require('n
 const {ArtcraftWorkflow}=require('../services/artcraft/workflow.cjs');
 const {hashFile}=require('../photoshop-file-io.cjs');
 const root=path.resolve(__dirname,'..'),out=path.resolve('work/evidence/ui-'+Date.now());
+const multiBoard=process.env.ARTCRAFT_UI_SCENARIO==='boards';
 app.setPath('userData',path.join(out,'profile'));app.on('window-all-closed',()=>{});
 let window,current,saved,exported,plan,records,workflow;
 const fontWorkflow=require('../services/typography-workflow.cjs').createTypographyWorkflow({directory:()=>path.join(out,'font-previews'),runArtboards:()=>assert.fail('Craft typography must not invoke Adobe'),runPhotoshop:async(p,d)=>require('../native-runner.cjs').runNativePlan(p,{isArtcraft:()=>true,artcraft:p=>workflow.run(p,d)})});
@@ -28,12 +29,13 @@ app.whenReady().then(async()=>{
  await fs.mkdir(out,{recursive:true});await fs.writeFile(path.join(out,'approved.txt'),'Updated');
  records=[{id:'r',key:'1',target:'Updated',digest:require('../core.cjs').hash('Updated'),source:'approved.txt'}];
  const evidence=[];
- for(const kind of ['photocraft','vectorcraft']){
+ for(const kind of (multiBoard?['vectorcraft']:['photocraft','vectorcraft'])){
   try{
   const dir=path.join(out,kind);await fs.mkdir(dir,{recursive:true});await fs.mkdir(path.join(out,'fonts-output'),{recursive:true});workflow=new ArtcraftWorkflow({directory:path.join(dir,'sessions'),nativeImage});
   current=path.join(dir,kind==='photocraft'?'source.psd':'source.ai');
   const seed=await workflow.document(kind,current);
   try{await seed.session.execute('file.new',{width:480,height:320,name:'UI fixture'});await seed.session.execute(kind==='photocraft'?'type.create':'text.create',{x:35,y:110,text:'Original',font:'Arial',size:26});
+   if(multiBoard){await seed.session.execute('artboard.setProps',{index:0,name:'Left'});await seed.session.execute('artboard.new',{x:540,y:40,width:360,height:240,name:'Right'});await seed.session.execute('text.create',{x:570,y:120,text:'Secondary',font:'Arial',size:26});}
    const staged=path.join(seed.directory,path.basename(current));await seed.save(staged);await fs.copyFile(staged,current);
   }finally{seed.close();}
   const sourceHash=await hashFile(current);saved=exported=plan=null;
@@ -47,13 +49,16 @@ app.whenReady().then(async()=>{
   await wait(`document.querySelector('#toast').textContent.includes('已读取 1 份')`);
   await wait(`document.body.dataset.sparkRoute==='editor'`);
   await js(`document.getElementById('importDoc').click()`);await wait(`document.querySelector('#records .record')`);
-  await js(`document.querySelector('#records .record').click();document.getElementById('confirmBinding').click();document.getElementById('saveProject').click()`);
+  await js(`document.querySelector('#records .record').click();document.getElementById('confirmBinding').click()`);
+  if(multiBoard)await js(`document.querySelectorAll('#layers .layer-card')[1].click();document.querySelector('#records .record').click();document.getElementById('confirmBinding').click()`);
+  await js(`document.getElementById('saveProject').click()`);
   await wait(`document.querySelector('#toast').textContent.includes('项目已保存')`);assert.equal(saved.files[0].backend,'artcraft');assert.equal(saved.files[0].engine,kind);
   await js(`document.getElementById('openProject').click()`);await wait(`document.querySelector('#toast').textContent.includes('项目已恢复')`);
   await js(`document.getElementById('run').click()`);await wait(`document.getElementById('confirmActionAccept')`);await js(`document.getElementById('confirmActionAccept').click()`);
   await wait(`document.querySelector('#toast').textContent.includes('已保存 1 份')||document.querySelector('#toast').textContent.includes('失败 1 份')`);
   assert.equal(exported?.failed,0,JSON.stringify({exported,errors}));assert.equal(exported.saved,1);assert.ok(plan.files[0].jobs[0].previewLayout);
-  const jpg=await fs.readFile(exported.results[0].jpg),decoded=nativeImage.createFromBuffer(jpg);assert.equal(decoded.isEmpty(),false);assert.deepEqual(decoded.getSize(),{width:480,height:320});assert.equal(await hashFile(current),sourceHash);
+  const receipt=exported.results[0],jpg=await fs.readFile(multiBoard?receipt.delivery.boards[0].path:receipt.jpg),decoded=nativeImage.createFromBuffer(jpg);assert.equal(decoded.isEmpty(),false);assert.deepEqual(decoded.getSize(),{width:480,height:320});assert.equal(await hashFile(current),sourceHash);
+  if(multiBoard){assert.equal(plan.files[0].jobs.length,2);assert.equal(receipt.delivery.verified,true);assert.deepEqual(receipt.delivery.boards.map(b=>[b.width,b.height]),[[480,320],[360,240]]);}
   await wait(`!document.getElementById('settingsDialog').open&&!document.getElementById('appConfirmDialog')`);await js(`new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`);
   await fs.writeFile(path.join(dir,'ui.png'),(await window.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).toPNG());await fs.writeFile(path.join(dir,'plan.json'),JSON.stringify(plan,null,2));await fs.writeFile(path.join(dir,'receipt.json'),JSON.stringify(exported,null,2));
   evidence.push({kind,sourceHash,importedByButton:true,boundByButton:true,projectSaveRestore:true,exportByButton:true,decodedJpg:decoded.getSize(),visualAcceptance:'pending'});
@@ -62,11 +67,12 @@ app.whenReady().then(async()=>{
   await js(`const family=document.getElementById('typographyFamily');family.value='Arial';family.dispatchEvent(new Event('change',{bubbles:true}));const face=document.getElementById('typographyFace');face.value=[...face.options].find(o=>o.textContent.startsWith('Bold · ')).value;face.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('typographyPreview').click()`);
   await wait(`!document.getElementById('typographyPreview').disabled&&document.getElementById('typographyStatus').textContent.length>0`);
   const fontStatus=await js(`document.getElementById('typographyStatus').textContent`);assert.ok(fontStatus.includes('已配置'),fontStatus);
+  if(multiBoard){assert.equal(await js(`document.getElementById('typographyBoard').options.length`),2);await js(`document.getElementById('typographyBoard').value='Right';document.getElementById('typographyBoard').dispatchEvent(new Event('change',{bubbles:true}))`);await wait(`document.getElementById('typographyPreview').disabled===false&&document.querySelector('.typography-proof figure:nth-of-type(2) img').naturalWidth===360`);await fs.writeFile(path.join(dir,'typography-right.png'),(await window.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).toPNG());}
   await js(`document.getElementById('typographySave').click()`);
   await wait(`document.getElementById('typographyStatus').textContent.includes('已另存')||document.getElementById('typographyStatus').textContent.includes('失败')`);
   assert.ok((await js(`document.getElementById('typographyStatus').textContent`)).includes('已另存'));
   await fs.writeFile(path.join(dir,'typography.png'),(await window.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).toPNG());
-  evidence.at(-1).typographyPanel={catalogLoaded:true,actualBoldSelected:true,preview:true,save:true,visualAcceptance:'pending'};assert.equal(await hashFile(current),sourceHash);
+  evidence.at(-1).typographyPanel={catalogLoaded:true,actualBoldSelected:true,preview:true,save:true,...(multiBoard?{boards:2,selectedSecondBoard:true}:{}),visualAcceptance:'pending'};assert.equal(await hashFile(current),sourceHash);
   window.destroy();window=null;
   }catch(error){errors.push(kind+': '+error.message);if(window&&!window.isDestroyed()){await fs.writeFile(path.join(out,kind,'failure.png'),(await window.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).toPNG());window.destroy();window=null;}}
  }

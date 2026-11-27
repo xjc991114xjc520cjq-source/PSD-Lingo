@@ -61,8 +61,11 @@ class ArtcraftWorkflow{
    try{
     if(await hashFile(file.path)!==file.fingerprint)throw Error('原稿已变化，请重新导入');
     doc=await this.document(kind,file.path);const before=await doc.open(file.path);
-    if(before.artboards.length>1||before.artboards.some(b=>b.box[0]!==0||b.box[1]!==0))throw Error('ArtCraft 多画板或偏移画板的完整制作流程尚待验收，已停止制作');
-    if(file.deliveryBoards?.length&&(file.deliveryBoards.length!==1||file.deliveryBoards[0].crop.some((v,i)=>Math.abs(v-[0,0,before.width,before.height][i])>.01)))throw Error('ArtCraft 当前交付图片仅接通完整单画布；局部裁切尚待验收');
+    if(before.bitsPerChannel!==8||before.colorMode!==3)throw Error('ArtCraft 当前制作流程只接受实际 8 位 RGB 文档');
+    const multi=before.artboards.length>1||before.artboards.some(b=>b.box[0]!==0||b.box[1]!==0);
+    if(multi)require('./overview.cjs').overviewGeometry(before);
+    const selection=require('./delivery.cjs').deliverySelection(file,before);
+    if((multi||file.deliveryBoards?.length)&&!this.nativeImage)throw Error('ArtCraft 逐画板交付需要实际图片解码支持');
     require('../../native-text-objects.cjs').validateTextActions(file.textActions,{layers:before.layers,jobs:file.jobs});
     for(const job of [...file.jobs,...(file.mixedTextEdits||[])]){
      const l=before.layers.find(l=>l.id===job.layerId);
@@ -80,7 +83,7 @@ class ArtcraftWorkflow{
     await doc.save(staged);await doc.verifySource();
     const target=path.join(destination,stem+path.extname(file.path)),jpg=path.join(destination,stem+'.jpg');
     await fs.copyFile(staged,target,require('node:fs').constants.COPYFILE_EXCL);output=target;
-    const verification=await this.document(kind,output);
+    const verification=await this.document(kind,output);let delivery;
     try{
      const after=await verification.open(output);
      const actual=require('./snapshot.cjs').snapshot(after);
@@ -88,19 +91,14 @@ class ArtcraftWorkflow{
      for(const job of [...file.jobs,...(file.mixedTextEdits||[])])if(!after.layers.some(l=>l.id===job.layerId&&l.original===(job.previewLayout?.text??job.target).replace(/\r\n?/g,'\n')))throw Error('保存重开文字核验失败：'+job.layerId);
      for(const a of file.textActions||[]){const l=after.layers.find(l=>l.id===a.layerId);if(a.mode==='clear'?!!l:!l?.hidden)throw Error('保存重开文字对象处理核验失败：'+a.layerId);}
      if(verification.warnings.length||doc.warnings.length)throw Error('引擎报告格式差异，需核验：'+[...doc.warnings,...verification.warnings].join('；'));
-     const stagedJpg=path.join(verification.directory,'reopened.jpg');await verification.exportImage(stagedJpg);
-     await fs.copyFile(stagedJpg,jpg,require('node:fs').constants.COPYFILE_EXCL);await verification.verifySource();
+     require('./delivery.cjs').deliverySelection({...file,textActions:(file.textActions||[]).filter(a=>a.mode!=='clear')},after);
+     if(multi||file.deliveryBoards?.length)delivery=await require('./delivery.cjs').exportDelivery(verification,after,selection,{nativeImage:this.nativeImage,destination,stem});
+     else{const stagedJpg=path.join(verification.directory,'reopened.jpg');await verification.exportImage(stagedJpg);require('./raster-warnings.cjs').assertRasterWarnings(verification.exportWarnings,'jpg');await fs.copyFile(stagedJpg,jpg,require('node:fs').constants.COPYFILE_EXCL);}
+     await verification.verifySource();
     }finally{verification.close();}
     await doc.verifySource();
-    const result={file:file.name,output,jpg,engine:kind,status:'结构核验通过，视觉验收待完成',visualAcceptance:'pending'};
-    if(file.deliveryBoards?.length){
-     result.delivery={reopened:true,verified:false,boards:[{...file.deliveryBoards[0],path:jpg,scale:1}]};
-     if(this.nativeImage){
-      // Reuse the product's full JPEG decode, dimensions and hashes gate.
-      if(Math.max(before.width,before.height)>2400)throw Error('ArtCraft 大尺寸交付图缩放尚待接通验收');
-      await require('../../photoshop-delivery.cjs').verifyDelivery(result,{nativeImage:this.nativeImage,expectedBoards:file.deliveryBoards});
-     }
-    }
+    const result={file:file.name,output,...(delivery?{delivery,jpgFiles:delivery.boards.map(b=>b.path),...(delivery.boards.length===1?{jpg:delivery.boards[0].path}:{})}:{jpg}),engine:kind,status:'结构核验通过，视觉验收待完成',visualAcceptance:'pending'};
+    if(delivery)await require('../../photoshop-delivery.cjs').verifyDelivery(result,{nativeImage:this.nativeImage,expectedBoards:selection});
     results.push(result);
    }catch(error){results.push({file:file.name,...(output?{output}:{}),error:error.message,status:'未通过'});}
    finally{doc?.close();}

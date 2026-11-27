@@ -44,9 +44,22 @@ app.whenReady().then(async()=>{
  const metadata=structuredClone(imported.metadata);metadata.artboards[1].box[0]=-10;assert.throws(()=>overviewGeometry(metadata),/负坐标/);
  metadata.artboards[1].box[0]=100;assert.throws(()=>overviewGeometry(metadata),/重叠/);
  metadata.artboards[1].box[0]=210.5;assert.throws(()=>overviewGeometry(metadata),/非整数/);
- const layer=imported.metadata.layers[0],target='UPDATED';
- const failure=await workflow.run({version:1,records:[{id:'r',target,digest:require('../core.cjs').hash(target)}],files:[{path:source,name:'source.ai',fingerprint:sourceHash,engine:'vectorcraft',jobs:[{layerId:layer.id,original:layer.original,target,recordId:'r',font:layer.font,size:layer.size,minSize:layer.size,box:layer.box}]}]},path.join(directory,'output'));
- assert.match(failure[0].error,/多画板/);assert.equal(failure[0].output,undefined);
- await fs.writeFile(path.join(directory,'verified.json'),JSON.stringify({sourceHash,boards:imported.metadata.artboards,overviewSize:image.getSize(),perBoardPixels:'equal-to-independent-export',background:'both-boards-hidden',sourceUnchanged:true,run:'still-gated',visualAcceptance:'pending'},null,2));
+ const records=imported.metadata.layers.map((l,i)=>({id:'r'+i,target:i===0?'NEW ONE':'NEW TWO',digest:require('../core.cjs').hash(i===0?'NEW ONE':'NEW TWO')}));
+ const file={path:source,name:'source.ai',fingerprint:sourceHash,engine:'vectorcraft',jobs:imported.metadata.layers.map((l,i)=>({layerId:l.id,original:l.original,target:records[i].target,recordId:records[i].id,font:l.font,size:l.size,minSize:l.size,box:l.box})),deliveryBoards:imported.metadata.artboards.map((b,i)=>({name:'Board '+(i+1),crop:[...b.box]}))};
+ const failure=await workflow.run({version:1,records,files:[{...file,deliveryBoards:file.deliveryBoards.slice(0,1)}]},path.join(directory,'output'));
+ assert.match(failure[0].error,/未覆盖/);assert.equal(failure[0].output,undefined);
+ const receipts=await workflow.run({version:1,records,files:[file]},path.join(directory,'output'));
+ assert.equal(receipts[0].error,undefined,JSON.stringify(receipts));const result=receipts[0];
+ assert.equal(result.delivery.verified,true);assert.equal(result.delivery.reopened,true);assert.equal(result.jpg,undefined);assert.equal(result.jpgFiles.length,2);
+ assert.deepEqual(result.delivery.boards.map(b=>[b.width,b.height]),[[160,100],[120,80]]);
+ const delivered=await workflow.document('vectorcraft',result.output);
+ try{const reopened=await delivered.open(result.output);assert.deepEqual(reopened.layers.map(l=>l.original),records.map(r=>r.target));}finally{delivered.close();}
+ for(const b of result.delivery.boards){
+  const visual=await require('../photoshop-delivery.cjs').deliveryVisual(result,{boardName:b.name,crop:b.crop},{nativeImage});assert.equal(visual.deliveryEvidence.jpegPath,b.path);assert.equal(visual.deliveryEvidence.board,b.name);
+ }
+ assert.notEqual(result.delivery.boards[0].hash,result.delivery.boards[1].hash);assert.equal(await hashFile(source),sourceHash);
+ await fs.writeFile(path.join(directory,'delivery.json'),JSON.stringify(receipts,null,2));
+ const altered=result.delivery.boards[1];await fs.appendFile(altered.path,'tamper');await assert.rejects(require('../photoshop-delivery.cjs').deliveryVisual(result,{boardName:altered.name,crop:altered.crop},{nativeImage}),/已变化/);
+ await fs.writeFile(path.join(directory,'verified.json'),JSON.stringify({sourceHash,boards:imported.metadata.artboards,overviewSize:image.getSize(),perBoardPixels:'equal-to-independent-export',background:'both-boards-hidden',sourceUnchanged:true,run:'two-board-native-reopen-and-verified-delivery',deliveryVisual:'each-board-routed-and-tamper-rejected',visualAcceptance:'pending'},null,2));
  console.log('PASS VectorCraft multi-board overview:',directory);
 }).catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>app.exit(process.exitCode||0));

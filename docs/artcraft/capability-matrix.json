@@ -267,10 +267,13 @@
     },
     {
       "id": "export_files",
-      "photocraft": "not-verified",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "photocraft": "single-canvas-synthetic-sidebar-pass",
+      "vectorcraft": "two-distinct-name-board-synthetic-sidebar-pass",
+      "productWorkflow": "partially-connected-full-scope-incomplete",
+      "evidence": [
+        "work/evidence/assistant-photocraft-0d853e3775d347309b07d2dfcab3a44c/verified.json",
+        "work/evidence/assistant-vectorcraft-0a0650b7d7ee40a7b64e35a04630e79b/verified.json"
+      ]
     }
   ],
   "sharedBoundaries": [
@@ -311,12 +314,13 @@
     {
       "id": "all_board_export",
       "photocraft": "failed-missing-scoped-rpc",
-      "vectorcraft": "two-board-dimensions-pass",
-      "productWorkflow": "vector-positive-integer-disjoint-overview-and-background-pass-run-gated",
-      "visualAcceptance": "pending",
+      "vectorcraft": "synthetic-two-board-native-reopen-jpeg-hash-and-delivery-visual-pass",
+      "productWorkflow": "positive-integer-disjoint-vector-ui-and-sidebar-pass-full-scope-incomplete",
+      "visualAcceptance": "synthetic-output-viewed-customer-not-tested",
       "evidence": [
-        "work/evidence/boards/vectorcraft-kN5dAa",
-        "work/evidence/overview/vectorcraft-RZlZfM/verified.json"
+        "work/evidence/overview/vectorcraft-0zr5Go/verified.json",
+        "work/evidence/ui-1795782225204/verified.json",
+        "work/evidence/assistant-vectorcraft-0a0650b7d7ee40a7b64e35a04630e79b/verified.json"
       ]
     },
     {
@@ -336,6 +340,25 @@
       "evidence": [
         "work/evidence/layout/photocraft-EBrGl2",
         "work/evidence/layout/vectorcraft-HZw5bY"
+      ]
+    },
+    {
+      "id": "large-raster-delivery",
+      "scope": "synthetic-2600x200-single-canvas",
+      "status": "both-engines-verified-2400x185-delivery-pass",
+      "evidence": [
+        "work/evidence/delivery/photocraft-Zf5iJd/verified.json",
+        "work/evidence/delivery/vectorcraft-c4giRE/verified.json"
+      ]
+    },
+    {
+      "id": "assistant-final-delivery-transport",
+      "status": "real-sidebar-and-engines-pass-deterministic-audit",
+      "scope": "photocraft-single-canvas-vectorcraft-two-distinct-name-boards",
+      "visualAcceptance": "not-model-or-customer-design-acceptance",
+      "evidence": [
+        "work/evidence/assistant-photocraft-0d853e3775d347309b07d2dfcab3a44c/verified.json",
+        "work/evidence/assistant-vectorcraft-0a0650b7d7ee40a7b64e35a04630e79b/verified.json"
       ]
     }
   ],
@@ -380,6 +403,13 @@
       ],
       "developmentCommit": "a95fd5897eaecc6ff981dffd30fc446a12589ecb",
       "localCommit": "4a84eb1"
+    },
+    {
+      "id": "duplicate-board-names-collapse-delivery-and-audit",
+      "status": "reported-development-fix-in-progress",
+      "threadId": "01a21bc2-d20b-7022-8ebf-6d653bbddc55",
+      "evidence": "work/evidence/duplicate-board-core/reproduction.json",
+      "integrationGuard": "reject-delivery-not-covering-every-edited-board"
     }
   ]
 }

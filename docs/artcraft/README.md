@@ -1,5 +1,7 @@
 # PhotoCraft / VectorCraft 集成验收
 
+最新：PhotoCraft智能对象裁切遗漏持久文字平移已修复（源码efaedaa，补丁0011）。实际PSD/PSB两层嵌套文字修改、回嵌、父图可见字形及保存重开通过，work/evidence/photo-nested-text-1795821218415/verified.json；3644项engine lib通过/16忽略，既有Photo画板真实UI闭环回归通过。首次白图测试误判已撤回并保留失效说明。Sparkit inspect_native_text/configure_native_text尚未接通Craft，此项仅证明原生基础，不标记深层业务完成。详细记录practice-records/2026-11-28-photocraft-nested-text/实施与验收.md。
+
 目标仍在进行：两款引擎作为新增后端覆盖灵搭现有完整流程；保留 Photoshop / Illustrator；未测试和失败的流程不得记为完成。功能清单见 capability-matrix.json。
 
 ## 当前结论（2026-11-28，优先于下方历史进展）

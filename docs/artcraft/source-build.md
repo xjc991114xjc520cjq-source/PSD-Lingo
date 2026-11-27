@@ -1,5 +1,7 @@
 # 本机 PhotoCraft 源码构建
 
+最新嵌套文字源码修复：efaedaaed67bcedbc45806cbca514985dcbe05da，补丁0011同步智能对象裁切时文字缓存/内存与持久TySh平移。CPU CLI 已实际重编（--no-default-features），SHA256 7E69FE1587F56446CD2B3AD54DC2AC6290A77A504A239AA9D1E346B3169288E8。新增源码专项、真实PSD/PSB两层回嵌可见字形/保存重开和既有画板全链路通过；完整engine lib回归3644通过、0失败、16忽略（work/photo-nested-engine-lib.log）。历史a986bee的四包/语料结果不自动算作新源码全门禁。见practice-records/2026-11-28-photocraft-nested-text/实施与验收.md，初次白图测试的误判已撤回并保留失败证据。
+
 当前源码为忽略目录 `work/engines/photocraft-0.23.1`，十项可移植补丁见 `patches/photocraft/`（第五项修正字体夹具整数字重类型，第六项修正取消测试的工作内存规模，第七项等价简化三处格式谓词，第八项整理命令守卫，第九项修复Windows目录链接测试夹具，第十项以真实启动边界同步取消测试）。安装版与试编译产物分离；只有实际编译、专项、格式/结构/样式重开及业务验收通过后，才可将试编译产物用于集成。准备工具链不代表引擎修复已通过。
 
 本机默认 MSVC Rust 1.95.0 缺 `link.exe`。新增 GNU host toolchain，未更改默认工具链：`1.95.0-x86_64-pc-windows-gnu`。免管理员工具包来自 [w64devkit 官方 release](https://github.com/skeeto/w64devkit/releases/tag/v2.11.0)，文件 `w64devkit-x64-2.11.0.7z.exe` SHA256 为 `54C2BB9962E8A30C8270E34C5EFC3D5FEE579F53087FA7D435B95FBBA2AF7B2B`，已与官方资产摘要核对。包与解压目录仅在忽略的 `work/toolchains/`，不提交二进制。

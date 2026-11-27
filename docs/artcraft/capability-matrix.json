@@ -1002,6 +1002,20 @@
       "work/vector-empty-native.log"
     ]
   },
+  "photoCraftNestedTextNative": {
+    "status": "native-proof-only;Sparkit-deep-text-tools-not-connected",
+    "scope": "two-embedded-levels;ordinary-Arial-text;PSD-and-PSB",
+    "sourceCommit": "efaedaaed67bcedbc45806cbca514985dcbe05da",
+    "patch": "docs/artcraft/patches/photocraft/0011-smart-canvas-type-origin.patch",
+    "cliSha256": "7E69FE1587F56446CD2B3AD54DC2AC6290A77A504A239AA9D1E346B3169288E8",
+    "evidence": "work/evidence/photo-nested-text-1795821218415/verified.json",
+    "invalidatedEarlierEvidence": "work/evidence/photo-nested-text-1795820534280/invalidated.json",
+    "failureEvidence": "work/evidence/photo-nested-text-1795820622276/error.txt",
+    "engineLib": {"passed":3644,"failed":0,"ignored":16,"log":"work/photo-nested-engine-lib.log"},
+    "photoArtboardRegression": "work/evidence/craft-artboards-native-psd-1795821179085/ui-verified.json",
+    "pending": ["Sparkit-scan-configure-preview-save-restore-export", "stable-nested-identities-and-parent-coordinate-mapping", "shared-instances-and-transforms-and-clipping", "new-source-full-IO-automation-corpus-and-Wasm-gates"],
+    "adobe": "retained;not-invoked"
+  },
   "vectorCraftArtboards": {
     "scope": "ordinary-8bit-RGB-AI;native-two-board-source-and-three-board-composition;groups-opacity-hidden-locks-and-outside-objects",
     "evidence": [

@@ -592,15 +592,15 @@
     "explicitEngineRouting": "main-settings-and-workflow-share-absolute-exe-path-resolution;defaults-retained;full-main-process-acceptance-incomplete"
   },
   "vectorCraftManualContainers": {
-    "status": "verified-bounded-existing-text-manual-rectangle",
+    "status": "verified-bounded-existing-text-manual-and-automatic-rectangle",
     "sourceShape": "four-straight-corners-solid-fill-no-stroke-effects-or-mask",
-    "nodeRegression": 1128,
+    "nodeRegression": 1129,
     "evidence": [
       "work/evidence/containers-1795807490547/verified.json",
-      "work/evidence/containers-ui-1795807626863/verified.json"
+      "work/evidence/containers-ui-1795807626863/verified.json",
+      "work/evidence/containers-ui-1795807825622/automatic.json"
     ],
     "pending": [
-      "automatic-association-and-fit",
       "new-text-association",
       "photocraft-containers",
       "extracted-containers",

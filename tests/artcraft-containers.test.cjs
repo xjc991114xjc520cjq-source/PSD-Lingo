@@ -21,3 +21,10 @@ test('delivery rejects omission of the changed container board independently of 
  assert.throws(()=>require('../services/artcraft/delivery.cjs').deliverySelection(file,metadata),/未覆盖容器/);
  file.deliveryBoards.push({name:'Same',boardKey:'id:1',boardId:1,crop:boards[0].box});assert.equal(require('../services/artcraft/delivery.cjs').deliverySelection(file,metadata).length,2);
 });
+test('native paint order recommends only one background sibling and never a foreground or different parent',()=>{
+ const {stacking}=require('../services/artcraft/containers.cjs'),{recommendedContainer}=require('../container-fit.cjs'),shape=rect(),text={id:3,kind:{type:'text'}},parent={id:1,kind:{type:'layer',children:[shape,text]}},board={id:1,name:'Board',box:[0,0,600,400]},summary={id:2,bounds:[10,20,80,40],ancestors:[{id:1,name:'Layer'}]};
+ function result(){const order=stacking([parent]),c=catalogue([summary],[board],[parent]);return recommendedContainer({width:600,height:400,containers:c},{id:3,box:[20,30,40,10],...order.get(3)});}
+ assert.equal(result().recommended.id,2);parent.kind.children=[text,shape];assert.equal(result().recommended,null);
+ parent.kind.children=[shape,{id:4,kind:{type:'group',children:[text]}}];assert.equal(result().recommended,null);
+ parent.kind.children=[shape,{...shape,id:5},text];const order=stacking([parent]),c=catalogue([summary,{...summary,id:5}],[board],[parent]),r=recommendedContainer({width:600,height:400,containers:c},{id:3,box:[20,30,40,10],...order.get(3)});assert.equal(r.recommended,null);assert.equal(r.ambiguous,true);
+});

@@ -2,6 +2,13 @@
 const {nativeNodes}=require('./artwork.cjs'),{boardFields,boardKey,contains}=require('../../board-identity.cjs');
 const near=(a,b)=>Math.abs(a-b)<.01;
 const bounds=n=>Array.isArray(n.bounds)?n.bounds:[n.bounds?.x,n.bounds?.y,n.bounds?.width,n.bounds?.height];
+function stacking(roots){
+ nativeNodes(roots);const order=new Map();
+ // VectorCraft children paint bottom to top. The shared container contract
+ // uses smaller indices for objects in front, within the same native parent.
+ function visit(children,parentId=null){children.forEach((n,i)=>{order.set(n.id,{parentId,stackIndex:children.length-1-i});visit(n.kind?.children||[],n.id);});}
+ visit(roots);return order;
+}
 function safeNode(n){return n&&n.visible!==false&&!n.locked&&!n.mask&&!n.wrap&&!n.trace&&!n.perspective&&!n.intertwine&&!n.graph&&!n.shaper&&!n.dimension&&!n.appearance?.effects?.length&&!n.kind?.clip&&!n.kind?.template&&n.kind?.printable!==false;}
 function plainRectangle(n,b){
  if(!safeNode(n)||n.kind?.type!=='path'||n.kind.guide||n.kind.clipping||!b?.every(Number.isFinite)||b[2]<=0||b[3]<=0)return false;
@@ -20,13 +27,13 @@ function plainRectangle(n,b){
  const points=paths[0].anchors.map(a=>a.p);return points.every((p,i)=>{const q=points[(i+1)%4];return near(p[0],q[0])!==near(p[1],q[1]);});
 }
 function catalogue(nodes,boards,roots){
- const full=nativeNodes(roots),result=[];
+ const full=nativeNodes(roots),order=stacking(roots),result=[];
  for(const summary of nodes){
   const node=full.get(summary.id),b=bounds(summary);if(!plainRectangle(node,b))continue;
   if(summary.ancestors.some(a=>{const parent=full.get(a.id);return !safeNode(parent)||!['layer','group'].includes(parent.kind.type)||parent.appearance?.items?.some(i=>i.paint?.type!=='none');}))continue;
   const matches=boards.filter(board=>b[0]<board.box[0]+board.box[2]&&b[0]+b[2]>board.box[0]&&b[1]<board.box[1]+board.box[3]&&b[1]+b[3]>board.box[1]);
   if(matches.length!==1||!contains(matches[0].box,b))continue;
-  const board=matches[0];result.push({id:summary.id,name:summary.name||'VectorCraft 矩形',kind:'shape',shapeType:'rectangle',radii:[0,0,0,0],box:b,boardBox:board.box,boardNames:[board.name],...boardFields(board),issues:[],supported:true,nativeKind:'ai-rectangle',engine:'vectorcraft',group:summary.ancestors.map(a=>a.name).join(' / '),parentId:summary.ancestors.at(-1)?.id??null});
+  const board=matches[0];result.push({id:summary.id,name:summary.name||'VectorCraft 矩形',kind:'shape',shapeType:'rectangle',radii:[0,0,0,0],box:b,boardBox:board.box,boardNames:[board.name],...boardFields(board),issues:[],supported:true,nativeKind:'ai-rectangle',engine:'vectorcraft',group:summary.ancestors.map(a=>a.name).join(' / '),...order.get(summary.id)});
  }
  return result;
 }
@@ -51,4 +58,4 @@ async function apply(doc,edits=[]){
   if(!shape||shape.box.some((v,i)=>!near(v,e.box[i])))throw Error('VectorCraft 容器结果与批准预览不一致');
  }
 }
-module.exports={plainRectangle,catalogue,validate,apply};
+module.exports={plainRectangle,catalogue,validate,apply,stacking};

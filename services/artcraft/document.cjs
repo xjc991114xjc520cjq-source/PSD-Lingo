@@ -33,6 +33,7 @@ class ArtcraftDocument {
   const actualBoards=boards.length?boards:[{boardKey:'canvas',name:'整个画布',box:[0,0,width,height]}];
   for(const l of layers){const bs=actualBoards.filter(b=>l.box[0]<b.box[0]+b.box[2]&&l.box[0]+l.box[2]>b.box[0]&&l.box[1]<b.box[1]+b.box[3]&&l.box[1]+l.box[3]>b.box[1]);l.boardNames=bs.map(b=>b.name);if(bs.length===1){Object.assign(l,require('../../board-identity.cjs').boardFields(bs[0]));l.boardBox=bs[0].box;}}
   const nativeVectorRoots=this.kind==='vectorcraft'?await Promise.all((raw.layers||[]).map(n=>this.session.execute('document.node',{id:n.id}))):undefined;
+  if(nativeVectorRoots){const order=require('./containers.cjs').stacking(nativeVectorRoots);for(const l of layers)Object.assign(l,order.get(l.id));}
   const artworkObjects=nativeVectorRoots?require('./artwork.cjs').catalogue(nodes,actualBoards,nativeVectorRoots):[];
   const containers=nativeVectorRoots?require('./containers.cjs').catalogue(nodes,actualBoards,nativeVectorRoots):[];
   const mode=raw.mode||raw.colorMode,colorMode={Rgb:3,Cmyk:4,Gray:1,Grayscale:1,Lab:9}[mode];

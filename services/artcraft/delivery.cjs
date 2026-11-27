@@ -1,14 +1,17 @@
 'use strict';
 const fs=require('node:fs/promises'),path=require('node:path');
+const {boardKey,boardFields}=require('../../board-identity.cjs');
 const sameBox=(a,b)=>Array.isArray(a)&&a.length===4&&a.every((v,i)=>Math.abs(v-b[i])<.01);
 function deliverySelection(file,metadata){
  const boards=metadata.artboards;
- const requested=file.deliveryBoards||boards.map((b,i)=>({name:(b.name||'画板')+' ['+(i+1)+']',crop:[...b.box]}));
+ const requested=file.deliveryBoards||boards.map(b=>({name:b.name||'画板',...boardFields(b),crop:[...b.box]}));
  require('../../photoshop-delivery.cjs').validateBoards(requested);
  const selection=requested.map(b=>{
   const matches=boards.map((board,index)=>({board,index})).filter(x=>sameBox(b.crop,x.board.box));
   if(matches.length!==1)throw Error('ArtCraft 交付范围必须对应唯一完整画板；局部裁切尚待验收：'+b.name);
-  return {...b,crop:[...b.crop],boardId:matches[0].board.id,index:matches[0].index};
+  const actual=matches[0].board;
+  if(b.boardKey&&b.boardKey!==boardKey(actual)||b.boardId!=null&&String(b.boardId)!==String(actual.id))throw Error('ArtCraft 交付画板身份与实际边界不一致');
+  return {...b,...boardFields(actual),crop:[...b.crop],index:matches[0].index};
  });
  if(new Set(selection.map(b=>b.index)).size!==selection.length)throw Error('ArtCraft 交付画板重复');
  const edits=[...(file.jobs||[]),...(file.mixedTextEdits||[]),...(file.typographyEdits||[]),...(file.textActions||[])];
@@ -32,7 +35,7 @@ async function exportDelivery(doc,metadata,selection,{nativeImage,destination,st
   if(scale<1)image=image.resize({width:Math.max(1,Math.round(selected.crop[2]*scale)),height:Math.max(1,Math.round(selected.crop[3]*scale)),quality:'best'});
   const target=path.join(destination,stem+'.board-'+String(i+1).padStart(4,'0')+'.jpg');
   await fs.writeFile(target,scale<1?image.toJPEG(95):bytes,{flag:'wx'});
-  boards.push({name:selected.name,crop:[...selected.crop],boardId:selected.boardId,path:target,scale});
+  boards.push({name:selected.name,...boardFields(selected),crop:[...selected.crop],path:target,scale});
  }
  return {reopened:true,verified:false,boards,rasterWarnings:[...doc.exportWarnings]};
 }

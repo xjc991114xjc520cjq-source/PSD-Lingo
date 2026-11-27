@@ -4,9 +4,12 @@ const {deliverySelection}=require('../services/artcraft/delivery.cjs');
 test('逐板交付以实际边界和ID对应重名画板，并拒绝漏覆盖修改对象的合同',()=>{
  const metadata={artboards:[{id:11,name:'Same',box:[0,0,160,100]},{id:22,name:'Same',box:[210,30,120,80]}],layers:[{id:1,boardId:11},{id:2,boardId:22}]},file={jobs:[{layerId:1},{layerId:2}]};
  assert.deepEqual(deliverySelection(file,metadata).map(b=>b.boardId),[11,22]);
+ assert.deepEqual(deliverySelection(file,metadata).map(b=>b.name),['Same','Same']);
+ assert.deepEqual(deliverySelection(file,metadata).map(b=>b.boardKey),['id:11','id:22']);
  const requested=[{name:'Right',crop:[210,30,120,80]},{name:'Left',crop:[0,0,160,100]}];
  assert.deepEqual(deliverySelection({...file,deliveryBoards:requested},metadata).map(b=>b.boardId),[22,11]);
  assert.throws(()=>deliverySelection({...file,deliveryBoards:requested.slice(0,1)},metadata),/未覆盖/);
+ assert.throws(()=>deliverySelection({...file,deliveryBoards:[{...requested[0],boardId:11}]},metadata),/身份/);
  assert.throws(()=>deliverySelection({...file,deliveryBoards:[{name:'Whole',crop:[0,0,330,110]}]},metadata),/唯一完整画板/);
  assert.throws(()=>deliverySelection({...file,deliveryBoards:[requested[0],{...requested[0],name:'Duplicate'}]},metadata),/重复/);
  assert.deepEqual(deliverySelection({...file,jobs:[{layerId:2}],deliveryBoards:[requested[0]]},metadata).map(b=>b.boardId),[22]);

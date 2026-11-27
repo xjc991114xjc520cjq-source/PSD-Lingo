@@ -17,6 +17,9 @@ test('逐板交付以实际边界和ID对应重名画板，并拒绝漏覆盖修
 test('平面交付只接受明确的合层和JPG压缩提示，颜色/ICC/未知丢失仍拒绝',()=>{
  const {assertRasterWarnings}=require('../services/artcraft/raster-warnings.cjs');
  assert.doesNotThrow(()=>assertRasterWarnings(['2 layer(s) flattened; layers, masks and blend modes are not kept','lossy compression'],'jpg'));
+ assert.doesNotThrow(()=>assertRasterWarnings(['transparency composited over white for Jpeg'],'jpg'));
+ assert.throws(()=>assertRasterWarnings(['transparency composited over white for Jpeg'],'png'),/格式差异/);
+ assert.throws(()=>assertRasterWarnings(['transparency composited over black for Jpeg'],'jpg'),/格式差异/);
  for(const warning of ['ICC profile not supported; it will be dropped','CMYK will be converted to RGB (not colour-managed)','unknown warning','lossy compression'])assert.throws(()=>assertRasterWarnings([warning],'png'),/格式差异/);
  assert.throws(()=>assertRasterWarnings(['native text lost'],'jpg'),/格式差异/);
 });

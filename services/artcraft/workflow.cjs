@@ -29,7 +29,6 @@ class ArtcraftWorkflow{
  }
  assertSupported(file){
   if(file.extractedContainers?.length)throw Error('ArtCraft extractedContainers 尚未接通验收，已停止制作');
-  if(file.containerEdits?.length&&(file.engine||selectedEngine(file.path,'artcraft'))!=='vectorcraft')throw Error('PhotoCraft containerEdits 尚未接通验收，已停止制作');
   for(const job of file.jobs||[])if((job.position||job.smart||job.manual)&&!job.previewLayout)throw Error('ArtCraft 排版参数缺少对应预览合同');
   for(const edit of file.mixedTextEdits||[])if((edit.scale??1)!==1)throw Error('ArtCraft 混合文字缩放尚未接通验收');
  }
@@ -142,7 +141,7 @@ class ArtcraftWorkflow{
      for(const a of file.textActions||[]){const l=a.mode==='clear'?expectedMetadata.layers.find(l=>l.id===a.layerId):after.layers.find(l=>l.id===identity.actualId(a.layerId));if(a.mode==='clear'?!!l:!l?.hidden)throw Error('保存重开文字对象处理核验失败：'+a.layerId);}
      if(verification.warnings.length||doc.warnings.length)throw Error('引擎报告格式差异，需核验：'+[...doc.warnings,...verification.warnings].join('；'));
      const reopenedSelection=selection.map(b=>{if(b.boardId==null)return b;const actualBoard=after.artboards.find(a=>a.id===identity.actualId(b.boardId));if(!actualBoard)throw Error('保存重开交付画板不存在');return {...b,...require('../../board-identity.cjs').boardFields(actualBoard)};});
-     require('./delivery.cjs').deliverySelection({...file,artworkHides:[],deliveryBoards:reopenedSelection,jobs:writtenJobs.map(mapped),mixedTextEdits:(file.mixedTextEdits||[]).map(mapped),typographyEdits:(file.typographyEdits||[]).map(mapped),textActions:(file.textActions||[]).filter(a=>a.mode!=='clear').map(mapped)},after);
+     require('./delivery.cjs').deliverySelection({...file,artworkHides:[],deliveryBoards:reopenedSelection,jobs:writtenJobs.map(mapped),mixedTextEdits:(file.mixedTextEdits||[]).map(mapped),containerEdits:(file.containerEdits||[]).map(e=>({...e,layerId:identity.actualId(e.layerId)})),typographyEdits:(file.typographyEdits||[]).map(mapped),textActions:(file.textActions||[]).filter(a=>a.mode!=='clear').map(mapped)},after);
      if(multi||file.deliveryBoards?.length){delivery=await require('./delivery.cjs').exportDelivery(verification,after,reopenedSelection,{nativeImage:this.nativeImage,destination,stem});delivery.boards=delivery.boards.map((b,i)=>({...b,...require('../../board-identity.cjs').boardFields(selection[i]),...(b.boardId!==selection[i].boardId?{nativeBoardId:b.boardId}:{})}));}
      else{const stagedJpg=path.join(verification.directory,'reopened.jpg');await verification.exportImage(stagedJpg);require('./raster-warnings.cjs').assertRasterWarnings(verification.exportWarnings,'jpg');await fs.copyFile(stagedJpg,jpg,require('node:fs').constants.COPYFILE_EXCL);}
      await verification.verifySource();

@@ -609,5 +609,29 @@
     ],
     "adobe": "retained",
     "sharedRecoveryFix": "4451c7f -> 90cd7e3; real Vector UI restored negative text owner"
+  },
+  "photoCraftContainers": {
+    "status": "verified-bounded-native-rectangles-and-rounded-rectangles-on-canvas-PSD",
+    "source": "explicit-source-built-CLI-c82ca17",
+    "nodeRegression": 1133,
+    "evidence": [
+      "work/evidence/photo-containers-1795809105832/verified.json",
+      "work/evidence/containers-ui-1795809062831/verified.json"
+    ],
+    "verified": [
+      "automatic-sibling-association-and-expansion",
+      "manual-resize-and-independent-corners",
+      "undo-redo",
+      "project-recovery",
+      "created-text-owner-recovery",
+      "native-preview-and-save-reopen-JPG",
+      "full-shape-snapshot-with-persistent-layer-identity"
+    ],
+    "pending": [
+      "multi-artboard-containers",
+      "PSB-containers",
+      "extracted-containers",
+      "customer-visual-acceptance"
+    ]
   }
 }

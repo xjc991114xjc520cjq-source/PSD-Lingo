@@ -42,8 +42,9 @@ function validate(edits,metadata,textIds,{artworkHides=[],creations=[]}={}){
  require('../../container-edit.cjs').validateContainerEdits(edits,{width:metadata.width,height:metadata.height,textIds,containers:metadata.containers});
  for(const edit of edits||[]){
   const shape=metadata.containers.find(c=>c.id===edit.layerId),text=[...metadata.layers,...creationTexts].find(l=>l.id===edit.textLayerId);
-  if(shape?.nativeKind!=='ai-rectangle'||shape.engine!=='vectorcraft')throw Error('当前Craft容器尚未接通验收');
+  if(!shape||(shape.nativeKind!=='ai-rectangle'||shape.engine!=='vectorcraft')&&(shape.nativeKind!=='photocraft-rectangle'||shape.engine!=='photocraft'))throw Error('当前Craft容器尚未接通验收');
   if(!text||!text.supported||boardKey(text)!==boardKey(shape)||!contains(shape.boardBox,edit.box,0))throw Error('Craft容器必须与关联文字在同一真实画板内');
+  if(shape.engine==='photocraft')continue;
   if(edit.radii?.some(r=>r!==0)||edit.sourceRadii?.some(r=>r!==0))throw Error('VectorCraft 直角矩形容器暂不支持改变圆角');
   const nodes=nativeNodes(metadata.nativeVectorRoots),target=nodes.get(shape.id);
   const inside=n=>n?.id===target.id||(n?.kind?.children||[]).some(inside);
@@ -52,6 +53,7 @@ function validate(edits,metadata,textIds,{artworkHides=[],creations=[]}={}){
  return edits||[];
 }
 async function apply(doc,edits=[]){
+ if(doc.kind==='photocraft')return require('./photo-containers.cjs').apply(doc,edits);
  for(const e of edits){
   await doc.session.execute('select.set',{ids:[e.layerId]});
   await doc.session.execute('object.setBounds',{x:e.box[0],y:e.box[1],width:e.box[2],height:e.box[3],reference:0,proportional:false,strokes:false,corners:false,patterns:false,objects:true});

@@ -3,7 +3,11 @@ const {boardFields,belongsToBoard}=require('./board-identity.cjs');
 const {repairDesignProposal}=require('./ai-layout-repair.cjs');
 const {validateReview}=require('./services/design-visual-review.cjs');
 const overlap=(a,b)=>a[0]<b[0]+b[2]-.1&&a[0]+a[2]>b[0]+.1&&a[1]<b[1]+b[3]-.1&&a[1]+a[3]>b[1]+.1;
-function focusRequest(request){const selected=request.layers.find(l=>l.layerKey===request.selectedLayerKey),board=selected?.boardBox;if(!board)return request;return {...request,activeBoard:{name:selected.boardNames?.[0],names:selected.boardNames,...boardFields({boardId:selected.boardId,boardNames:selected.boardNames,boardBox:board}),box:board},layers:request.layers.filter(r=>r===selected||(r.boardBox||r.boardId!=null?belongsToBoard(r,{name:selected.boardNames?.[0],boardId:selected.boardId,crop:board}):overlap(r.sourceBox,board)||overlap(r.box,board))),containers:request.containers.filter(c=>overlap(c.box,board))};}
+function focusRequest(request){
+ const selected=request.layers.find(l=>l.layerKey===request.selectedLayerKey),board=selected?.boardBox;if(!board)return request;
+ const identity=boardFields({boardKey:selected.boardKey,boardId:selected.boardId,boardNames:selected.boardNames,boardBox:board}),target={name:selected.boardNames?.[0],...identity,crop:board};
+ return {...request,activeBoard:{name:target.name,names:selected.boardNames,...identity,box:board},layers:request.layers.filter(r=>r===selected||(r.boardKey||r.boardBox||r.boardId!=null?belongsToBoard(r,target):overlap(r.sourceBox,board)||overlap(r.box,board))),containers:request.containers.filter(c=>overlap(c.box,board))};
+}
 function rowInk(row){const b=row.box,f=row.fit,factor=row.alignment==='center'?.5:row.alignment==='right'?1:0;return [b[0]+Math.max(0,b[2]-(f?.width||b[2]))*factor,b[1],f?.width||b[2],f?.height||b[3]];}
 function applyItems(file,items){for(const item of items){Object.assign(file.layers.find(l=>l.id===item.id),item.candidate);if(item.containerEdit){file.containerEdits||=[];const index=file.containerEdits.findIndex(e=>String(e.layerId)===String(item.containerEdit.layerId));if(index<0)file.containerEdits.push(item.containerEdit);else file.containerEdits[index]=item.containerEdit;}}return file;}
 function collisionGroups(base,groups,buildRequest,records,fitText){
@@ -27,7 +31,7 @@ async function refineVisualLayout({working,targets,records,fitText,call,getVisua
   request.focusLayerKeys=live.filter(l=>focusIds?.includes(l.id)).map(l=>String(l.id));request.scope='full';request.visualPlanningVersion=2;request.designReviewVersion=1;request.phase='propose';request.selectedLayerKeys=live.map(l=>String(l.id));request.repairFeedback=feedback;request.consolidatedRepairPlan=repairPlan;request.reviewedLayerKeys=live.filter(l=>accepted.has(l.id)).map(l=>String(l.id));
   for(const row of request.layers)row.immutable=!request.selectedLayerKeys.includes(row.layerKey);
   progress('visuals',{round,indeterminate:true,message:`第 ${round}/${maxRounds} 轮：准备画板原稿与当前真实画面。`});
-  const visuals=cachedVisuals?.file===current?cachedVisuals.visuals:await getVisual({file:current,layer:live[0],scope:'full',...boardFields({boardId:live[0].boardId,boardNames:live[0].boardNames,boardBox:live[0].boardBox}),crop:visualCrop});
+  const visuals=cachedVisuals?.file===current?cachedVisuals.visuals:await getVisual({file:current,layer:live[0],scope:'full',...boardFields({boardKey:live[0].boardKey,boardId:live[0].boardId,boardNames:live[0].boardNames,boardBox:live[0].boardBox}),crop:visualCrop});
   if(isCancelled())return cancelled();
   if(!visuals?.some(v=>v.stage==='current'))throw Error('视觉闭环缺少当前真实预览，未提交提案');
   cachedVisuals={file:current,visuals};
@@ -49,7 +53,7 @@ async function refineVisualLayout({working,targets,records,fitText,call,getVisua
   const staged=collisionGroups(current,[...groups.values()].filter(g=>!g.failed),buildRequest,records,fitText);feedback.push(...staged.errors);
   if(staged.groups.length){
    progress('verify',{round,indeterminate:true,message:`第 ${round}/${maxRounds} 轮：渲染 ${staged.groups.length} 个候选关系组并进行视觉复审。`});
-   const after=await getVisual({file:staged.file,layer:staged.file.layers.find(l=>l.id===live[0].id),scope:'full',...boardFields({boardId:live[0].boardId,boardNames:live[0].boardNames,boardBox:live[0].boardBox}),crop:visualCrop});
+   const after=await getVisual({file:staged.file,layer:staged.file.layers.find(l=>l.id===live[0].id),scope:'full',...boardFields({boardKey:live[0].boardKey,boardId:live[0].boardId,boardNames:live[0].boardNames,boardBox:live[0].boardBox}),crop:visualCrop});
    if(isCancelled())return cancelled();
    if(!after?.some(v=>v.stage==='current'))throw Error('候选排版缺少改后真实图像，未应用');
    const reviewRequest={...focusRequest(buildRequest({file:staged.file,layer:staged.file.layers.find(l=>l.id===live[0].id),records,fitText})),scope:'full',visualPlanningVersion:2,designReviewVersion:1,compositionPlan:result.compositionPlan,phase:'review',selectedLayerKeys:request.selectedLayerKeys,pendingGroups:staged.groups.map(g=>({id:g.id,layerKeys:g.keys})),repairFeedback:feedback,visuals:[...request.visuals.filter(v=>v.stage==='source'),...request.visuals.filter(v=>v.stage==='current').map(v=>({...v,stage:'substituted'})),...after.filter(v=>v.stage==='current')].slice(0,3)};

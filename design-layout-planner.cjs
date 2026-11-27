@@ -41,7 +41,7 @@ async function planAiFile({file,records,fitText,call,getVisual=()=>[],onProgress
  const request=buildRequest({file:working,layer:targets[0],records,fitText});request.scope=scope;request.selectedLayerKeys=targets.map(l=>String(l.id));
  for(const row of request.layers)row.immutable=!request.selectedLayerKeys.includes(row.layerKey);
  progress('visuals',{indeterminate:true,message:'正在准备原稿与替换后预览；保留同一画布坐标作为设计参照。'});
- const visual=await getVisual({file:working,layer:targets[0],scope,crop:visualCrop}),vs=Array.isArray(visual)?visual:visual?[{...visual,stage:visual.stage||'current'}]:[];
+ const visual=await getVisual({file:working,layer:targets[0],scope,...boardFields({boardKey:targets[0].boardKey,boardId:targets[0].boardId,boardNames:targets[0].boardNames,boardBox:targets[0].boardBox}),crop:visualCrop}),vs=Array.isArray(visual)?visual:visual?[{...visual,stage:visual.stage||'current'}]:[];
  request.visuals=vs.filter(v=>v.dataURL&&['native-background','original-source'].includes(v.quality)).slice(0,2);
  if(isCancelled())return {working,accepted:[],failures:[],cancelled:true};
  progress('request',{indeterminate:true,message:`已提交 ${targets.length} 项文字与 ${request.visuals.length} 张预览。正在等待 AI 返回整页设计建议；服务未提供中间进度。`});

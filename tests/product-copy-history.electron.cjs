@@ -2,11 +2,12 @@
 // Synthetic source and deterministic inspect/preview; no Adobe, Craft or model.
 const {app,BrowserWindow,ipcMain,nativeImage}=require('electron');
 const fs=require('fs/promises'),path=require('path'),vm=require('vm'),assert=require('assert/strict');
-const root=path.resolve(__dirname,'..'),out=path.join(root,'work/product-copy-history-ui');let w,saved;
+const duplicate=process.env.SPARKIT_TEST_DUPLICATE_PRODUCTS==='1';
+const root=path.resolve(__dirname,'..'),out=path.join(root,'work/product-copy-history-ui'+(duplicate?'-duplicate':''));let w,saved;
 app.setPath('userData',out+'/profile');
 app.whenReady().then(async()=>{
  await fs.mkdir(out,{recursive:true});await fs.rm(out+'/error.txt',{force:true});
- const f=require('./helpers/product-copy-fixture.cjs').fixture('PSB',out+'/source.psb'),errors=[],checks=[];
+ const f=require('./helpers/product-copy-fixture.cjs')[duplicate?'duplicateFixture':'fixture']('PSB',out+'/source.psb'),errors=[],checks=[];
  const preview='data:image/png;base64,'+nativeImage.createFromBitmap(Buffer.alloc(610*300*4,255),{width:610,height:300}).toPNG().toString('base64');
  const input={name:f.file.name,path:f.file.path,format:f.file.format,fingerprint:f.file.fingerprint,metadata:f.ordinary,preview};
  let scan=0,drift=false;const engine={inspect:async()=>({...structuredClone(f.metadata),productCopyScanId:'scan-'+(++scan)})};

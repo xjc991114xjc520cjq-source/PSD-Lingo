@@ -415,19 +415,26 @@
       "id": "raster-container-extraction",
       "photocraft": "bounded-pure-background-native-and-real-ui-undo-recovery-preview-save-reopen-jpeg-passed",
       "vectorcraft": "unsupported-ai-extraction",
-      "scope": "PSD-and-PSB;canvas-and-disjoint-positive-integer-duplicate-name-boards;pure-solid-rectangles-with-original-editable-text",
-      "newTextCombination": "failed-shared-virtual-negative-id-collision-reported-to-development",
+      "scope": "PSD-and-PSB;canvas-and-disjoint-positive-integer-duplicate-name-boards;pure-solid-rectangles-with-original-editable-text;page-and-native-pointer-region-selection",
+      "newTextCombination": "real-ui-both-creation-orders-and-actual-legacy-collision-project-recovery-native-preview-save-reopen-jpeg-passed",
       "evidence": [
         "work/evidence/extraction-ui-1795810070232/verified.json",
         "work/evidence/extraction-ui-1795810119451/verified.json",
-        "work/evidence/extraction-1795810126793/verified.json"
+        "work/evidence/extraction-1795810126793/verified.json",
+        "work/evidence/extraction-ui-1795810452174/verified.json",
+        "work/evidence/extraction-ui-1795810513447/verified.json",
+        "work/evidence/extraction-ui-1795810477941/verified.json",
+        "work/evidence/extraction-ui-1795810915602/verified.json"
       ],
       "failureEvidence": [
         "work/evidence/extraction-ui-1795809878908/error.txt",
         "work/evidence/extraction-ui-1795809878908/new-text-project.json"
       ],
       "fullWorkflow": "incomplete",
-      "adobeInvoked": false
+      "adobeInvoked": false,
+      "sharedFix": "9ae022d -> 1f18fb4",
+      "nodeRegression": 1139,
+      "failureStatus": "historical-reproduced-before-shared-fix;retained"
     }
   ],
   "enginePatches": [
@@ -645,10 +652,10 @@
       "project-recovery",
       "created-text-owner-recovery",
       "native-preview-and-save-reopen-JPG",
-      "full-shape-snapshot-with-persistent-layer-identity"
+      "full-shape-snapshot-with-persistent-layer-identity",
+      "bounded-raster-extraction-and-negative-text-owner-with-legacy-recovery"
     ],
     "pending": [
-      "extracted-containers",
       "customer-visual-acceptance"
     ]
   }

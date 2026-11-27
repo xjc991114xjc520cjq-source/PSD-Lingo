@@ -1,3 +1,6 @@
+import {typographyEditsFor} from '../services/typography.cjs';
+import {textActionsFor} from '../native-text-objects.cjs';
+
 export function installWorkflow({$,state,file,layer,selectFile,selectedLayer}){
  const make=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls;if(text)n.textContent=text;return n;};
  const content=document.querySelector('.binding-content'),panel=document.querySelector('.binding-panel');
@@ -37,14 +40,15 @@ export function installWorkflow({$,state,file,layer,selectFile,selectedLayer}){
  function update(){
   const layers=state.files.flatMap(f=>f.layers),active=layers.filter(l=>l.recordId&&!l.skipExport),pending=layers.filter(l=>!l.recordId&&!l.skipExport),real=state.files.some(f=>!f.demo),l=layer(),bound=!!l?.recordId,id=state.fileIndex+':'+state.layerIndex+':'+(file()?.path||file()?.name||'');
   if(id!==identity){identity=id;content.scrollTop=0;tab(bound?'layout':'binding');}else if(bound&&!wasBound)tab('layout');if(!bound&&panel.dataset.mode==='layout')tab('binding');wasBound=bound;
-  const hasArtwork=state.files.some(f=>f.artworkHides?.length||f.layers.some(l=>!l.nativeCreation&&l.nativeDisposition));
+  // Match makePlan's non-binding edits: these do not require a replacement record.
+  const hasDirectEdits=state.files.some(f=>f.artworkHides?.length||f.mixedTextEdits?.length||textActionsFor(f).length||typographyEditsFor(f).length);
   name.textContent=l?.name||'尚未选择文字层';context.dataset.empty=String(!l);$('originalText').title=l?.original||'';const r=state.records.find(r=>r.id===l?.recordId);target.textContent=typeof l?.customText==='string'?l.customText:r?.target||'尚未应用替换文案';
   $('skipLayer').disabled=!l||!!l.artworkHidden;next.disabled=!pending.length;progress.textContent=layers.length?(layers.length-pending.length)+' / '+layers.length+' 处已设置':'先导入原稿';
   $('codexSuggest').disabled=aiBusy||!!state.batchPreviewId||!pending.length||!state.records.length;$('codexSuggest').textContent=aiBusy?'正在查找并绑定…':'AI 自动绑定文案';$('exactMatch').disabled=!!state.batchPreviewId||!l||!state.records.length;$('adaptCurrent').disabled=!bound||!r||!!l?.skipExport;
-  $('check').disabled=!layers.length;$('run').disabled=!!state.batchPreviewId||!real||(!active.length&&!hasArtwork);$('export').disabled=!!state.batchPreviewId||!real||(!active.length&&!hasArtwork);$('layoutTab').disabled=!bound;$('clearBinding').hidden=!bound;$('confirmBinding').disabled=!!state.batchPreviewId||!l||!!l.skipExport||!state.records.some(r=>r.id===state.chosen);$('clearBinding').disabled=!!state.batchPreviewId||!bound;
+  $('check').disabled=!layers.length;$('run').disabled=!!state.batchPreviewId||!real||(!active.length&&!hasDirectEdits);$('export').disabled=!!state.batchPreviewId||!real||(!active.length&&!hasDirectEdits);$('layoutTab').disabled=!bound;$('clearBinding').hidden=!bound;$('confirmBinding').disabled=!!state.batchPreviewId||!l||!!l.skipExport||!state.records.some(r=>r.id===state.chosen);$('clearBinding').disabled=!!state.batchPreviewId||!bound;
   let title,hint,action,targetId,step;
   if(!layers.length){title='导入原稿';hint='拖入含独立文字层的 PSD / PSB / AI，或打开已有项目。';action='导入 PSD / PSB / AI';targetId='importPsd';step=0;}
-  else if(hasArtwork&&!active.length){title='检查隐藏效果并生成副本';hint='查看真实当前画面，确认只隐藏重复内容；可Ctrl+Z撤回。';action='检查替换清单';targetId='check';step=2;}
+  else if(hasDirectEdits&&!active.length){title='检查预览并生成副本';hint='检查已设置的文字、字体或隐藏效果；可 Ctrl+Z 撤回，未修改内容保留原样。';action='检查替换清单';targetId='check';step=2;}
   else if(!state.records.length){title='导入目标语言文档';hint='支持 Word、TXT、CSV 和 TSV，每条文案对应一处文字。';action='导入文案文档';targetId='importDoc';step=1;}
   else if(!active.length||pending.length){title='选择文字，应用文档文案';hint='选中文字层 → 应用一条文案 → 在预览中调整。不改的文字勾选保留原文。';action=bound?'下一处文字':'选择替换文案';targetId=bound?'nextUnbound':'bindingTab';step=1;}
   else{title='检查预览并生成文件';hint='按当前预览生成副本；原 PSD / PSB / AI 不覆盖。';action='检查替换清单';targetId='check';step=state.checked?3:2;}

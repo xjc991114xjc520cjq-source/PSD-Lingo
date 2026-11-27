@@ -28,6 +28,6 @@ function productCopyPlan(file,mapping,args,records){
   return {name:b.boardName,templateId:b.boardId,changes};
  });
  if(available.some(r=>{const spans=(supplied.get(r.id)||[]).sort((a,b)=>a[0]-b[0]);let end=0;for(const s of spans){if(s[0]!==end)return true;end=s[1];}return end!==r.target.length;}))throw Error('有表格文案字段遗漏，需明确绑定或说明保留原因');
- const plan=makeArtboardPlan(file,{boards,operation:'edit',outputFormat:args.outputFormat||'auto',documentName:args.documentName,columns:1,rows:boards.length,gap:0},records);if(file.productCopyScanId)plan.productCopyScanId=file.productCopyScanId;plan.productMapping={id:mapping.id,approvalDigest:mapping.approved.approvalDigest};plan.productSourceRecords=available.map(r=>({id:r.id,target:r.target,digest:r.digest}));plan.productFieldDecisions=structuredClone(args.boards);return plan;
+ const plan=makeArtboardPlan(file,{boards,operation:'edit',outputFormat:args.outputFormat||'auto',documentName:args.documentName,columns:1,rows:boards.length,gap:0},records);if(file.productCopyScanId)plan.productCopyScanId=file.productCopyScanId;plan.productMapping={id:mapping.id,approvalDigest:mapping.approved.approvalDigest};plan.productSourceRecords=available.map(r=>({id:r.id,target:r.target,digest:r.digest}));plan.productFieldDecisions=structuredClone(args.boards);if(args.regions!==undefined)plan.productCopyRegions=structuredClone(args.regions);return plan;
 }
 module.exports={mappingRecords,productCopyPlan};

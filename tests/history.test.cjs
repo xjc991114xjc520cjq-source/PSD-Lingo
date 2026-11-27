@@ -18,3 +18,15 @@ test('AI transaction remains one descriptive entry and restoring never creates m
 test('an unchanged action after jumping backward does not truncate future',()=>{const c=setup();c.edit(1);c.edit(2);c.history.goTo(1);c.history.transaction(()=>{});assert.equal(c.history.getEntries().entries.length,3);assert.equal(c.history.getEntries().canRedo,true);});
 test('global undo and redo remain active while a history row is focused',()=>{const c=setup(),row=c.element('historyEntries',true);c.edit(1);c.edit(2);c.fire('document','keydown',row,{key:'z',ctrlKey:true});assert.equal(c.state.value,1);c.fire('document','keydown',row,{key:'z',ctrlKey:true,shiftKey:true});assert.equal(c.state.value,2);c.history.goTo(0);c.fire('window','wheel',row,{altKey:true});c.flush();assert.equal(c.history.getEntries().entries.length,3);assert.equal(c.history.getEntries().cursor,0);});
 test('application history snapshot excludes selection and viewport state',()=>{const app=fs.readFileSync(path.join(__dirname,'../renderer/app.js'),'utf8');assert.match(app,/layers\.map\(\(\{transformSelected,\.\.\.l\}\)=>l\)/);assert.doesNotMatch(app,/read:\(\)=>[^\n]*layerIndex:state\.layerIndex/);assert.doesNotMatch(app,/read:\(\)=>[^\n]*replacementZoom:\$\('replacementZoom'\)\.value/);});
+
+test('explicit catalog transitions undo and redo identities, but external identity or source changes reset',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../renderer/history.js'),'utf8').replace('export function installHistory','function installHistory');
+ const install=new Function('document','window',source+';return installHistory;')({addEventListener(){},querySelector(){}},{addEventListener(){}});
+ let state={source:'original',ids:[4],scan:null},h;
+ h=install({read:()=>structuredClone(state),write:s=>{state=s;h.refresh();},context:()=>JSON.stringify(state),boundary:()=>state.source});
+ h.transaction(()=>{state.ids=['sku:stable'];state.scan='scan';},'product-copy-plan',{catalogChange:true});
+ assert.equal(h.getEntries().canUndo,true);h.undo();assert.deepEqual(state,{source:'original',ids:[4],scan:null});assert.equal(h.getEntries().canRedo,true);
+ h.redo();assert.deepEqual(state,{source:'original',ids:['sku:stable'],scan:'scan'});assert.equal(h.getEntries().canUndo,true);
+ state.ids=['outside-change'];h.refresh();assert.equal(h.getEntries().canUndo,false);
+ h.transaction(()=>{state.source='different';state.ids=['other'];},'product-copy-plan',{catalogChange:true});assert.equal(h.getEntries().canUndo,false);
+});

@@ -122,12 +122,14 @@
     },
     {
       "id": "inspect_artboards",
-      "photocraft": "bounded-real-top-level-PSD-PSB-verified",
+      "photocraft": "bounded-real-board-and-whole-canvas-PSD-PSB-verified",
       "vectorcraft": "not-verified",
       "productWorkflow": "ordinary-artboards-only;SKU-template-pending",
       "evidence": [
         "work/evidence/craft-artboards-native-psd-1795816471338/ui-verified.json",
-        "work/evidence/craft-artboards-native-psb-1795816495686/ui-verified.json"
+        "work/evidence/craft-artboards-native-psb-1795816495686/ui-verified.json",
+        "work/evidence/craft-artboard-canvas-psd-1795817036097/ui-verified.json",
+        "work/evidence/craft-artboard-canvas-complex-psb-1795817055307/ui-verified.json"
       ]
     },
     {
@@ -152,12 +154,14 @@
     },
     {
       "id": "configure_artboards",
-      "photocraft": "bounded-real-top-level-PSD-PSB-verified",
+      "photocraft": "bounded-real-board-and-whole-canvas-PSD-PSB-verified",
       "vectorcraft": "not-verified",
       "productWorkflow": "ordinary-artboards-only;SKU-template-pending",
       "evidence": [
         "work/evidence/craft-artboards-native-psd-1795816471338/ui-verified.json",
-        "work/evidence/craft-artboards-native-psb-1795816495686/ui-verified.json"
+        "work/evidence/craft-artboards-native-psb-1795816495686/ui-verified.json",
+        "work/evidence/craft-artboard-canvas-psd-1795817036097/ui-verified.json",
+        "work/evidence/craft-artboard-canvas-complex-psb-1795817055307/ui-verified.json"
       ]
     },
     {
@@ -881,14 +885,18 @@
   "photoCraftArtboards": {
     "status": "bounded-PSD-PSB-main-functions-renderer-and-export-review-verified",
     "completeWorkflow": false,
-    "scope": "8bit-RGB-real-top-level-boards;independent-horizontal-text-and-shapes",
+    "scope": "8bit-RGB-real-top-level-boards-or-full-native-canvas;independent-horizontal-text-shapes-groups",
     "evidence": [
       "work/evidence/craft-artboards-native-psd-1795816471338/verified.json",
       "work/evidence/craft-artboards-native-psd-1795816471338/integration-verified.json",
       "work/evidence/craft-artboards-native-psd-1795816471338/ui-verified.json",
       "work/evidence/craft-artboards-native-psb-1795816495686/verified.json",
       "work/evidence/craft-artboards-native-psb-1795816495686/integration-verified.json",
-      "work/evidence/craft-artboards-native-psb-1795816495686/ui-verified.json"
+      "work/evidence/craft-artboards-native-psb-1795816495686/ui-verified.json",
+      "work/evidence/craft-artboard-canvas-psd-1795817036097/verified.json",
+      "work/evidence/craft-artboard-canvas-psd-1795817036097/ui-verified.json",
+      "work/evidence/craft-artboard-canvas-complex-psb-1795817055307/verified.json",
+      "work/evidence/craft-artboard-canvas-complex-psb-1795817055307/ui-verified.json"
     ],
     "verified": [
       "native-subtree-duplicate-in-place",
@@ -905,18 +913,25 @@
       "renderer-inspect-rename-arrange-configure-preview",
       "undo-redo",
       "ordinary-save-open-and-identical-preview",
-      "export_files-all-three-final-JPEGs-reviewed-with-exact-delivered-bytes"
+      "export_files-all-three-final-JPEGs-reviewed-with-exact-delivered-bytes",
+      "native-canvas-to-artboards-with-transparent-background",
+      "whole-canvas-root-order-properties-and-locks-preserved",
+      "pre-edit-source-PNG-identical-after-grouping",
+      "transparent-source-group-opacity-and-hidden-locked-shape",
+      "auto-30001px-output-promoted-to-PSB"
     ],
     "reviewVerdict": "deterministic; no external-model or customer-visual acceptance",
     "pending": [
-      "whole-canvas-conversion",
       "nested-smart-object-preservation",
       "all-character-styles-and-geometry",
       "full-main-licensing-settings-and-task-authorization",
       "all-cancel-pause-resume",
       "VectorCraft-artboard-production",
-      "customer-and-performance-acceptance"
+      "customer-and-performance-acceptance",
+      "all-layer-effects-mask-blend-and-geometry-combinations"
     ],
-    "adobe": "original-provider-retained"
+    "adobe": "original-provider-retained",
+    "nodeRegression": 1166,
+    "nodeLog": "work/craft-canvas-final-node.log"
   }
 }

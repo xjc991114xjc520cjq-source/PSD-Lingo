@@ -163,3 +163,11 @@ VectorCraft独立新增文字已接通原生测量预览；此前只对关联容
 最终PSD work/evidence/craft-artboards-native-psd-1795816471338、PSB work/evidence/craft-artboards-native-psb-1795816495686：实际main.runArtboards/hydrate函数、真实renderer/preload/IPC的inspect/rename/arrange/configure/preview、undo/redo、普通保存打开及相同预览、export_files三板完整JPG审验传输通过。审验图dataURL逐字节等于交付目录JPG，回包中当前引擎文案也已断言；结论为确定性测试回包，不代表外部模型或客户视觉批准。显式PSD↔PSB转换及prepared图哈希篡改拒绝通过。已查看PSD compose的Approved A、Approved B及白色Blank三张实际图。
 
 1165项Node回归通过，work/craft-artboard-final-node.log。Photo原release语料session81372已自然结束，退出0；45个测试目标7361通过、0失败、43忽略，work/photocraft-release-corpus.log及work/photocraft-release-corpus-verified.json。此证据补齐此前长期编译待定，独立四包debug6287项证据仍保留。没有替换正式安装引擎、调用Adobe/外部模型或发布集成版。全部现有业务目标继续未完成。
+
+### PhotoCraft无画板PSD/PSB→多画板完整限定闭环
+
+在8d6b834后新增原生整画布转换。nativeMetadata以raw完整层树证明没有真实画板后返回空原生画板目录及documentCanvas，复用现有templateId:null合同，不把canvas伪装成原生数字ID。每个批准副本建立透明画板，逐根原位复制并按真实树顺序一次移入，逐对象核对原名/属性/锁/子树及完整层顺序，再移除本会话原根对象；所有映射来自实际复制返回ID。Photo复制Background默认去掉位置锁，适配层按源locks恢复后才核对，未修改源。改字前原画布PNG与每个新副本PNG必须完全相同，防止分组改变合成。后续批准文案、移板/保存重开PNG、持久身份及逐板JPG核验沿用原防线。
+
+最终PSD work/evidence/craft-artboard-canvas-psd-1795817036097（含原Background）、PSB work/evidence/craft-artboard-canvas-complex-psb-1795817055307（无Background透明源、65%透明度分组、隐藏且位置锁定红色图形）均通过未修改副本PNG与源像素相同、两个独立批准文案、白色空板、原生重开及JPG。实际renderer/preload/IPC configure→preview→undo/redo→普通保存打开相同预览→export_files三板完整JPG审验传输通过。审验收到原交付JPG字节，结论为确定性夹具；没有外部模型/客户视觉验收。另测30001×2空白输出auto实际选择PSB并保存重开/交付通过，显式PSD上限仍由既有计划拒绝。真实有板PSD回归work/evidence/craft-artboards-native-psd-1795816975711/ui-verified.json通过。
+
+1166项Node通过work/craft-canvas-final-node.log。源哈希保持，正式安装引擎/原Adobe路径未改，未发布。嵌套智能对象、全部图层效果/混合/蒙版组合、SKU模板赠品、多语言批量、完整main授权及性能/客户视觉仍待接通或验收，主目标保持active。

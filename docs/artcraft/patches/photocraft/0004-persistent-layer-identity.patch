@@ -1,0 +1,200 @@
+From 2f6d87605ef6435d30144f4abab5b065ae1ca0e0 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Sat, 28 Nov 2026 01:27:59 +0800
+Subject: [PATCH] Expose PSD export identity allocation for cross-session
+ verification
+
+---
+ crates/engine/src/inspect.rs         | 17 +++++++
+ crates/io/src/lib.rs                 |  2 +-
+ crates/io/src/psd_export.rs          |  2 +
+ crates/io/src/psd_export/document.rs | 20 +-------
+ crates/io/src/psd_export/identity.rs | 68 ++++++++++++++++++++++++++++
+ 5 files changed, 90 insertions(+), 19 deletions(-)
+ create mode 100644 crates/io/src/psd_export/identity.rs
+
+diff --git a/crates/engine/src/inspect.rs b/crates/engine/src/inspect.rs
+index 8dd9819..19d6953 100644
+--- a/crates/engine/src/inspect.rs
++++ b/crates/engine/src/inspect.rs
+@@ -40,6 +40,8 @@ fn document_with(d: &DocState, detail: bool) -> Value {
+     let doc = &d.doc;
+     let selected = d.selected_layers();
+     let instances = smart_instances(&doc.layers);
++    let mut psd_ids: Vec<_> = photocraft_io::psd_layer_ids(doc).into_iter().collect();
++    psd_ids.sort_by_key(|(id, _)| id.0);
+     json!({
+         "name": doc.name,
+         "path": &d.path,
+@@ -54,6 +56,9 @@ fn document_with(d: &DocState, detail: bool) -> Value {
+         "hasSelection": doc.selection.is_some(),
+         "selectionBounds": doc.selection.as_ref().map(|s| { let r = s.content_bounds(); [r.x0, r.y0, r.width() as i32, r.height() as i32] }),
+         "layers": doc.layers.iter().rev().map(|l| layer_sel(l, &selected, &instances, Some(&doc.metadata), detail)).collect::<Vec<_>>(),
++        // Save-state correspondence, allocated by the exporter itself. Runtime handles may
++        // change after PSD import; consumers must not use them as durable file identities.
++        "psdExportLayerIds": psd_ids.into_iter().map(|(id, psd)| json!({"id": id.0, "psdId": psd})).collect::<Vec<_>>(),
+         "history": d.history.entries(),
+         "historySource": crate::history_source_cmds::source_json(d),
+         "snapshots": d.snapshots.iter().map(|snap| json!({"id": snap.id, "name": snap.name})).collect::<Vec<_>>(),
+@@ -116,6 +121,7 @@ fn layer_sel(
+     });
+     let mut v = json!({
+         "id": l.id.0,
++        "psdId": l.psd_id,
+         "name": l.name,
+         "kind": l.content.kind_name(),
+         "visible": l.visible,
+@@ -232,6 +238,17 @@ mod tests {
+     use photocraft_color::PixelFormat;
+     use photocraft_doc::{LayerMask, Path, VectorMask};
+ 
++    #[test]
++    fn inspection_distinguishes_runtime_handle_and_persistent_psd_id() {
++        let mut imported = Layer::new("Same name", LayerContent::Text(Default::default()));
++        imported.psd_id = Some(42);
++        let new = Layer::new("Same name", LayerContent::Text(Default::default()));
++        assert_eq!(layer(&imported)["psdId"], 42);
++        assert_eq!(layer_detail(&imported)["id"], imported.id.0);
++        assert!(layer(&new)["psdId"].is_null());
++        assert_ne!(layer(&new)["id"], layer(&imported)["id"]);
++    }
++
+     #[test]
+     fn layer_inspect_reports_all_lock_flags() {
+         let mut lyr = Layer::new("Locked text", LayerContent::Text(Default::default()));
+diff --git a/crates/io/src/lib.rs b/crates/io/src/lib.rs
+index b5d01f8..612a2e1 100644
+--- a/crates/io/src/lib.rs
++++ b/crates/io/src/lib.rs
+@@ -107,7 +107,7 @@ pub use png_steps::PngImport;
+ // Re-exported for the `flat_open_bench` example, which times the tile-building phase of a flat open.
+ #[doc(hidden)]
+ pub use flat::image_to_document;
+-pub use psd_export::{PsdExportOptions, document_to_psd, document_to_psd_with};
++pub use psd_export::{PsdExportOptions, document_to_psd, document_to_psd_with, psd_layer_ids};
+ pub use psd_import::{psd_to_document, psd_to_document_with};
+ 
+ /// Errors from import/export.
+diff --git a/crates/io/src/psd_export.rs b/crates/io/src/psd_export.rs
+index 8984de4..6b21745 100644
+--- a/crates/io/src/psd_export.rs
++++ b/crates/io/src/psd_export.rs
+@@ -18,8 +18,10 @@ use crate::psd_import::REGENERATED;
+ mod banded;
+ mod document;
+ mod estimate;
++mod identity;
+ mod merged;
+ mod resources;
++pub use identity::psd_layer_ids;
+ mod smart;
+ mod stage;
+ pub(crate) use stage::STAGE_DOCUMENTS_FROM;
+diff --git a/crates/io/src/psd_export/document.rs b/crates/io/src/psd_export/document.rs
+index fb09a54..2ef767c 100644
+--- a/crates/io/src/psd_export/document.rs
++++ b/crates/io/src/psd_export/document.rs
+@@ -424,24 +424,8 @@ fn index_layer_ids_and_text(doc: &Document, ex: &mut Ex<'_>) {
+     // `psd_id`s, number the rest after them; dividers come after all.
+     {
+         let walk = doc.walk();
+-        let mut used = std::collections::HashSet::new();
+-        for (_, _, l) in &walk {
+-            if let Some(id) = l.psd_id
+-                && used.insert(id)
+-            {
+-                ex.layer_ids.insert(l.id, id);
+-            }
+-        }
+-        let mut next = 1u32;
+-        for (_, _, l) in &walk {
+-            if let std::collections::hash_map::Entry::Vacant(e) = ex.layer_ids.entry(l.id) {
+-                while used.contains(&next) {
+-                    next += 1;
+-                }
+-                used.insert(next);
+-                e.insert(next);
+-            }
+-        }
++        ex.layer_ids = super::psd_layer_ids(doc);
++        let used: std::collections::HashSet<_> = ex.layer_ids.values().copied().collect();
+         ex.next_id = used.iter().copied().max().unwrap_or(0);
+         ex.used_ids = used;
+         // Text objects' number in the generated `Txt2` (#1348): a preserved `TySh` keeps the
+diff --git a/crates/io/src/psd_export/identity.rs b/crates/io/src/psd_export/identity.rs
+new file mode 100644
+index 0000000..c95a3bf
+--- /dev/null
++++ b/crates/io/src/psd_export/identity.rs
+@@ -0,0 +1,68 @@
++//! The exact runtime-layer → PSD `lyid` allocation used by export.
++use photocraft_doc::{Document, LayerId};
++use std::collections::{HashMap, HashSet};
++
++/// Imported unique IDs are retained; new or duplicate IDs receive free positive numbers.
++/// This describes a particular document state, not a durable runtime handle. A deleted
++/// layer's PSD ID can be reused by a new layer in the next save.
++pub fn psd_layer_ids(doc: &Document) -> HashMap<LayerId, u32> {
++    let walk = doc.walk();
++    let mut ids = HashMap::new();
++    let mut used = HashSet::new();
++    for (_, _, layer) in &walk {
++        if let Some(id) = layer.psd_id
++            && used.insert(id)
++        {
++            ids.insert(layer.id, id);
++        }
++    }
++    let mut next = 1u32;
++    for (_, _, layer) in &walk {
++        if let std::collections::hash_map::Entry::Vacant(entry) = ids.entry(layer.id) {
++            while used.contains(&next) {
++                next = next.wrapping_add(1).max(1);
++            }
++            used.insert(next);
++            entry.insert(next);
++        }
++    }
++    ids
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use photocraft_color::{ColorMode, SampleType};
++    use photocraft_doc::{Layer, LayerContent};
++    use photocraft_geom::Size;
++
++    #[test]
++    fn allocator_matches_actual_export_after_delete_and_creation() {
++        let mut doc = Document::new("Identity", Size::new(8, 8), ColorMode::Rgb, SampleType::U8);
++        let mut retained = Layer::new("Same name", LayerContent::Text(Default::default()));
++        retained.psd_id = Some(2);
++        let retained_id = retained.id;
++        let mut high = Layer::new("Same name", LayerContent::Text(Default::default()));
++        high.psd_id = Some(u32::MAX);
++        let high_id = high.id;
++        let mut duplicate = retained.clone();
++        duplicate.id = LayerId::fresh();
++        let duplicate_id = duplicate.id;
++        let new = Layer::new("Same name", LayerContent::Text(Default::default()));
++        let new_id = new.id;
++        doc.layers = vec![retained, high, duplicate, new];
++        let ids = psd_layer_ids(&doc);
++        assert_eq!(ids[&retained_id], 2);
++        assert_eq!(ids[&high_id], u32::MAX);
++        assert_ne!(ids[&duplicate_id], 2);
++        assert_eq!(ids.values().collect::<HashSet<_>>().len(), 4);
++        let file = super::super::document_to_psd(&doc).unwrap();
++        let exported: HashSet<_> = file.layer_info.unwrap().layers.iter().filter_map(|l| l.layer_id()).collect();
++        assert_eq!(exported, ids.values().copied().collect());
++        doc.layers.retain(|layer| layer.id != duplicate_id);
++        let after = psd_layer_ids(&doc);
++        assert_eq!(after[&retained_id], 2);
++        assert_eq!(after[&high_id], u32::MAX);
++        assert_ne!(after[&new_id], 2);
++    }
++}
+-- 
+2.56.0.windows.4
+

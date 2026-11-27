@@ -84,3 +84,9 @@ PhotoCraft制作仍因font_style重开丢失失败，不交付成功收据；同
 普通旧文字与新增文字共同绑定的PhotoCraft实际助手原生预览已通过像素核对，制作仍因font_style重开失败。后台预览与制作现共用源校验/执行代码；VectorCraft组合普通改字、新增、字体修改、隐藏/清除及混合价格分段已完成保存重开/JPG，重开PNG与预览像素相等。其他入口和复杂组合仍未全部验收。
 
 PhotoCraft含清除的组合计划另发现运行时ID在重开时重编号：实际PSD持久lyid有保留，当前适配层尚未接入跨会话映射，因此严格核验继续拒绝，不能当成内容损坏或忽略ID放行。1101项Node及原新增后台回归通过；详细复现与边界见新增文字验收记录本轮追加。集成分支未发布。
+
+## PhotoCraft 持久身份源码补丁（待编译）
+
+新增 `patches/photocraft/0004-persistent-layer-identity.patch`，引擎源码提交 `2f6d87605ef6435d30144f4abab5b065ae1ca0e0`。节点返回导入的 `psdId`（新对象为 null）；文档返回 `psdExportLayerIds: [{id, psdId}]`，复用实际 PSD 保存器的同一分配函数，避免适配层按名称、顺序或猜测规则推算。分配表描述当前保存状态，不能把已删除层的持久 ID 复用误认为对象延续。表按运行时 ID 排序，以保持重复查询确定性。
+
+源码新增导出器一致性和 inspect 身份专项，覆盖重名、重复导入 ID、新对象、删除、最大 u32 ID；rustfmt 与 diff 检查通过。尝试 `cargo test -p photocraft-io allocator_matches_actual_export_after_delete_and_creation` 仍在依赖构建阶段因缺 MSVC `link.exe` 失败，日志 `work/photocraft-identity-source-test.log`。测试未运行，补丁未编译、未替换安装引擎；适配层仍严格拒绝原有运行时 ID 不一致，尚未将该接口接入制作。font_style 丢失及全部业务验收仍未解决。

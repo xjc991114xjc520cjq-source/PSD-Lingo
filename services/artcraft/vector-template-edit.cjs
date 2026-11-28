@@ -13,9 +13,11 @@ function preserved(before,after,removed,inserted){
 }
 async function apply(doc,{root,catalog,actions,signal,onProgress}){
  const before=await doc.inspect(),objects=new Map(catalog.objects.map(o=>[o.id,o])),ancestor=require('../../sku-template-plan.cjs').ancestor;
- if(root.document||root.nativeKind==='layer')throw Error('Vector整文档或图层根模板仍待完整属性保留验收，请先选择原生分组');
+ if(root.document&&(root.id!=='@document'||root.steps?.length!==1||root.steps[0].path.length||JSON.stringify(root.box)!==JSON.stringify([0,0,before.width,before.height])))throw Error('Vector整文档模板身份失效');
  if(actions.some(a=>!['text','layout','remove','price-reflow','gift-replace'].includes(a.mode)))throw Error('Vector模板此原生操作尚未完成验收');
- const rootNode=locate(before,root),rootIds=[rootNode.id],inside=subtree(before,rootIds);
+ // Copy complete native layers for a document root, retaining layer-specific
+ // appearance and stacking rather than flattening its contents into a group.
+ const rootIds=root.document?before.raw.layers.map(n=>n.id):[locate(before,root).id];if(!rootIds.length)throw Error('Vector模板没有完整原生根对象');const inside=subtree(before,rootIds);
  const resolved=actions.map(a=>{const o=objects.get(a.objectId);if(!o||!ancestor(root,o)||JSON.stringify(a.steps)!==JSON.stringify(o.steps))throw Error('Vector模板操作不属于批准根对象');const n=locate(before,o);if(!inside.has(n.id))throw Error('Vector模板操作越出原生根对象');return {...a,id:n.id};});
  const gifts=resolved.filter(a=>a.mode==='gift-replace').map(a=>require('./vector-template-gifts.cjs').prepare(before,a));
  const reflows=resolved.filter(a=>a.mode==='price-reflow').map(a=>require('./template-price.cjs').prepare(before,a));

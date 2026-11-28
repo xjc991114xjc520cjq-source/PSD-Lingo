@@ -1,0 +1,276 @@
+diff --git a/crates/doc/src/node/ops.rs b/crates/doc/src/node/ops.rs
+index 415b294..e656460 100644
+--- a/crates/doc/src/node/ops.rs
++++ b/crates/doc/src/node/ops.rs
+@@ -449,7 +449,7 @@ impl Node {
+         // Type and symbols in perspective keep looking the same, moved by `a`.
+         self.transform_projection(a);
+         // Refitting an unplaced gradient only reproduces moves and uniform scales.
+-        if !keeps_gradient_fit(a) && !(sc.keep_fit_when_flat && flattens(a)) {
++        if !(keeps_gradient_fit(a) || sc.keep_fit_when_flat && flattens(a)) {
+             self.pin_gradients();
+         }
+         let k = Scaling::factor(a);
+diff --git a/crates/effects/src/solids/classic.rs b/crates/effects/src/solids/classic.rs
+index 730fb8e..cc8a9af 100644
+--- a/crates/effects/src/solids/classic.rs
++++ b/crates/effects/src/solids/classic.rs
+@@ -138,7 +138,7 @@ pub fn validate(p: &Value) -> Result<(), String> {
+     one_of("surface", &surfaces)?;
+     one_of("shadingColor", &SHADING_COLORS)?;
+     let key = "shadingCustom";
+-    if map.get(key).is_some_and(|v| !v.as_str().is_some_and(|s| parse_hex(s).is_some())) {
++    if map.get(key).is_some_and(|v| v.as_str().is_none_or(|s| parse_hex(s).is_none())) {
+         return Err(format!("`{key}` must be a #rrggbb color"));
+     }
+     Ok(())
+diff --git a/crates/engine/src/cmd.rs b/crates/engine/src/cmd.rs
+index 72e33b8..eafb67f 100644
+--- a/crates/engine/src/cmd.rs
++++ b/crates/engine/src/cmd.rs
+@@ -230,9 +230,9 @@ pub fn has_multi(s: &Session) -> std::result::Result<(), String> {
+ /// isolated inside them counts.
+ pub(crate) fn ordinary_isolation(st: &crate::DocState) -> Option<vectorcraft_doc::NodeId> {
+     st.isolation.filter(|l| {
+-        !st.doc.pattern_edit.as_ref().is_some_and(|e| e.layer == *l)
+-            && !st.doc.mask_edit.as_ref().is_some_and(|e| e.layer == *l)
+-            && !st.doc.symbol_edit.as_ref().is_some_and(|e| e.layer == *l)
++        st.doc.pattern_edit.as_ref().is_none_or(|e| e.layer != *l)
++            && st.doc.mask_edit.as_ref().is_none_or(|e| e.layer != *l)
++            && st.doc.symbol_edit.as_ref().is_none_or(|e| e.layer != *l)
+     })
+ }
+ /// Objects are selected ([`has_selection`]), and in isolation mode ([`ordinary_isolation`]) at
+diff --git a/crates/engine/src/cmd/expand.rs b/crates/engine/src/cmd/expand.rs
+index 935d5e9..d001a45 100644
+--- a/crates/engine/src/cmd/expand.rs
++++ b/crates/engine/src/cmd/expand.rs
+@@ -750,10 +750,10 @@ fn expand_live_with_transparent_image_patterns(
+             return;
+         }
+         match &n.kind {
+-            NodeKind::Blend { .. } | NodeKind::Envelope { .. } | NodeKind::Repeat(_) | NodeKind::Intertwine { .. } => {
+-                if holds_transparent_image_patterns(d, n, see_through, colorize, levels) {
+-                    out.push(n.id);
+-                }
++            NodeKind::Blend { .. } | NodeKind::Envelope { .. } | NodeKind::Repeat(_) | NodeKind::Intertwine { .. }
++                if holds_transparent_image_patterns(d, n, see_through, colorize, levels) =>
++            {
++                out.push(n.id)
+             }
+             NodeKind::Group { children, .. } | NodeKind::Layer { children, .. } => {
+                 children.iter().for_each(|c| outermost(d, c, see_through, colorize, levels, out));
+diff --git a/crates/engine/src/cmd/fileio/screens.rs b/crates/engine/src/cmd/fileio/screens.rs
+index 56c0d80..0f6f9b8 100644
+--- a/crates/engine/src/cmd/fileio/screens.rs
++++ b/crates/engine/src/cmd/fileio/screens.rs
+@@ -1065,7 +1065,7 @@ fn encode_and_write(export: ScreenExport, writer: &mut dyn FnMut(&str, &[u8]) ->
+         // The steps are the files: an encoder's own steps (artboards, pages) are not reported.
+         let (bytes, notes) = vectorcraft_doc::cancel::quiet(|| encode_with_warnings(doc, format, options))?;
+         for w in notes {
+-            if !(bleed_on_page && w == super::pdf::BLEED_LEFT_OUT) && !warnings.contains(&w) {
++            if !(bleed_on_page && w == super::pdf::BLEED_LEFT_OUT || warnings.contains(&w)) {
+                 warnings.push(w);
+             }
+         }
+diff --git a/crates/engine/src/cmd/textedit.rs b/crates/engine/src/cmd/textedit.rs
+index 00f1dd8..2e7f9f4 100644
+--- a/crates/engine/src/cmd/textedit.rs
++++ b/crates/engine/src/cmd/textedit.rs
+@@ -1688,7 +1688,7 @@ pub(crate) fn editing_range(s: &mut Session) -> Result<Option<(NodeId, usize, us
+ pub(crate) fn editing_story(s: &Session) -> Vec<NodeId> {
+     let o = s.tool_options();
+     let Some(id) = o.get("editing").and_then(Value::as_u64).map(NodeId) else { return vec![] };
+-    if !o.get("story").and_then(Value::as_array).is_some_and(|ids| !ids.is_empty()) {
++    if o.get("story").and_then(Value::as_array).is_none_or(|ids| ids.is_empty()) {
+         return vec![];
+     }
+     s.active().map(|st| super::threads::story_of(&st.doc, id)).unwrap_or_default()
+diff --git a/crates/engine/src/tooling.rs b/crates/engine/src/tooling.rs
+index b222f32..d386257 100644
+--- a/crates/engine/src/tooling.rs
++++ b/crates/engine/src/tooling.rs
+@@ -491,7 +491,7 @@ impl Session {
+     /// over) been made, and the edit they started on another thread applied?
+     pub fn input_applied(&self, from: u64, to: u64) -> bool {
+         let ours = |n: &u64| (from..to).contains(n);
+-        !self.held_input.iter().any(|(n, ..)| ours(n)) && !(self.tool_edit_pending() && self.edit_started_by.as_ref().is_some_and(ours))
++        !(self.held_input.iter().any(|(n, ..)| ours(n)) || self.tool_edit_pending() && self.edit_started_by.as_ref().is_some_and(ours))
+     }
+ 
+     /// After event `n` was made: the event that started the edit being computed, if one is.
+diff --git a/crates/eps/src/import/ai/read/masks.rs b/crates/eps/src/import/ai/read/masks.rs
+index a7e8356..dd34a19 100644
+--- a/crates/eps/src/import/ai/read/masks.rs
++++ b/crates/eps/src/import/ai/read/masks.rs
+@@ -106,7 +106,7 @@ impl Reader<'_> {
+ 
+     /// `MB`: the masked objects end.
+     fn end_multi_mask(&mut self) -> Result<(), String> {
+-        if !self.multi_mask.as_ref().is_some_and(|m| m.mask.is_some()) {
++        if self.multi_mask.as_ref().is_none_or(|m| m.mask.is_none()) {
+             return Err("a multi-layer mask's operators are out of order".into());
+         }
+         self.wrap_masked()?;
+diff --git a/crates/eps/src/import/native/compare.rs b/crates/eps/src/import/native/compare.rs
+index 34f458f..369cdfe 100644
+--- a/crates/eps/src/import/native/compare.rs
++++ b/crates/eps/src/import/native/compare.rs
+@@ -802,7 +802,7 @@ fn shares(marks: &[bool], w: usize, h: usize, rects: &[Rect]) -> Vec<f64> {
+         .iter()
+         .map(|r| pixel_box(r, w, h))
+         .try_fold(0usize, |n, (x0, y0, x1, y1)| n.checked_add(x1.saturating_sub(x0).checked_mul(y1.saturating_sub(y0))?));
+-    if !few.is_some_and(|n| n <= w * h) {
++    if few.is_none_or(|n| n > w * h) {
+         let counted = Shares::of(marks, w, h);
+         return rects.iter().map(|r| counted.share(r)).collect();
+     }
+diff --git a/crates/eps/src/legacy_ai.rs b/crates/eps/src/legacy_ai.rs
+index 68c7610..ed5cc45 100644
+--- a/crates/eps/src/legacy_ai.rs
++++ b/crates/eps/src/legacy_ai.rs
+@@ -168,7 +168,7 @@ pub fn writes_image_mask(doc: &Document, n: &Node) -> bool {
+             .is_some_and(|(w, h)| w > 0 && h > 0 && u64::from(w) * u64::from(h) <= MAX_IMAGE_PIXELS)
+     };
+     matches!(n.extras().colorize.as_deref(), Some(Paint::Solid { .. }))
+-        && !n.extras().mask.as_ref().is_some_and(|m| !m.disabled)
++        && n.extras().mask.as_ref().is_none_or(|m| m.disabled)
+         && doc
+             .image_blob(im)
+             .is_some_and(|b| b.takes_colorize() && fits(&b.bytes) && b.coverage().is_some_and(|(_, _, c)| c.iter().all(|&v| v == 0 || v == 255)))
+diff --git a/crates/js/src/heap.rs b/crates/js/src/heap.rs
+index dea53c5..a98caf2 100644
+--- a/crates/js/src/heap.rs
++++ b/crates/js/src/heap.rs
+@@ -643,11 +643,7 @@ fn trace_object(o: &Object, work: &mut Vec<u32>, strings: &mut StringSizes) -> u
+         }
+         Class::Arguments(map) => work.push(map.env.0),
+         Class::String(s) => strings.add(s),
+-        Class::RegExp(re) => {
+-            if strings.seen.insert(Rc::as_ptr(re) as *const () as usize) {
+-                strings.bytes += re.heap_bytes();
+-            }
+-        }
++        Class::RegExp(re) if strings.seen.insert(Rc::as_ptr(re) as *const () as usize) => strings.bytes += re.heap_bytes(),
+         Class::ForIn(state) => {
+             work.extend(state.object.iter().map(|o| o.0));
+             strings.bytes += state.keys.iter().map(|k| string_bytes(k.len())).sum::<usize>();
+diff --git a/crates/js/src/xml.rs b/crates/js/src/xml.rs
+index 9dc6d71..30a46cb2 100644
+--- a/crates/js/src/xml.rs
++++ b/crates/js/src/xml.rs
+@@ -292,7 +292,7 @@ pub(crate) fn ns_binding_allowed(prefix: &[u16], uri: &[u16]) -> bool {
+ /// no attribute in no namespace is named `xmlns`.
+ pub(crate) fn xml_name_writable(name: &XmlName, attribute: bool) -> bool {
+     let uri = name.uri.as_deref().unwrap_or_default();
+-    !units_are(uri, XMLNS_URI) && !(attribute && uri.is_empty() && units_are(&name.local, "xmlns"))
++    !(units_are(uri, XMLNS_URI) || attribute && uri.is_empty() && units_are(&name.local, "xmlns"))
+ }
+ 
+ fn units_are(units: &[u16], text: &str) -> bool {
+diff --git a/crates/text/src/layout/flow.rs b/crates/text/src/layout/flow.rs
+index da264d2..23fcaac 100644
+--- a/crates/text/src/layout/flow.rs
++++ b/crates/text/src/layout/flow.rs
+@@ -809,7 +809,7 @@ fn tab_glyph<'p>(
+ ) -> (f64, &'p str) {
+     let sg = &paragraph.sg;
+     // The tab of a list marker keeps the width `prepend_marker` gave it.
+-    if !sg.get(glyph_index).is_some_and(|g| g.len > 0) {
++    if sg.get(glyph_index).is_none_or(|g| g.len == 0) {
+         return (advance, "");
+     }
+     let (advance, leader) = tab_advance(&paragraph.para.tabs, tab_origin, x - tab_shift, sg.get(glyph_index + 1..line.trimmed).unwrap_or_default());
+diff --git a/crates/tools/src/addons/enclosing_lasso.rs b/crates/tools/src/addons/enclosing_lasso.rs
+index 9b92f08..623e605 100644
+--- a/crates/tools/src/addons/enclosing_lasso.rs
++++ b/crates/tools/src/addons/enclosing_lasso.rs
+@@ -114,16 +114,14 @@ impl Tool for EnclosingLassoTool {
+                 self.points = vec![ev.pos];
+                 self.active = true;
+             }
+-            PointerKind::Drag if self.active => {
+-                if self.points.last().is_none_or(|p| p.distance(ev.pos) >= cx.tol(1.0)) {
+-                    // Cancel rather than testing a truncated loop that could select other art.
+-                    if self.points.len() >= MAX_POINTS {
+-                        self.active = false;
+-                        self.points.clear();
+-                        return vec![];
+-                    }
+-                    self.points.push(ev.pos);
++            PointerKind::Drag if self.active && self.points.last().is_none_or(|p| p.distance(ev.pos) >= cx.tol(1.0)) => {
++                // Cancel rather than testing a truncated loop that could select other art.
++                if self.points.len() >= MAX_POINTS {
++                    self.active = false;
++                    self.points.clear();
++                    return vec![];
+                 }
++                self.points.push(ev.pos);
+             }
+             PointerKind::Up if self.active => {
+                 self.active = false;
+diff --git a/crates/trace/src/logo/pipeline.rs b/crates/trace/src/logo/pipeline.rs
+index b8382c5..dce7e5e 100644
+--- a/crates/trace/src/logo/pipeline.rs
++++ b/crates/trace/src/logo/pipeline.rs
+@@ -523,7 +523,7 @@ pub(crate) fn trace_logo(img: &Raster, params: &TraceParams, max_anchors: usize)
+             }
+             // Holes are cut only under Ignore White or with no white class; otherwise white and the other colors are
+             // traced as their own shapes.
+-            if a2 >= 0.0 && !(params.ignore_white || !own_white) {
++            if a2 >= 0.0 && !params.ignore_white && own_white {
+                 continue;
+             }
+             // More real outlines than we will fit is refused, not silently truncated.
+diff --git a/crates/ui-egui/src/dialogs/script_run.rs b/crates/ui-egui/src/dialogs/script_run.rs
+index 8f5e3b1..70c4b74 100644
+--- a/crates/ui-egui/src/dialogs/script_run.rs
++++ b/crates/ui-egui/src/dialogs/script_run.rs
+@@ -186,7 +186,7 @@ pub(crate) fn ask_to_close(app: &mut VectorcraftApp) {
+ /// script's dialog it was asked over once the run no longer waits at that dialog, so Cancel does
+ /// not show it again.
+ pub(crate) fn settle_close(app: &mut VectorcraftApp) {
+-    if !app.ui.dialog.as_ref().is_some_and(|d| d.kind == CLOSE_KIND) {
++    if app.ui.dialog.as_ref().is_none_or(|d| d.kind != CLOSE_KIND) {
+         return;
+     }
+     if !app.session.script_running() {
+diff --git a/crates/ui-egui/src/panels/layers/tests.rs b/crates/ui-egui/src/panels/layers/tests.rs
+index 2127789..2e112bb 100644
+--- a/crates/ui-egui/src/panels/layers/tests.rs
++++ b/crates/ui-egui/src/panels/layers/tests.rs
+@@ -217,11 +217,7 @@ fn italic_names(app: &mut VectorcraftApp, ctx: &egui::Context) -> Vec<String> {
+     out.textures_delta.clear();
+     fn collect(shape: &egui::Shape, names: &mut Vec<String>) {
+         match shape {
+-            egui::Shape::Text(t) => {
+-                if t.galley.job.sections.iter().any(|s| s.format.italics) {
+-                    names.push(t.galley.text().to_string());
+-                }
+-            }
++            egui::Shape::Text(t) if t.galley.job.sections.iter().any(|s| s.format.italics) => names.push(t.galley.text().to_string()),
+             egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| collect(s, names)),
+             _ => {}
+         }
+diff --git a/crates/ui-egui/src/placing.rs b/crates/ui-egui/src/placing.rs
+index 3eacb28..a0dd66b 100644
+--- a/crates/ui-egui/src/placing.rs
++++ b/crates/ui-egui/src/placing.rs
+@@ -394,7 +394,7 @@ pub fn poll(app: &mut VectorcraftApp) {
+         }
+         p.scope.clone().run(|| finish(app, &p, r));
+         if let Some(chain) = p.chain
+-            && !app.placing.swatch_paste.as_ref().is_some_and(|waiting| waiting.chain == chain)
++            && app.placing.swatch_paste.as_ref().is_none_or(|waiting| waiting.chain != chain)
+         {
+             finish_chain(app, chain);
+         }
+@@ -567,7 +567,7 @@ pub(crate) fn settle_swatch_paste(app: &mut VectorcraftApp) {
+ 
+ /// Run the command confirmed by the deferred paste's Swatch Conflict dialog.
+ pub(crate) fn confirm_swatch_paste(app: &mut VectorcraftApp, id: &str, params: Value, token: Option<u64>) -> Result<Value, String> {
+-    if !app.placing.swatch_paste.as_ref().is_some_and(|waiting| Some(waiting.chain) == token) {
++    if app.placing.swatch_paste.as_ref().is_none_or(|waiting| Some(waiting.chain) != token) {
+         if token.is_some() || app.placing.swatch_paste.is_some() {
+             cancel_swatch_paste(app);
+             return Err("the deferred paste is no longer available".into());

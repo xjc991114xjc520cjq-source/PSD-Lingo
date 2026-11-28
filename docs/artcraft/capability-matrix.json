@@ -1622,7 +1622,7 @@
     "corpusLog": "work/photo-vector-padding-corpus.log"
   },
   "vectorProductTemplate": {
-    "status": "bounded-real-UI-and-native-AI-group-template-verified;full-goal-incomplete",
+    "status": "bounded-real-UI-native-group-layer-document-template-verified;full-goal-incomplete",
     "evidence": [
       "work/evidence/vector-template-ui-1795838220078/verified.json",
       "work/evidence/vector-template-native-1795837621465/verified.json",
@@ -1630,7 +1630,21 @@
       "work/evidence/vector-template-gifts-1795839536154/verified.json",
       "work/evidence/vector-template-gifts-slots-1795839503926/verified.json",
       "work/evidence/vector-template-ui-slots-1795839830466/verified.json",
-      "work/evidence/vector-template-price-1795840055871/verified.json"
+      "work/evidence/vector-template-price-1795840055871/verified.json",
+      "work/evidence/vector-template-native-layer-1795841152741/verified.json",
+      "work/evidence/vector-template-native-document-1795841152741/verified.json",
+      "work/evidence/vector-template-ui-layer-slots-1795841179023/verified.json",
+      "work/evidence/vector-template-ui-document-slots-1795841320012/verified.json",
+      "work/evidence/vector-template-ui-group-price-auto-1795842266029/verified.json",
+      "work/evidence/vector-template-ui-group-price-manual-1795842266060/verified.json",
+      "work/evidence/vector-template-ui-group-multi-files-1795842632394/verified.json",
+      "work/evidence/vector-template-ui-group-multi-roots-1795842721272/verified.json",
+      "work/evidence/vector-template-ui-layer-slots-1795842987817/verified.json",
+      "work/evidence/vector-template-ui-document-slots-1795842987818/verified.json",
+      "work/evidence/vector-template-ui-group-price-auto-1795843033010/verified.json",
+      "work/evidence/vector-template-ui-group-price-manual-1795843033009/verified.json",
+      "work/evidence/vector-template-ui-group-multi-roots-1795843091294/verified.json",
+      "work/evidence/vector-template-ui-group-multi-files-1795843091270/verified.json"
     ],
     "gates": {
       "nodePassed": 1203,
@@ -1641,26 +1655,28 @@
       "review": "deterministic-transport-not-customer-visual-acceptance",
       "homeFileList": "058ccfc;real-Craft-UI-after-agent-and-restoration-visible",
       "gifts": "real-XLSX-native-dynamic-single-double-empty-note-and-transparent-PNG;real-UI-two-boards-recovery-export",
-      "priceReflowLayout": "real-native-XLSX-approved-auto-cleanup-reflow-and-manual-half-scale;UI-pending"
+      "priceReflowLayout": "real-native-XLSX-approved-auto-cleanup-reflow/manual-half-scale;real-auto-and-manual-UI-recovery-preview-export-at-original-scale",
+      "layerAndDocumentRoots": "native-complete-layers;full-snapshot-and-PNG-reopen;80-percent-scale;real-slots-UI-recovery-export",
+      "multiTemplates": "real-same-AI-two-roots-and-independent-two-AI-files;slots;stable-board-ID;recovery;final-marker-JPG;cached-template-drift-rejected"
     },
     "pending": [
       "appearance",
-      "document-and-layer-roots",
       "board-deletion",
-      "multiple-template-combinations",
-      "layout-and-price-reflow-native-specials",
       "full-SKU-multilingual",
       "full-main-agent-model-adobe-regression",
       "entire-goal",
       "complex-nested-and-shared-resource-template-combinations",
-      "price-reflow-layout-complete-UI"
+      "all-layer-appearance-effects-and-document-guides-combinations",
+      "full-Vector-source-quality-gates",
+      "price-layout-all-scaling-and-nested-combinations",
+      "multi-template-all-nested-layer-document-and-multi-source-combinations"
     ],
     "adobe": "retained;not-invoked",
     "layerRootFailure": {
-      "status": "incomplete;production-rejection-retained",
+      "status": "fixed-in-patch0003;bounded-real-native-and-UI-passed",
       "log": "work/vector-template-layer-root.log",
-      "cause": "edit.dropSelection roots_of filters native layers;no copied bounds",
-      "next": "native-complete-layer-copy-with-attributes-and-resources"
+      "cause": "edit.dropSelection roots_of filtered native layers",
+      "patch": "docs/artcraft/patches/vectorcraft/0003-complete-native-layer-copy.patch"
     }
   },
   "vectorTemplateGifts": {
@@ -1693,5 +1709,48 @@
       "work/evidence/vector-template-gifts-1795839536154/verified.json",
       "work/evidence/vector-template-gifts-slots-1795839503926/verified.json"
     ]
+  },
+  "vectorCompleteLayerCopy": {
+    "status": "bounded-native-and-UI-verified;source-CI-13-steps-passed",
+    "binarySha256": "3AC7D077132F7620DFE63750F852BCB6F678520475C3F6E0855972F7699A5785",
+    "gates": {
+      "engineLibPassed": 5535,
+      "engineLibIgnored": 2,
+      "clipboardPassed": 44,
+      "patchReplay": "byte-exact-and-reverse-check",
+      "nodePassed": 1203,
+      "sourceCi": "all-13-steps-passed;84-workspace-test-suites-18266-passed-0-failed-20-ignored;Wasm-compile-check-only",
+      "groupRegression": "work/evidence/vector-template-ui-group-slots-1795841320024/verified.json",
+      "sourceCiLog": "work/vector-source-ci-round-final.log",
+      "testFixturePatch": "docs/artcraft/patches/vectorcraft/0005-deterministic-japanese-composition-tests.patch",
+      "sourceCiReceipt": "work/vector-source-ci-final-verified.json",
+      "roundingTestPatch": "docs/artcraft/patches/vectorcraft/0006-platform-independent-rounding-oracle.patch"
+    },
+    "fullMainStartup": false,
+    "customerVisualAcceptance": false,
+    "adobe": "retained;not-invoked",
+    "pinnedBinary": "D:/PSD-Lingo/work/artcraft-tested/vectorcraft-0004-3ac7d077.exe",
+    "finalBusinessRegression": "six-real-UI-scenarios-passed;work/vector-final-cli-provenance.json"
+  },
+  "sourceValidationLatest": {
+    "photocraft": {
+      "corpus": "45-suites-7368-passed-0-failed-43-ignored",
+      "log": "work/photo-vector-padding-corpus.log",
+      "sourceCommit": "1fae83482e39d5f10d7129a4e51eb7059f137f1a"
+    },
+    "vectorcraft": {
+      "status": "all-13-CI-steps-passed",
+      "log": "work/vector-source-ci-round-final.log",
+      "indexedNativeSourceFiles": 2765,
+      "isolatedTemporaryGitIndex": true,
+      "installedEngineReplaced": false,
+      "receipt": "work/vector-source-ci-final-verified.json",
+      "sourceIndexTree": "6a4344d2bcc1b029ec38ff261c5df7f68bbca534",
+      "workspaceTestPassed": 18266,
+      "workspaceTestIgnored": 20,
+      "wasm": "compile-check-only",
+      "externalCorpora": "not-fully-verified"
+    },
+    "entireGoalComplete": false
   }
 }

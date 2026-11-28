@@ -1,0 +1,151 @@
+diff --git a/crates/text/src/test_fonts.rs b/crates/text/src/test_fonts.rs
+index aab7f0e..1b70db1 100644
+--- a/crates/text/src/test_fonts.rs
++++ b/crates/text/src/test_fonts.rs
+@@ -1682,3 +1682,56 @@ pub fn svg_font(family: &str, documents: &[(u16, u16, &str)]) -> Option<Vec<u8>>
+     }
+     Some(builder.build())
+ }
++
++/// The family of the deterministic Japanese composition fixture below.
++pub const MOJIKUMI_FAMILY: &str = "Mojikumitest Sans";
++
++/// Original test cmap/metrics over the already bundled OFL Source Sans 3 outlines.
++/// Ideographs advance exactly one em; punctuation has the requested advance in the
++/// font's 1,000 units/em. No installed font or optional craft-fonts checkout is used.
++pub fn mojikumi_font(punctuation_advance: u16) -> Option<Vec<u8>> {
++    use write_fonts::tables::cmap::Cmap;
++    const BASE: &[u8] = include_bytes!("../../../assets/fonts/SourceSans3-Regular.ttf");
++    let font = skrifa::FontRef::new(BASE).ok()?;
++    let charmap = font.charmap();
++    let mapping = [
++        ('一', 'A'),
++        ('二', 'B'),
++        ('三', 'C'),
++        ('四', 'D'),
++        ('五', 'E'),
++        ('六', 'F'),
++        ('七', 'G'),
++        ('。', '.'),
++        ('、', ','),
++        ('「', 'L'),
++        ('」', 'J'),
++        ('，', ','),
++        ('．', '.'),
++    ];
++    let mappings = mapping.into_iter().map(|(c, source)| Some((c, write_fonts::types::GlyphId::new(charmap.map(source)?.to_u32()))));
++    let cmap = Cmap::from_mappings(mappings.collect::<Option<Vec<_>>>()?).ok()?;
++    let name = name_table(&[(1, MOJIKUMI_FAMILY), (2, "Regular"), (4, "Mojikumitest Sans Regular"), (6, "MojikumitestSans-Regular")])?;
++    let mut hmtx = font.table_data(skrifa::Tag::new(b"hmtx"))?.as_bytes().to_vec();
++    let hhea = font.table_data(skrifa::Tag::new(b"hhea"))?;
++    let count = u16::from_be_bytes(hhea.as_bytes().get(34..36)?.try_into().ok()?);
++    for (c, source) in mapping {
++        let gid = usize::try_from(charmap.map(source)?.to_u32()).ok()?;
++        if gid >= usize::from(count) {
++            return None;
++        }
++        let advance = if matches!(c, '一' | '二' | '三' | '四' | '五' | '六' | '七') { 1000_u16 } else { punctuation_advance };
++        hmtx.get_mut(gid * 4..gid * 4 + 2)?.copy_from_slice(&advance.to_be_bytes());
++    }
++    let mut builder = FontBuilder::new();
++    builder.add_table(&cmap).ok()?;
++    builder.add_raw(Tag::new(b"name"), name);
++    builder.add_raw(Tag::new(b"hmtx"), hmtx);
++    for r in font.table_directory.table_records() {
++        let tag = Tag::new(&r.tag().to_be_bytes());
++        if !matches!(&tag.to_be_bytes(), b"GSUB" | b"GPOS" | b"kern") && !builder.contains(tag) {
++            builder.add_raw(tag, font.table_data(r.tag())?.as_bytes());
++        }
++    }
++    Some(builder.build())
++}
+diff --git a/crates/text/src/tests/vertical.rs b/crates/text/src/tests/vertical.rs
+index 2bc1c2f..509ac83 100644
+--- a/crates/text/src/tests/vertical.rs
++++ b/crates/text/src/tests/vertical.rs
+@@ -926,21 +926,22 @@ fn upright_glyphs_follow_the_fonts_vertical_metrics() {
+ /// Mojikumi (JLREQ 3.1): with Line-end Punctuation Half Width, a closing mark ending a line is set
+ /// half width, a closing mark followed by punctuation loses the space after it, and an opening
+ /// bracket after another loses the space before it; vertical type the same way down the column.
+-/// Needs a font with full-width Japanese punctuation (skipped without one).
++/// Uses a generated exact-em font, independent of installed fallback metrics.
+ #[test]
+ fn mojikumi_halves_line_end_and_consecutive_punctuation() {
++    use crate::test_fonts::{MOJIKUMI_FAMILY, mojikumi_font};
++    let db = FontDb::with_font_dirs(vec![]);
++    assert!(db.add_font(mojikumi_font(1000).unwrap()) > 0);
+     use vectorcraft_doc::Mojikumi;
+     let lay = |text: &str, m: Mojikumi, vertical_type: bool| {
+-        let mut t = TextObject::point(Point::ZERO, text, CharStyle { size: 20.0, ..CharStyle::default() });
++        let mut t = TextObject::point(Point::ZERO, text, CharStyle { size: 20.0, font_family: MOJIKUMI_FAMILY.into(), ..CharStyle::default() });
+         t.xf = Affine::IDENTITY;
+         t.vertical = vertical_type;
+         t.para.mojikumi = m;
+-        layout(FontDb::global(), &t)
++        layout(&db, &t)
+     };
+     let solid = lay("一。", Mojikumi::None, false);
+-    if (solid.glyphs[1].advance - 20.0).abs() > 2.0 {
+-        return; // no font with full-width punctuation here
+-    }
++    assert_eq!(solid.glyphs[1].advance, 20.0);
+     for vertical_type in [false, true] {
+         let adv = |text: &str, m| lay(text, m, vertical_type).glyphs.iter().map(|g| g.advance).collect::<Vec<_>>();
+         // Line end: 。 half width.
+@@ -1080,13 +1081,16 @@ fn mojikumi_sets_an_opening_bracket_flush_at_the_start_of_a_wrapped_line() {
+ /// a full stop that is the fifth character stays inside (None, Standard) or hangs while the four
+ /// before it fill the measure (Forced). Closing brackets don't hang. Horizontal and vertical, with
+ /// Line-end Punctuation Half Width (the hanging mark is half width). Needs a font with full-width
+-/// Japanese punctuation (skipped without one).
++/// Japanese punctuation provided by a generated exact-em font.
+ #[test]
+ fn burasagari_hangs_a_comma_or_full_stop_outside_the_line() {
++    use crate::test_fonts::{MOJIKUMI_FAMILY, mojikumi_font};
++    let db = FontDb::with_font_dirs(vec![]);
++    assert!(db.add_font(mojikumi_font(1000).unwrap()) > 0);
+     use vectorcraft_doc::{Burasagari, Mojikumi};
+     // 20 pt type, justified, in a frame five ems along the lines.
+     let lay = |text: &str, b: Burasagari, vertical_type: bool| {
+-        let mut t = TextObject::point(Point::ZERO, text, CharStyle { size: 20.0, ..CharStyle::default() });
++        let mut t = TextObject::point(Point::ZERO, text, CharStyle { size: 20.0, font_family: MOJIKUMI_FAMILY.into(), ..CharStyle::default() });
+         t.xf = Affine::IDENTITY;
+         t.vertical = vertical_type;
+         t.para.mojikumi = Mojikumi::LineEndHalf;
+@@ -1094,11 +1098,9 @@ fn burasagari_hangs_a_comma_or_full_stop_outside_the_line() {
+         t.para.burasagari = b;
+         let frame = if vertical_type { Rect::new(0.0, 0.0, 200.0, 100.0) } else { Rect::new(0.0, 0.0, 100.0, 200.0) };
+         t.kind = TextKind::Area { frame: PathData::from_bezpath(&frame.to_path(0.1)) };
+-        layout(FontDb::global(), &t)
++        layout(&db, &t)
+     };
+-    if (lay("一、二", Burasagari::None, false).glyphs[1].advance - 20.0).abs() > 2.0 {
+-        return; // no font with full-width punctuation here
+-    }
++    assert_eq!(lay("一、二", Burasagari::None, false).glyphs[1].advance, 20.0);
+     let advances = |l: &TextLayout, n: usize| l.glyphs.iter().take(n).map(|g| (g.advance * 100.0).round() / 100.0).collect::<Vec<_>>();
+     for vertical_type in [false, true] {
+         // 、 as the sixth character.
+@@ -1347,3 +1349,23 @@ fn vertical_optical_to_auto_keeps_the_fonts_pair() {
+     assert_ne!(expected, positions(&unkerned), "the font's A-V pair changes vertical positions");
+     assert_eq!(positions(&mixed), expected, "vertical Optical keeps the A-V font pair across the style boundary");
+ }
++
++/// Near-fullwidth fonts retain their own advance: mojikumi removes half an em,
++/// rather than overwriting the remaining cell with half an em (as Heiti SC exposed).
++#[test]
++fn mojikumi_near_fullwidth_punctuation_retains_its_font_advance() {
++    use crate::test_fonts::{MOJIKUMI_FAMILY, mojikumi_font};
++    use vectorcraft_doc::Mojikumi;
++    let db = FontDb::with_font_dirs(vec![]);
++    assert!(db.add_font(mojikumi_font(950).unwrap()) > 0);
++    for vertical in [false, true] {
++        let mut t = TextObject::point(Point::ZERO, "一。", CharStyle { size: 20.0, font_family: MOJIKUMI_FAMILY.into(), ..CharStyle::default() });
++        t.vertical = vertical;
++        let off = layout(&db, &t);
++        t.para.mojikumi = Mojikumi::LineEndHalf;
++        let on = layout(&db, &t);
++        assert_eq!(off.glyphs[1].font_id, db.face(MOJIKUMI_FAMILY, "Regular").unwrap().id());
++        assert!((off.glyphs[1].advance - 19.0).abs() < 1e-9, "vertical {vertical}: off {} on {}", off.glyphs[1].advance, on.glyphs[1].advance);
++        assert!((off.glyphs[1].advance - on.glyphs[1].advance - 10.0).abs() < 1e-9);
++    }
++}

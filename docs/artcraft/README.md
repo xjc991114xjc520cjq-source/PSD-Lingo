@@ -1,5 +1,9 @@
 # PhotoCraft / VectorCraft 集成验收
 
+当前PhotoCraft 0017完整release语料已自然结束：45套、7368通过、0失败、43忽略，work/photo-vector-padding-corpus.log；后文历史“运行中”或旧失败状态以该终态及capability-matrix.json.sourceValidationLatest为准。Vector完整源码CI已自然退出0，13项门禁全部通过；主test阶段18266通过/0失败/20忽略，Wasm为编译检查，work/vector-source-ci-final-verified.json。未提供的外部语料不认定覆盖。
+
+新增 Vector 完整 layer / @document 模板根：原生保留图层属性/隐藏子层/资源/绘制顺序，实际双同名板价格、双赠品槽位 UI、撤销重做、磁盘项目恢复、AI 重开/逐板 JPG 和80%缩放通过。普通分组新CLI回归通过；源码补丁0003、5535项engine lib及44项clipboard通过。全workspace严格Clippy已通过；完整测试发现两项依赖本机标点字体的精确度量假设，0005改为固定字体并保留精确断言，文字库577通过/1忽略，0006修正舍入测试的跨目标oracle；最终完整CI13项全部通过（主test 18266通过/20忽略）；记录 `practice-records/2026-11-28-vector-template-layer-roots/实施与验收.md`。完整启动/全部组合/其余SKU与性能仍未完成，不发布。
+
 新增Vector需求闭环：两层分组内混合文字+普通/单多行日期，经真实任务服务、实际main计划校验与Craft路由、暂停继续、磁盘项目恢复及同任务再导出；JPG字节一致，独立重读完整混合样式/原对象路径保持。证据 work/evidence/vector-request-1795823899034；共享误称Illustrator回包已合入20762cf重建实测。83项相关Node及Photo双格式回归通过。许可启动/全组合/SKU多语言等仍未完成，未发布。见practice-records/2026-11-28-vector-request-flow/实施与验收.md。
 
 新增：PhotoCraft用户需求直达原生改字已通过PSD/PSB实际installAgent任务服务：4层文字含深层混合、单行/多行日期，重复准备去重、来源校验、导出前暂停继续、保存磁盘恢复后同任务复验/再次JPG字节一致。证据 work/evidence/craft-native-text-1795823459155/{psd,psb}/request-flow/verified.json。仅确定性决策/审验；完整main许可、全部任务边界与其他业务未完成。

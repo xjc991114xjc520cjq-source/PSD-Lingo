@@ -1,0 +1,62 @@
+diff --git a/crates/trace/src/smooth.rs b/crates/trace/src/smooth.rs
+index c449f4f..eaf43be 100644
+--- a/crates/trace/src/smooth.rs
++++ b/crates/trace/src/smooth.rs
+@@ -20,8 +20,8 @@ fn weight_table() -> Vec<f64> {
+     (0..=3 * 255 * 255usize).map(|d2| 1.0 / (1.0 + d2 as f64 / (ALIKE * ALIKE)).powi(2)).collect()
+ }
+ 
+-/// `v` rounded to the nearest level, halves up. The same as `v.round() as u8` for `0 <= v <= 255`,
+-/// without the library call that `round` is on targets that lack a rounding instruction.
++/// `v` rounded to the nearest level, halves up, for `0 <= v <= 255`.
++/// Uses exact half-level comparisons instead of a target-dependent library rounding call.
+ fn level(v: f64) -> u8 {
+     let whole = v as u8;
+     whole.saturating_add(u8::from(v - f64::from(whole) >= 0.5))
+@@ -205,22 +205,34 @@ mod tests {
+     }
+ 
+     #[test]
+-    fn level_is_round_for_every_value_that_can_occur() {
+-        for v in
+-            [0.0, 0.499_999_999_999_999_94, 0.5, 0.500_000_000_000_000_1, 1.499_999_999_999_999_8, 1.5, 127.5, 254.5, 254.999_999_999_999_97, 255.0]
+-        {
+-            assert_eq!(level(v), v.round() as u8, "{v}");
++    fn level_rounds_to_nearest_with_half_up_at_every_boundary() {
++        // Some target libm round implementations turn the predecessor of 0.5
++        // into 1. Use mathematical expectations, not that platform-dependent oracle.
++        for (v, expected) in [
++            (0.0, 0),
++            (0.499_999_999_999_999_94, 0),
++            (0.5, 1),
++            (0.500_000_000_000_000_1, 1),
++            (1.499_999_999_999_999_8, 1),
++            (1.5, 2),
++            (127.5, 128),
++            (254.5, 255),
++            (254.999_999_999_999_97, 255),
++            (255.0, 255),
++        ] {
++            assert_eq!(level(v), expected, "{v}");
+         }
+-        // Values a hair either side of every half, where a wrong rounding would show.
+-        for k in 0..255 {
++        // Explicit expectations on both adjacent representable values and the tie.
++        for k in 0..255_u8 {
+             let half = f64::from(k) + 0.5;
+-            for v in [half, f64::from_bits(half.to_bits() - 1), f64::from_bits(half.to_bits() + 1)] {
+-                assert_eq!(level(v), v.round() as u8, "{v}");
+-            }
++            assert_eq!(level(f64::from_bits(half.to_bits() - 1)), k, "below {half}");
++            assert_eq!(level(half), k + 1, "tie {half}");
++            assert_eq!(level(f64::from_bits(half.to_bits() + 1)), k + 1, "above {half}");
+         }
+-        for i in 0..=255 * 4096u32 {
++        // These binary fractions are exact; integer arithmetic gives the oracle.
++        for i in 0..=255 * 4096_u32 {
+             let v = f64::from(i) / 4096.0;
+-            assert_eq!(level(v), v.round() as u8, "{v}");
++            assert_eq!(level(v), ((i + 2048) / 4096) as u8, "{v}");
+         }
+     }
+ 

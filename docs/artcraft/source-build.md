@@ -54,6 +54,8 @@ PhotoCraft后续追加（2026-11-28，赠品）：b27dc6b5c5391b8fa47a08f3fcca5b
 
 ## VectorCraft 0.24.1独立源码构建
 
+追加完整图层复制补丁0003：保留 layer 属性/子树/资源并按源顺序复制到目标顶层，Sparkit 图层根与整文档根模板接通。engine lib 5535通过/2忽略、clipboard44通过；CLI SHA256 `8BF173A3EE6155B1B99334410028A2F3242921B9EAD1942118FDB1120316165B`，仅进程注入。图层/整文档双同名板、80%缩放、实际双槽UI保存恢复与AI/JPG通过，证据与边界见 `practice-records/2026-11-28-vector-template-layer-roots/实施与验收.md`。全源码CI初次fmt通过、Clippy逐轮揭示原有守卫告警；0004仅等价整理18个文件中的守卫，未放宽lint，最终fmt及全workspace严格Clippy通过（work/vector-source-ci-guards5.log），完整测试首次编译及其余门禁未完成，不得记为全门禁通过。源包仍非独立Git库，补丁切片精确重放，不提交引擎二进制。
+
 原始归档位于work/engines/vectorcraft-0.24.1，不是独立Git库。补丁以原归档源文件生成，docs/artcraft/patches/vectorcraft/0001修复独立空文字/纯空白AI写入和读回及原首run样式保留；0002修复无base重编码标记*1误匹配系统字体。两补丁在独立原始源码切片index通过git apply --cached --check，不提交完整引擎或二进制。正常变换/样式/几何守卫保持，纯空白thread仍不支持。
 
 使用上文相同GNU工具链/真实gcc异常库映射与进程TEMP；Set-Location改为work/engines/vectorcraft-0.24.1，CARGO_TARGET_DIR设D:/PSD-Lingo/work/artcraft-target/vectorcraft-gnu。实际执行cargo +1.95.0-x86_64-pc-windows-gnu test -p vectorcraft-eps --lib（1405通过、0失败、0忽略，work/vector-empty-eps-final.log），随后build -p vectorcraft-cli（exit0，work/vector-empty-cli-build.log）。rustfmt --check通过work/vector-empty-format-final.log。
@@ -70,3 +72,31 @@ PhotoCraft后续追加（2026-11-28，赠品）：b27dc6b5c5391b8fa47a08f3fcca5b
 
 0016 / 17dff2b24c9addd4dbd3e2b926c3e46561a8bf57 将既有纯内存 newSmartObjectViaCopy 纳入自动化允许项，显式path仍拒绝；不放宽磁盘权限。141 automation、严格Clippy/格式/30层级通过；独立索引补丁重放树03067b76b74556b4cc5671a72e0032921ce3d988通过（work/photo-patch16-replay.json）。当前CPU试验CLI SHA256 AED7B6A72A00653164BE42919255E7F993CF4221405F734BA279709A083341A7，--no-default-features；正式安装版未替换。双层共享模板实机仍待验收，io/engine语料门禁沿0015继续运行，均未记为通过。
 0017 / 1fae83482e39d5f10d7129a4e51eb7059f137f1a：完整release语料0015最终有矢量块无修改往返失败（原192→190字节），不再记为运行或通过。已用独立合成小样先复现，再修正精确live路径与PSD量化路径的保留判断；实际锚点编辑仍重建。io1281通过/12忽略、严格Clippy/格式/30层级/23Wasm+HEIF及独立补丁重放通过。当前CPU CLI SHA256 0920CC31D89538F8B368476B84D2F07644E5550A3C469172C201049B26B36185；最终新源码完整release语料session60013仍运行，不能算通过。正式安装引擎未替换，详细证据practice-records/2026-11-28-photocraft-vector-padding/实施与验收.md。
+
+0017最终终态追加：会话60013自然退出0，45套release语料7368通过/0失败/43忽略（work/photo-vector-padding-corpus.log），包含原矢量块往返失败专项。原“仍运行”保留为历史状态，以此终态与对应实施记录为准。只关闭该完整语料门禁，未代表整个双后端目标完成。
+
+
+### 完整源码 CI guards5 终态
+
+work/vector-source-ci-guards5.log 对应会话38957自然退出1：fmt与严格Clippy通过；workspace测试在vectorcraft-text停止（574通过、2失败、1忽略），失败为mojikumi_halves_line_end_and_consecutive_punctuation及burasagari_hangs_a_comma_or_full_stop_outside_the_line。后者水平标点实际advance为8.98，测试期望10，正在核对字体选择/度量与排版实现。doctests、no-bundled-fonts、pdf-deps、assets、brands、cursors、i18n-report、ui-commands、layers、wasm均被CI跳过，未通过。先前“运行中”为历史状态，以本终态为准；六条固定CLI实际业务验收仍独立保留，整个目标未完成。
+
+
+### 字体相关测试修复0005与重新验证
+
+诊断work/vector-mojikumi-metrics.log确认全局fallback为本机Heiti SC，20pt下句号19.00390625、逗号18.984375，非精确一em；原测试仅在偏差>2pt时跳过，却要求减去半em后严格10pt。排版punct_half原本是扣除半em，并非把剩余宽度强制改为半em，故不更改生产排版。0005用已内置OFL Source Sans 3轮廓和原创新cmap/hmtx构造独立精确一em测试字体，保留原精确断言，删除这两项的静默跳过；另加950/1000em标点在横排/竖排原19pt→9pt回归。不引入外部字体文件。work/vector-mojikumi-text-final.log文字库577通过/0失败/1忽略；独立两文件补丁重放逐字节及逆向检查通过，work/vector-mojikumi-patch-replay.json。
+
+完整CI已重启work/vector-source-ci-fixtures-final.log。源码解压目录没有独立.git，原生xtask的repo_files依赖git ls-files；本次进程使用工作目录work/vector-native-ci-index.git的隔离索引及GIT_WORK_TREE指向源码，实际纳入2765文件，避免上级仓库忽略目录导致资源扫描为空。未改原生CI代码、未新增远程、未修改主项目Git索引、未提交整份vendor源码。0005仅测试代码，六条业务证据仍对应已固定0004 CLI；本次完整CI终态尚未确认。
+
+
+### 源码CI新增终态与舍入测试0006
+
+work/vector-source-ci-fixtures-final.log自然退出1：fmt、严格Clippy及文字577/0失败/1忽略通过，随后trace为252通过/1失败/1忽略，CI在test停止，其余门禁仍跳过。独立work/vector-round-oracle-before.log再次复现level_is_round_for_every_value_that_can_occur：输入0.49999999999999994时level为0，本机GNU目标v.round()为1。生产level的精确半值比较满足nearest/half-up，不能改为错误的1来迎合平台oracle。0006只修函数说明和测试oracle，保留生产实现：明确列出边界期望、每个半整数及相邻IEEE值，完整255×4096二进制网格以整数(i+2048)/4096对照，不再用同一平台round作真值。其他逐字节滤波参考测试保持不变。work/vector-round-trace-final.log为253通过/0失败/1忽略；补丁逐字节及逆向重放通过work/vector-round-patch-replay.json。
+
+完整CI重新执行work/vector-source-ci-round-final.log，隔离索引包含2765原生源码文件；索引树记录work/vector-native-ci-final-tree.txt。未取得新终态前仍不能记为全门禁通过。0005/0006不改变生产算法，固定0004 CLI的六条UI原生证据不冒充新源码构建产物。
+
+
+### 最终完整源码CI：13项通过
+
+会话40717自然退出0，work/vector-source-ci-round-final.log明确CI summary: all 13 steps passed。门禁为fmt、全workspace/all-targets严格Clippy、workspace unit/integration、doctests、no-bundled-fonts、pdf-deps、assets、brands、cursors、i18n-report、ui-commands、layers、wasm。主test阶段84套18266通过/0失败/20忽略；doctest编译26套，实际0文档用例；no-bundled-fonts两套3通过；i18n-report专项1通过。真实源目录335资源署名及30crate层级通过，Wasm仅编译检查通过，不代表浏览器实机。隔离源码索引树6a4344d2bcc1b029ec38ff261c5df7f68bbca534，2765文件；收据work/vector-source-ci-final-verified.json。未提供的可选外部语料/字体不认定覆盖，不把源码测试等同全部业务组合或客户视觉验收。此前失败/运行中记录保留历史，以本终态为准。
+
+本轮Sparkit主生产服务只扩展已验证的图层根/文档根模板复制；固定0004 CLI六条实际UI链路证据保留，0005/0006为测试及说明修复，未把其源码状态冒称业务产物已换装。1203项Node回归沿用本轮生产服务变更后结果work/vector-layer-node.log；不重复无新增风险的测试。正式引擎安装目录与发布版本未替换，PS/AI路线保留且本轮未调用。整体目标继续，画板删除/重编号、合成斜体外观、全部SKU/多语言和复杂组合、完整main/真实助手/模型、保留Adobe路径实机与性能仍待完成。

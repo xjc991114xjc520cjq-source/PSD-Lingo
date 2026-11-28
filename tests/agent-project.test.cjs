@@ -30,3 +30,9 @@ test('project input rejects path traversal and invalid Windows names before file
  for(const name of ['../escape','..','CON','bad/name','bad\\name','x.','x ',''])assert.throws(()=>validateProject({name,parentDirectory:path.resolve('.'),key:'test'}));
  assert.throws(()=>validateProject({name:'good',parentDirectory:'relative',key:'test'}));
 });
+
+test('prepare uses the existing app-server catalogue then validates project/read without opening desktop or starting thread',async t=>{
+ const {dir}=await fixture(t),{CodexDesktopProject}=require('../services/codex-desktop-project.cjs');const desktop=new CodexDesktopProject({open:async()=>assert.fail('already registered native project must not open desktop')});const store=new AgentProject(dir,{desktop}),p=await store.save({name:'Native directory',parentDirectory:dir}),calls=[];
+ const session={request:async(method,args)=>{calls.push(method);if(method==='project/list')return {data:[{id:'native',roots:[{path:p.directory}]}],nextCursor:null};assert.equal(method,'project/read');assert.equal(args.projectId,'native');return {project:{id:'native',roots:[{path:p.directory}]}};}};
+ assert.equal((await store.prepare(session,p,{env:{CODEX_HOME:dir}})).projectId,'native');assert.deepEqual(calls,['project/list','project/read']);assert.equal((await store.get()).projectId,'native');
+});

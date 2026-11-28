@@ -17,7 +17,7 @@ class AgentProject{
   const v=validateProject(snapshot),directory=rootOf(v);options.signal?.throwIfAborted();await fs.mkdir(directory,{recursive:true});await fs.access(directory,require('node:fs').constants.W_OK);
   let project;
   try{
-   const registration=await this.desktop.ensure({directory,projectId:v.projectId,...options});
+   const registration=await this.desktop.ensure({directory,projectId:v.projectId,...options,session});
    options.signal?.throwIfAborted();
    if(!registration?.projectId)throw Error('Codex 桌面未确认项目注册');
    project=(await session.request('project/read',{projectId:registration.projectId})).project;

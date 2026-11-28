@@ -30,3 +30,23 @@ test('desktop thread receipt opens only the supplied persisted thread and reject
  for(const bad of ['new?prompt=send','../settings','',undefined])await assert.rejects(bridge.openThread(bad),/编号无效/);
  assert.equal(urls.length,1);
 });
+
+test('native project catalogue finds newly registered exact root without legacy state and reads every page',async t=>{
+ const f=await fixture(t);f.register('stale','legacy-id');await f.save();const before=await fs.readFile(f.file,'utf8'),calls=[];
+ const session={request:async(method,args)=>{calls.push([method,args]);return args.cursor?{data:[{id:'native-id',roots:[{path:f.directory}]}],nextCursor:null}:{data:[{id:'wrong',roots:[{path:path.dirname(f.directory)}]}],nextCursor:'page2'}}};
+ assert.deepEqual(await readRegistration(f.home,f.directory,undefined,{session}),{projectId:'native-id'});assert.deepEqual(calls.map(c=>c[1].cursor),[null,'page2']);assert.equal(await fs.readFile(f.file,'utf8'),before);
+});
+test('native catalogue is authoritative, preferred ID must match root, and pending registration refreshes same session',async t=>{
+ const f=await fixture(t);f.register('stale','stale');await f.save();let ready=false,opened=0;const session={request:async()=>({data:ready?[{id:'first',roots:[{path:f.directory}]},{id:'preferred',roots:[{path:f.directory}]},{id:'orphan',roots:[{path:f.home}]}]:[],nextCursor:null})};
+ assert.equal(await readRegistration(f.home,f.directory,'stale',{session}),null);
+ const desktop=new CodexDesktopProject({open:async()=>opened++,wait:async()=>{ready=true}});assert.deepEqual(await desktop.ensure({directory:f.directory,projectId:'preferred',session,env:{CODEX_HOME:f.home}}),{projectId:'preferred'});assert.equal(opened,1);
+ assert.equal((await readRegistration(f.home,f.directory,'orphan',{session})).projectId,'first');
+});
+test('native catalogue rejects malformed pagination and transport failures; only unsupported method uses legacy',async t=>{
+ const f=await fixture(t);f.register('old','legacy');await f.save();
+ for(const response of [{projects:[]},{data:[],nextCursor:5}])await assert.rejects(readRegistration(f.home,f.directory,null,{session:{request:async()=>response}}),/格式无效/);
+ await assert.rejects(readRegistration(f.home,f.directory,null,{session:{request:async()=>({data:[],nextCursor:'same'})}}),/分页重复/);
+ await assert.rejects(readRegistration(f.home,f.directory,null,{session:{request:async()=>{throw Error('disconnected')}}}),/disconnected/);
+ assert.equal((await readRegistration(f.home,f.directory,null,{session:{request:async()=>{throw Error('Method not found')}}})).projectId,'legacy');
+ const abort=new AbortController();abort.abort();await assert.rejects(readRegistration(f.home,f.directory,null,{session:{request:async()=>{throw Error('must not run')}},signal:abort.signal}),{name:'AbortError'});
+});

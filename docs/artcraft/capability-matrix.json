@@ -1522,5 +1522,38 @@
       "work/evidence/template-ui-psd-slots-embedded-nested2-shared-empty-1795834268121/verified.json"
     ],
     "customerVisualAcceptance": false
+  },
+  "photoTemplateDocument": {
+    "node": {
+      "log": "work/craft-template-document-node.log",
+      "failed": 0,
+      "passed": 1196
+    },
+    "evidence": [
+      "work/evidence/template-ui-psd-slots-embedded-nested1-document-1795834643494/verified.json",
+      "work/evidence/template-ui-psb-slots-embedded-nested1-document-1795834664042/verified.json",
+      "work/evidence/template-ui-psd-1795834806151/verified.json"
+    ],
+    "customerVisualAcceptance": false,
+    "pending": [
+      "templates-with-artboards-all-masks-effects-locks-resolutions",
+      "multiple-template-routing",
+      "Vector-templates",
+      "full-main-AgentIntegration-startup",
+      "source-corpus-and-Adobe-compatibility"
+    ],
+    "fullMainStartup": false,
+    "status": "bounded-whole-document-template-PSD-PSB-native-and-renderer-verified",
+    "verified": [
+      "multiple-native-roots-including-independent-loose-marker",
+      "pass-through-root-group-with-all-native-children-and-order-preserved",
+      "exact-PNG-before-after-grouping",
+      "nested-double-gifts-and-embedded-brand",
+      "same-name-board-independent-prices-caption-undo-redo-project-recovery",
+      "both-final-board-JPG-marker-product-brand-gift-pixels",
+      "plain-template-renderer-preload-main-recovery-delivery-regression"
+    ],
+    "externalModel": false,
+    "adobe": "retained;not-invoked"
   }
 }

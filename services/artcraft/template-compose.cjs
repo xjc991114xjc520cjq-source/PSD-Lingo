@@ -25,7 +25,7 @@ function createTemplateComposer({workflow}){
  return async({source,plan,directory,signal,onProgress=()=>{}})=>{
   const p=plan.productTemplate,requests=p?.requests;
   if(plan.operation!=='edit'||!requests?.length)throw Error('需要已校验的原位模板计划');
-  for(const r of requests)if(r.actions.some(a=>!['text','layout','remove','appearance','price-reflow','gift-replace'].includes(a.mode)||!a.steps?.length||a.steps.length>7)||!['group','smart'].includes(r.root.kind)||r.root.document||r.root.steps?.length!==1)throw Error('当前模板原生制作尚未接通该嵌套操作');
+  for(const r of requests)if(r.actions.some(a=>!['text','layout','remove','appearance','price-reflow','gift-replace'].includes(a.mode)||!a.steps?.length||a.steps.length>7)||!['group','smart'].includes(r.root.kind)||r.root.steps?.length!==1)throw Error('当前模板原生制作尚未接通该嵌套操作');
   const doc=await w().document('photocraft',source.path);let reopened;
   try{
    signal?.throwIfAborted();const before=await require('./embedded-identity.cjs').capture(doc,await doc.open(source.path),{requireAll:true});if(doc.sourceHash!==source.fingerprint)throw Error('模板原稿已变化');check(doc);
@@ -44,7 +44,7 @@ function createTemplateComposer({workflow}){
     try{
      const tm=await require('./embedded-identity.cjs').capture(template,await template.open(entry.template.path),{requireAll:true});check(template);
      if(tm.resolution!==before.resolution)throw Error('模板与原稿分辨率不同，字号换算尚未接通验收');
-     const originalRoot=locate(tm,r.root),catalog=await require('./template-inventory.cjs').inventory(template,{deep:true,signal}),root={...originalRoot,id:await require('./template-edit.cjs').applyTemplateActions(template,{workflow:w(),root:r.root,catalog,actions:r.actions,signal,onProgress})};
+     const originalRoot=r.root.document?null:locate(tm,r.root),catalog=await require('./template-inventory.cjs').inventory(template,{deep:true,signal}),root={...originalRoot,id:await require('./template-edit.cjs').applyTemplateActions(template,{workflow:w(),root:r.root,catalog,actions:r.actions,signal,onProgress})};
      const templateExt=tm.format.toLowerCase();check(template);const edited=await require('./embedded-identity.cjs').capture(template,await template.inspect(),{requireAll:true});await template.save(template.directory+'/prepared.'+templateExt);check(template);await template.verifySource();
      const staged=path.join(doc.directory,'template-'+written.length+'.'+templateExt);await fs.copyFile(template.directory+'/prepared.'+templateExt,staged,require('node:fs').constants.COPYFILE_EXCL);
      doc.addWarnings(await doc.session.request('doc.open',{path:staged}));

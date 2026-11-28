@@ -223,3 +223,6 @@ PSD/PSB单赠品带说明/无说明、双赠品、空赠品共8条真实原生�
 
 PhotoCraft递归模板执行已接通：双层共享智能对象模板的PSD/PSB双赠品、三层共享模板的PSD单赠品，均通过真实renderer/preload/IPC与实际main函数、同名双板独立价格、撤销重做/项目恢复、保存重开/逐板实际JPG。子PSB先独立重开核对结构和PNG，再回嵌；选定实例独立复制，未选共享实例与根外对象快照保持。双层PSB第二赠品中途取消/素材变化拒绝交付，原稿/模板哈希不变。证据template-ui-psd-slots-embedded-nested2-shared-1795833710884、template-ui-psb-slots-embedded-nested2-shared-1795833936524、template-ui-psd-embedded-nested3-shared-1795833867830。原生0016仅补既有内存复制命令授权，141 automation及严格Clippy/格式/层级/补丁重放通过，1196 Node通过。空赠品/其余组合、整文档根、全部效果/蒙版/分辨率、多模板/Vector/完整SKU/完整main助手启动与性能尚未完成，源码语料仍运行。不调用Adobe/模型/客户稿，不发布；详细记录practice-records/2026-11-28-craft-nested-template/实施与验收.md。
 补充：双层共享PSD空赠品已通过，template-ui-psd-slots-embedded-nested2-shared-empty-1795834268121；配置相同仅1张代表预览，最终仍补齐两板JPG，逐板旧赠品像素为0、产品品牌保持。空赠品PSB及其余组合仍未验收。
+## 整文档模板阶段验收
+
+PhotoCraft已支持批准@document的PSD/PSB模板：批准编辑后原生一次性归组全部根层，完整子树顺序及整图PNG与归组前相同才允许复制。透明多根模板、组外独立标记、嵌套双赠品/品牌、真实renderer/preload/IPC及main实际函数、两同名板159/259/独立说明、撤销重做/项目恢复/保存重开与逐板JPG均通过；普通模板UI回归通过。证据template-ui-psd-slots-embedded-nested1-document-1795834643494、template-ui-psb-slots-embedded-nested1-document-1795834664042、template-ui-psd-1795834806151；1196 Node通过。原生画板/全部蒙版特效锁和分辨率、多模板路由、Vector模板及完整启动仍待验收，不代表全部SKU/客户视觉通过；无Adobe/模型/发布。记录practice-records/2026-11-28-craft-document-template/实施与验收.md。

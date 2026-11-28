@@ -44,7 +44,9 @@ async function applyTemplateActions(doc,{workflow,root,catalog,actions,signal,on
   for(const gift of gifts)await require('./template-gifts.cjs').apply(doc,gift,{signal,onProgress});
  }
  // A group root need not itself have an action.
- const initial=await capture(doc,await doc.inspect(),{requireAll:true});let list=initial.raw.layers,node;for(const i of root.steps[0].path){node=list?.[i];list=node?.children;}if(!node||persistent(initial).get(node.id)!==root.persistentLayerId||node.name!==root.name)throw Error('模板根对象身份失效');rootId=node.id;
+ const initial=await capture(doc,await doc.inspect(),{requireAll:true});let list=initial.raw.layers,node;
+ if(root.document){if(root.id!=='@document'||root.steps.length!==1||root.steps[0].path.length||JSON.stringify(root.box)!==JSON.stringify([0,0,initial.width,initial.height]))throw Error('整文档模板身份失效');}
+ else{for(const i of root.steps[0].path){node=list?.[i];list=node?.children;}if(!node||persistent(initial).get(node.id)!==root.persistentLayerId||node.name!==root.name)throw Error('模板根对象身份失效');rootId=node.id;}
  await visit(actions,0);
  const actual=await capture(doc,await doc.inspect(),{requireAll:true}),expected=structuredClone(initial);
  const subtree=(metadata,id)=>new Set(flatten(metadata.raw.layers).filter(n=>n.id===id||n.ancestors.some(a=>a.id===id)).map(n=>n.id));
@@ -52,7 +54,20 @@ async function applyTemplateActions(doc,{workflow,root,catalog,actions,signal,on
  // other fields and embedded bytes outside the selected root still have to match exactly.
  function adjustInstances(nodes){for(const n of nodes){if(n.smartContents)n.smartContents.instances-=detached.get(n.smartContents.id)||0;adjustInstances(n.children||[]);}}
  adjustInstances(expected.raw.layers);
- require('./template-compose.cjs').sourcePreserved(expected,actual,subtree(initial,node.id),subtree(actual,rootId));
+ if(root.document){
+  // Make one portable root only after every approved reference has been resolved and edited.
+  // Moving layers must preserve both their stacking order and the rendered document.
+  const fs=require('node:fs/promises'),beforePng=path.join(doc.directory,'document-template-before.png'),afterPng=path.join(doc.directory,'document-template-grouped.png');await doc.exportImage(beforePng);
+  rootId=(await doc.session.execute('layer.new.group',{name:root.name})).layer;
+  if(!Number.isInteger(rootId))throw Error('整文档模板分组没有原生身份');
+  doc.addWarnings(await doc.session.execute('layer.moveTo',{layers:actual.raw.layers.map(n=>n.id),target:rootId,position:'into'}));
+  const grouped=await capture(doc,await doc.inspect(),{requireAll:true}),group=grouped.raw.layers.find(n=>n.id===rootId);
+  if(grouped.raw.layers.length!==1||!group)throw Error('整文档模板分组遗漏原生对象');
+  const clean=nodes=>nodes.map(({selected,...n})=>({...n,...(n.children?{children:clean(n.children)}:{})}));
+  require('./snapshot.cjs').assertSnapshot(clean(actual.raw.layers),clean(group.children),'整文档分组内容和顺序');
+  await doc.exportImage(afterPng);require('./raster-warnings.cjs').assertRasterWarnings(doc.exportWarnings,'png');
+  if(!workflow.nativeImage.createFromBuffer(await fs.readFile(beforePng)).toBitmap().equals(workflow.nativeImage.createFromBuffer(await fs.readFile(afterPng)).toBitmap()))throw Error('整文档模板分组像素变化');
+ }else require('./template-compose.cjs').sourcePreserved(expected,actual,subtree(initial,node.id),subtree(actual,rootId));
  if(doc.warnings.length)throw Error('模板嵌套制作存在格式差异：'+doc.warnings.join('；'));return rootId;
 }
 module.exports={applyTemplateActions};

@@ -1901,6 +1901,20 @@
     "adobeExecuted": false,
     "entireGoalComplete": false
   },
+  "fullSourceMainAssistant": {
+    "status": "failed-before-model-start-desktop-project-registration-not-observed",
+    "evidence": "work/evidence/craft-full-main-1795860956069/agent-state.json",
+    "errorEvidence": "work/evidence/craft-full-main-1795860956069/error.txt",
+    "fullSourceMain": true,
+    "authorizationFixture": false,
+    "actualNativeOutputDialog": true,
+    "externalModelStarted": false,
+    "nativeSessionCreated": false,
+    "registeredDesktopProjectId": "225c0f58-af6f-47c9-a127-0cb8fb3e5777",
+    "sharedDefectReported": true,
+    "adobeExecuted": false,
+    "entireGoalComplete": false
+  },
   "vectorLanguageRecipe": {
     "status": "bounded-five-relations-production-renderer-private-project-and-work-record-recovery-native-delivery-verified",
     "evidence": "work/evidence/vector-language-recipe-1795858577862/verified.json",

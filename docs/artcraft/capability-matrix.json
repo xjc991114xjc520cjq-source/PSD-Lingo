@@ -1865,18 +1865,22 @@
     "entireGoalComplete": false
   },
   "vectorLanguageReference": {
-    "status": "bounded-native-and-real-component-preload-main-handler-unique-name-workflow-verified",
-    "evidence": "work/evidence/vector-language-reference-1795856494257/verified.json",
+    "status": "bounded-native-and-production-app-renderer-preload-main-handlers-project-and-work-record-workflow-verified",
+    "evidence": "work/evidence/vector-language-reference-1795857330563/verified.json",
     "nativeExplicitSameNameIndexes": true,
     "uniqueNameComponentUi": true,
-    "sameNameComponentUi": "blocked-shared-selector-missing-reported",
-    "ordinaryProjectFile": "missing-shared-fields-reported",
-    "privatePlanRecovery": "native-revalidated",
-    "workRecordRuntime": "actual-main-helpers-JSON-native-rebuild-and-component-recovery-verified",
+    "sameNameComponentUi": "manual-cross-mapping-target-refresh-duplicate-exclusion-verified",
+    "ordinaryProjectFile": "actual-save-load-handlers-disk-main-hydrate-private-provider-new-instance-native-delivery-verified",
+    "privatePlanRecovery": "full-native-catalogue-and-fingerprint-revalidated",
+    "workRecordRuntime": "actual-service-main-private-plan-recovery-production-renderer-verified",
     "fullMainStartup": false,
     "externalModel": false,
     "adobeExecuted": false,
-    "nodePassed": 1222,
-    "entireGoalComplete": false
+    "nodePassed": 1223,
+    "entireGoalComplete": false,
+    "uiEvidence": "work/evidence/vector-language-reference-1795857330563/ui-verified.json",
+    "productionAppRenderer": true,
+    "authorizationFixture": true,
+    "sharedFix": "f4e4c92"
   }
 }

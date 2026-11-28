@@ -1465,5 +1465,62 @@
     "externalModel": false,
     "customerVisualAcceptance": false,
     "adobe": "retained;not-invoked"
+  },
+  "photoTemplateNested": {
+    "pending": [
+      "empty-gifts-PSB-and-remaining-combinations",
+      "document-root",
+      "multiple-file-template-routing",
+      "all-masks-effects-locks-resolutions",
+      "Vector-templates",
+      "full-SKU-multilingual",
+      "full-main-AgentIntegration-startup",
+      "final-source-corpus-and-Adobe-compatibility"
+    ],
+    "sourceGates": {
+      "automationPassed": 141,
+      "ioEngineCorpus": "running-not-passed",
+      "patchReplay": "passed",
+      "clippy": "passed",
+      "layers": "30-passed",
+      "format": "passed",
+      "automationIgnored": 0
+    },
+    "verified": [
+      "two-level-shared-two-gift-PSD-and-PSB",
+      "three-level-shared-single-gift-PSD",
+      "approved-instance-isolated-with-outside-snapshot-preserved",
+      "child-independent-PSB-reopen-snapshot-and-PNG-pixels-before-embedding",
+      "same-name-two-board-prices-captions-undo-redo-recovery-delivery",
+      "actual-per-board-retained-product-brand-gift-footer-JPG-pixels",
+      "mid-nested-second-slot-cancelled-without-delivery",
+      "mid-nested-second-asset-change-rejected-without-delivery",
+      "source-and-shared-template-hashes-unchanged-after-guards",
+      "two-level-shared-empty-gifts-PSD",
+      "one-representative-preview-and-both-final-board-JPGs-without-old-gift-pixels"
+    ],
+    "engineSource": "17dff2b24c9addd4dbd3e2b926c3e46561a8bf57",
+    "adobe": "retained;not-invoked",
+    "status": "bounded-nested-shared-template-native-and-renderer-verified",
+    "node": {
+      "failed": 0,
+      "log": "work/craft-template-nested-final-node.log",
+      "passed": 1196
+    },
+    "formats": [
+      "PSD",
+      "PSB"
+    ],
+    "fullMainStartup": false,
+    "externalModel": false,
+    "cliSha256": "AED7B6A72A00653164BE42919255E7F993CF4221405F734BA279709A083341A7",
+    "evidence": [
+      "work/evidence/template-ui-psd-slots-embedded-nested2-shared-1795833710884/verified.json",
+      "work/evidence/template-ui-psb-slots-embedded-nested2-shared-1795833729643/verified.json",
+      "work/evidence/template-ui-psd-embedded-nested3-shared-1795833867830/verified.json",
+      "work/evidence/template-ui-psb-slots-embedded-nested2-shared-1795833936524/verified.json",
+      "work/evidence/template-ui-psd-slots-embedded-nested2-shared-empty-1795834268121/verified.json"
+    ],
+    "customerVisualAcceptance": false
   }
 }

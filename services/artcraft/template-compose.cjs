@@ -25,7 +25,7 @@ function createTemplateComposer({workflow}){
  return async({source,plan,directory,signal,onProgress=()=>{}})=>{
   const p=plan.productTemplate,requests=p?.requests;
   if(plan.operation!=='edit'||!requests?.length)throw Error('需要已校验的原位模板计划');
-  for(const r of requests)if(r.actions.some(a=>!['text','layout','remove','appearance','price-reflow','gift-replace'].includes(a.mode)||a.steps?.length!==1)||r.root.kind!=='group'||r.root.document||r.root.steps?.length!==1)throw Error('当前模板原生制作尚未接通该嵌套操作');
+  for(const r of requests)if(r.actions.some(a=>!['text','layout','remove','appearance','price-reflow','gift-replace'].includes(a.mode)||!a.steps?.length||a.steps.length>7)||!['group','smart'].includes(r.root.kind)||r.root.document||r.root.steps?.length!==1)throw Error('当前模板原生制作尚未接通该嵌套操作');
   const doc=await w().document('photocraft',source.path);let reopened;
   try{
    signal?.throwIfAborted();const before=await require('./embedded-identity.cjs').capture(doc,await doc.open(source.path),{requireAll:true});if(doc.sourceHash!==source.fingerprint)throw Error('模板原稿已变化');check(doc);
@@ -44,15 +44,7 @@ function createTemplateComposer({workflow}){
     try{
      const tm=await require('./embedded-identity.cjs').capture(template,await template.open(entry.template.path),{requireAll:true});check(template);
      if(tm.resolution!==before.resolution)throw Error('模板与原稿分辨率不同，字号换算尚未接通验收');
-     const root=locate(tm,r.root),catalog=await require('./template-inventory.cjs').inventory(template),actions=r.actions.map(a=>{const object=catalog.objects.find(o=>o.id===a.objectId);if(!object)throw Error('模板操作对象失效');const n=locate(tm,object);if(n.id!==root.id&&!flatten(root.children).some(x=>x.id===n.id))throw Error('模板操作超出批准根组');return {...a,id:n.id};});
-     // Resolve deletes first; later edits may change typed names and bounds.
-     const deletion=removalClosure(tm,actions.filter(a=>a.mode==='remove').map(a=>a.id)),reflows=actions.filter(a=>a.mode==='price-reflow').map(a=>require('./template-price.cjs').prepare(tm,a)),gifts=actions.filter(a=>a.mode==='gift-replace').map(a=>require('./template-gifts.cjs').prepare(tm,a));
-     for(const a of actions.filter(a=>a.mode==='text')){for(const font of a.fonts)await template.resolveFont(font);await template.replace(a.id,a);await template.session.execute('layer.setProps',{layer:a.id,name:flatten(tm.raw.layers).find(n=>n.id===a.id).name});}
-     for(const a of actions.filter(a=>a.mode==='appearance'))await template.session.execute('type.setStyle',{layer:a.id,fauxItalic:a.appearance.syntheticItalic});
-     for(const a of actions.filter(a=>a.mode==='layout')){const b=(await template.session.execute('layer.list',{flat:true})).layers.find(n=>n.id===a.id)?.bounds;if(!b)throw Error('模板布局对象没有实际范围');await template.session.execute('edit.transform',{layer:a.id,matrix:[1,0,0,1,a.x-b[0]-a.anchorX*b[2],a.y-b[1]-a.anchorY*b[3]]});}
-     for(const id of deletion)await template.session.execute('layer.delete',{layer:id});
-     for(const action of reflows)await require('./template-price.cjs').apply(template,action);
-     for(const gift of gifts)await require('./template-gifts.cjs').apply(template,gift,{signal,onProgress});
+     const originalRoot=locate(tm,r.root),catalog=await require('./template-inventory.cjs').inventory(template,{deep:true,signal}),root={...originalRoot,id:await require('./template-edit.cjs').applyTemplateActions(template,{workflow:w(),root:r.root,catalog,actions:r.actions,signal,onProgress})};
      const templateExt=tm.format.toLowerCase();check(template);const edited=await require('./embedded-identity.cjs').capture(template,await template.inspect(),{requireAll:true});await template.save(template.directory+'/prepared.'+templateExt);check(template);await template.verifySource();
      const staged=path.join(doc.directory,'template-'+written.length+'.'+templateExt);await fs.copyFile(template.directory+'/prepared.'+templateExt,staged,require('node:fs').constants.COPYFILE_EXCL);
      doc.addWarnings(await doc.session.request('doc.open',{path:staged}));

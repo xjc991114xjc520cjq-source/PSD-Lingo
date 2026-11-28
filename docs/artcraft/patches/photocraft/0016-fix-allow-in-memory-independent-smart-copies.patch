@@ -1,0 +1,93 @@
+From 17dff2b24c9addd4dbd3e2b926c3e46561a8bf57 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Sat, 28 Nov 2026 10:38:03 +0800
+Subject: [PATCH] fix: permit capability-safe independent smart copies
+
+---
+ crates/automation/src/rpc/tests.rs       | 35 ++++++++++++++++++++++++
+ crates/automation/src/workspace.rs       |  2 ++
+ crates/automation/src/workspace/tests.rs |  8 ++++++
+ 3 files changed, 45 insertions(+)
+
+diff --git a/crates/automation/src/rpc/tests.rs b/crates/automation/src/rpc/tests.rs
+index d8828d6..58ea21a 100644
+--- a/crates/automation/src/rpc/tests.rs
++++ b/crates/automation/src/rpc/tests.rs
+@@ -1212,3 +1212,38 @@ fn doc_export_artboards_preserves_dimensions_and_write_authority() {
+     drop(h);
+     std::fs::remove_dir_all(base).unwrap();
+ }
++
++#[test]
++fn scoped_smart_copy_keeps_shared_and_independent_contents_distinct() {
++    let root = std::env::temp_dir().join(format!("pc-independent-copy-{}", std::process::id()));
++    std::fs::create_dir_all(&root).unwrap();
++    let mut h = Headless::with_workspace(crate::AuthorizedWorkspace::new(Some(&root), Some(&root)).unwrap());
++    h.handle("doc.new", json!({"width": 40, "height": 30})).unwrap();
++    let shape =
++        h.handle("engine.execute", json!({"command":"shape.create","params":{"kind":"rect","rect":[2,3,10,12],"fill":"#ff0000"}})).unwrap()["layer"].clone();
++    let original = h.handle("engine.execute", json!({"command":"layer.smartObjects.convertToSmartObject","params":{"layer":shape}})).unwrap()["layer"].clone();
++    let shared = h.handle("engine.execute", json!({"command":"layer.duplicate","params":{"layer":original,"inPlace":true}})).unwrap()["layer"].clone();
++    let independent =
++        h.handle("engine.execute", json!({"command":"layer.smartObjects.newSmartObjectViaCopy","params":{"layer":original}})).unwrap()["layer"].clone();
++    let inspected = h.handle("doc.inspect", json!({})).unwrap();
++    let layers = inspected["layers"].as_array().unwrap();
++    let find = |id: &Value| layers.iter().find(|n| &n["id"] == id).unwrap();
++    assert_eq!(find(&original)["smartContents"]["id"], find(&shared)["smartContents"]["id"]);
++    assert_ne!(find(&original)["smartContents"]["id"], find(&independent)["smartContents"]["id"]);
++    assert_eq!(find(&original)["smartContents"]["instances"], 2);
++    assert_eq!(find(&independent)["smartContents"]["instances"], 1);
++    let proof =
++        |h: &mut Headless, id: &Value| h.handle("engine.execute", json!({"command":"layer.smartObjects.sourceIdentity","params":{"layer":id}})).unwrap();
++    let a = proof(&mut h, &original);
++    let b = proof(&mut h, &independent);
++    for key in ["kind", "fileName", "bytes", "blake3"] {
++        assert_eq!(a[key], b[key]);
++    }
++    assert!(
++        h.handle("engine.execute", json!({"command":"layer.smartObjects.newSmartObjectViaCopy","params":{"layer":original,"path":"/outside/source.psb"}}))
++            .is_err()
++    );
++    assert_eq!(std::fs::read_dir(&root).unwrap().count(), 0, "copying memory contents writes no ambient file");
++    drop(h);
++    std::fs::remove_dir(&root).unwrap();
++}
+diff --git a/crates/automation/src/workspace.rs b/crates/automation/src/workspace.rs
+index 3ee38c3..16841b9 100644
+--- a/crates/automation/src/workspace.rs
++++ b/crates/automation/src/workspace.rs
+@@ -633,6 +633,7 @@ pub fn authorize_engine_command(id: &str, params: &Value) -> Result<(), Automati
+             | "layer.smartObjects.convertToLayers"
+             | "layer.smartObjects.saveContents"
+             | "layer.smartObjects.sourceIdentity"
++            | "layer.smartObjects.newSmartObjectViaCopy"
+             | "layer.smartObjects.exportSvg"
+             | "layer.smartObjects.updateSvg"
+     );
+@@ -689,6 +690,7 @@ fn params_contain_ambient_path(id: &str, params: &Value) -> bool {
+         | "image.applyDataSet"
+         | "layer.smartObjects.editContents"
+         | "layer.smartObjects.convertToLayers"
++        | "layer.smartObjects.newSmartObjectViaCopy"
+         | "layer.smartObjects.exportSvg"
+         | "layer.smartObjects.updateSvg" => &["path"],
+         "image.mode.rgb" | "image.mode.grayscale" | "image.mode.cmyk" | "image.mode.lab" => &["profile"],
+diff --git a/crates/automation/src/workspace/tests.rs b/crates/automation/src/workspace/tests.rs
+index 36177b1..733594d 100644
+--- a/crates/automation/src/workspace/tests.rs
++++ b/crates/automation/src/workspace/tests.rs
+@@ -1553,3 +1553,11 @@ fn csh_import_with_inline_data_ignores_an_unreadable_path() {
+     assert_eq!(result["names"], serde_json::json!(["Inline"]), "{result}");
+     assert_eq!(result["group"], "Inline Set", "{result}");
+ }
++
++#[test]
++fn independent_smart_copy_is_an_in_memory_automation_command() {
++    for authorize in [authorize_engine_command, authorize_desktop_engine_command] {
++        assert!(authorize("layer.smartObjects.newSmartObjectViaCopy", &serde_json::json!({"layer": 19})).is_ok());
++        assert!(authorize("layer.smartObjects.newSmartObjectViaCopy", &serde_json::json!({"path": "/outside/source.psb"})).is_err());
++    }
++}
+-- 
+2.56.0.windows.4
+

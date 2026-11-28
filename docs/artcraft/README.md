@@ -218,3 +218,8 @@ PSD/PSB单赠品带说明/无说明、双赠品、空赠品共8条真实原生�
 ### PhotoCraft 普通分组模板保留嵌入对象
 
 原稿产品图、模板品牌及智能对象原赠品槽位已接通严格嵌入证明与保留：真实PSD/PSB各6组原生组合、取消/素材篡改/溢出防线，以及同名双板renderer/preload/IPC配置、撤销重做、项目恢复、逐板实际JPG通过。原稿顶部PNG像素、源字节BLAKE3/长度/名称、共享实例拓扑及独立对象身份均核对。引擎0015修复新源UUID与旧素材记录碰撞，最小复现先失败后通过；1193 Node及io1280通过，12忽略，完整语料尚在运行。最终证据template-slots-embedded-1795831974259、template-ui-psd-slots-embedded-1795832028134、template-ui-psb-slots-embedded-1795832059544。详见practice-records/2026-11-28-craft-template-embedded/实施与验收.md。此项只支持普通分组内未修改嵌入对象及已接通的槽位替换；嵌套模板编辑、整文档根、全部SKU/多语言、Vector模板及完整main/助手启动仍待完成，原Adobe保留，未发布。
+
+## 嵌套与共享模板阶段验收
+
+PhotoCraft递归模板执行已接通：双层共享智能对象模板的PSD/PSB双赠品、三层共享模板的PSD单赠品，均通过真实renderer/preload/IPC与实际main函数、同名双板独立价格、撤销重做/项目恢复、保存重开/逐板实际JPG。子PSB先独立重开核对结构和PNG，再回嵌；选定实例独立复制，未选共享实例与根外对象快照保持。双层PSB第二赠品中途取消/素材变化拒绝交付，原稿/模板哈希不变。证据template-ui-psd-slots-embedded-nested2-shared-1795833710884、template-ui-psb-slots-embedded-nested2-shared-1795833936524、template-ui-psd-embedded-nested3-shared-1795833867830。原生0016仅补既有内存复制命令授权，141 automation及严格Clippy/格式/层级/补丁重放通过，1196 Node通过。空赠品/其余组合、整文档根、全部效果/蒙版/分辨率、多模板/Vector/完整SKU/完整main助手启动与性能尚未完成，源码语料仍运行。不调用Adobe/模型/客户稿，不发布；详细记录practice-records/2026-11-28-craft-nested-template/实施与验收.md。
+补充：双层共享PSD空赠品已通过，template-ui-psd-slots-embedded-nested2-shared-empty-1795834268121；配置相同仅1张代表预览，最终仍补齐两板JPG，逐板旧赠品像素为0、产品品牌保持。空赠品PSB及其余组合仍未验收。

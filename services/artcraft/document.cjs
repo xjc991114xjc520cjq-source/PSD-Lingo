@@ -53,7 +53,7 @@ class ArtcraftDocument {
   }
   return result;
  }
- async replace(id,{original,target,spans,scale=1,anchor='left'}){
+ async replace(id,{original,target,spans,scale=1,anchor='left',preserveTransform=false}){
   const current=normalizeText((await this.text(id)).text);
   if(current!==normalizeText(original))throw Error('原文已变化，不能继续写入');
   if(typeof target!=='string')throw Error('缺少目标文案');
@@ -61,7 +61,8 @@ class ArtcraftDocument {
   const sourceRuns=(await this.text(id)).runs;
   let mapped=require('./text-runs.cjs').mapRuns(this.kind,current,rendered,sourceRuns,spans);
   if(spans&&(!['left','center','right'].includes(anchor)||this.kind==='photocraft'&&scale!==1))throw Error('混合文字原生类型或对齐无效');
-  const beforeInk=spans?await this.inkBounds(id):undefined;
+  if(typeof preserveTransform!=='boolean')throw Error('原生变换保留参数无效');
+  const beforeInk=spans&&!preserveTransform?await this.inkBounds(id):undefined;
   if(spans&&this.kind==='vectorcraft')mapped=mapped.map(r=>({...r,style:require('./mixed-text.cjs').scaledStyle(r.style,scale)}));
   if(this.kind==='photocraft'){
    this.addWarnings(await this.session.execute('type.edit',{layer:id,text:rendered}));

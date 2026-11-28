@@ -22,7 +22,7 @@ function canonical(metadata,ids){
  return {width:metadata.width,height:metadata.height,mode:metadata.colorMode,depth:metadata.bitsPerChannel,resolution:metadata.resolution,tree:tree(metadata.raw.layers),shapes:metadata.nativePhotoShapes.map(s=>({...s,layer:ids.get(s.layer)})),layers:metadata.layers.map(l=>({id:ids.get(l.id),original:l.original,box:l.box,runs:l.engineRuns,transform:l.transform,paragraphs:l.paragraphs}))};
 }
 function check(doc){if(doc.warnings.length)throw Error('PhotoCraft 深层原稿存在格式差异：'+doc.warnings.join('；'));}
-async function catalogue(doc,{boardIds}={}){
+async function catalogue(doc,{boardIds,includeHidden=false,collectFontIssues=false}={}){
  const root=await doc.inspect();if(root.bitsPerChannel!==8||root.colorMode!==3||!['PSD','PSB'].includes(root.format))throw Error('PhotoCraft 深层文字需要8位RGB PSD/PSB');check(doc);
  const rootIds=persistent(root),nativeBoards=flatten(root.raw.layers).filter(n=>n.artboard);
  if(nativeBoards.some(n=>!root.raw.layers.some(r=>r.id===n.id)))throw Error('嵌套原生画板尚未完成深层流程验证');
@@ -37,9 +37,9 @@ async function catalogue(doc,{boardIds}={}){
   const contents=new Map();for(const n of nodes)if(n.smartContents&&!contents.has(n.smartContents.id))contents.set(n.smartContents.id,ids.get(n.id));
   for(const l of metadata.layers){
    const node=nodes.find(n=>n.id===l.id),board=nodeOwner(node);if(!board){skipped.push({route,layerId:ids.get(l.id),name:l.name,reason:'文字没有唯一原生画板归属'});continue;}if(!requested.includes(board.id))continue;
-   const problems=[...inherited,...l.issues];if(l.engineText.warp)problems.push('变形文字尚未完成深层修改验收');
+   const problems=[...inherited,...l.issues].filter(i=>!includeHidden||!['隐藏文字层','智能对象或分组已隐藏'].includes(i));if(l.engineText.warp)problems.push('变形文字尚未完成深层修改验收');
    const id='craft-native:'+route.map(s=>s.psdId).concat(ids.get(l.id)).join('/'),box=mappedBox(l.box,matrix);
-   for(const r of l.engineRuns)if(!problems.length)await doc.resolveFont(r.style.postscript_name||r.style.font_family);
+   if(!problems.length)for(const font of new Set(l.engineRuns.map(r=>r.style.postscript_name||r.style.font_family))){try{await doc.resolveFont(font);}catch(e){if(!collectFontIssues||!e.message.startsWith('该引擎中字体款式不存在或身份不唯一：'))throw e;problems.push('缺少字体 '+font);}}
    rows.push({...l,id,nativeRuntimeId:l.id,nativePath:l.enginePath.map(id=>ids.get(id)),route:structuredClone(route),persistentLayerId:ids.get(l.id),aliasKey:aliasRoute.concat(ids.get(l.id)).join('/'),box,localBox:[...l.box],nativeCanvas:[0,0,metadata.width,metadata.height],nativeFrames:frames,localToRoot:matrix,boardId:board.id,boardKey:board.boardKey,boardNames:[board.name],boardBox:[...board.box],depth:route.length,group:route.map(s=>s.name).concat(l.group||[]).filter(Boolean).join(' / '),visible:!inherited.some(i=>/隐藏/.test(i))&&l.visible,issues:problems,supported:!problems.length,mixedStyleRuns:l.engineRuns.map(r=>({from:r.start,to:r.end,signature:JSON.stringify(r.style)}))});
   }
   for(const node of nodes.filter(n=>/smart/i.test(n.kind))){

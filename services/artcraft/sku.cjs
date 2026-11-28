@@ -1,0 +1,56 @@
+'use strict';
+const fs=require('node:fs/promises'),path=require('node:path'),crypto=require('node:crypto');
+const {SkuWorkflow}=require('../../sku-workflow.cjs'),{hashFile}=require('../../photoshop-file-io.cjs');
+const {catalogue,persistent,assertChanges}=require('./native-text.cjs'),{flatten}=require('./document.cjs'),{assertSnapshot}=require('./snapshot.cjs');
+// This is the same repository-owned ES3 mapping executed by the Adobe scripts.
+const characterMap=require('node:vm').runInNewContext(require('../../text-style-map.cjs').styleMapNative+'\ncharacterMap');
+function spansFor(original,target){const map=characterMap(original,target),spans=[];for(let i=0;i<target.length;i++){const from=map[i];const last=spans.at(-1);if(last?.sourceStart===from)last.text+=target[i];else spans.push({text:target[i],sourceStart:from});}return spans;}
+function rewrite(text,rule){let out='',at=0;const rows=rule.rules||[rule];while(at<text.length){let best=-1,chosen;for(const r of rows){const n=text.indexOf(r.needle,at);if(n>=0&&(best<0||n<best)){best=n;chosen=r;}}if(best<0){out+=text.slice(at);break;}for(const r of rows)if(r!==chosen){const n=text.indexOf(r.needle,best+1);if(n>=0&&n<best+chosen.needle.length)throw Error('同一文字层中存在交叉重叠的替换项，请拆开执行');}out+=text.slice(at,best)+chosen.target;at=best+chosen.needle.length;}return out;}
+function normalize(s){return String(s).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[\s\u3000]/g,'').replace(/double[\s_-]*(eleven|11)/gi,'双11').replace(/双十一/g,'双11').replace(/11[.·-]11/g,'双11');}
+function proposal(text,rule){const exact=rewrite(text,rule);let target=exact;const related=[];if(rule.detectVariants!==false)for(const [i,r]of (rule.rules||[rule]).entries())if(normalize(text.split(r.needle).join('')).includes(normalize(r.needle))){related.push(i);let a=0,z=0;while(a<r.needle.length&&r.needle[a]===r.target[a])a++;while(z<r.needle.length-a&&r.needle.at(-1-z)===r.target.at(-1-z))z++;const old=r.needle.slice(a,r.needle.length-z);if(old&&target.includes(old))target=target.split(old).join(r.target.slice(a,r.target.length-z));}return {exact,target,related};}
+class CraftSkuWorkflow extends SkuWorkflow{
+ constructor(directory,{workflow,...deps}={}){super(directory,deps);this.workflow=workflow;this.catalogues=new Map();}
+ w(){return typeof this.workflow==='function'?this.workflow():this.workflow;}
+ async execute(input,options){
+  if(this.active)throw Error('SKU任务正在进行');if(!/\.(psd|psb)$/i.test(input))throw Error('PhotoCraft多图改字需要PSD/PSB原稿');
+  const dir=path.join(this.directory,crypto.randomUUID());await fs.mkdir(dir,{recursive:true});this.active=dir;let doc,reopened,result;
+  try{
+   const fingerprint=await hashFile(input);doc=await this.w().document('photocraft',input);await doc.open(input);const catalogueOptions={includeHidden:(options.rule||options.analysis?.rule)?.includeHidden===true,collectFontIssues:options.operation!=='run'},before=await catalogue(doc,catalogueOptions);this.tracker.update({phase:'analyzing',structure:{layers:before.metadata.layers.length,psObjects:Object.keys(before.documents).length-1,aiObjects:0,otherObjects:0,boards:before.metadata.artboards.length}});
+   if(options.operation==='fontcheck'){
+    const checks=[];for(const c of options.checks){try{await doc.resolveFont(c.font);checks.push({...c,available:true});}catch(e){checks.push({...c,available:false,reason:e.message});}}result={checks};
+   }else if(options.operation==='visual-preview'){
+    const boards=before.metadata.artboards.map(b=>({...b,visible:true})),tiles=require('../../sku-visual.cjs').makeTiles(boards),images=await doc.exportBoards(doc.directory+'/visual-boards',{format:'jpg'});require('./raster-warnings.cjs').assertRasterWarnings(doc.exportWarnings,'jpg');await fs.mkdir(options.visualFolder,{recursive:true});
+    for(const t of tiles){const i=boards.findIndex(b=>b.id===t.boardId),b=boards[i],image=this.w().nativeImage.createFromPath(images[i].path);await fs.writeFile(path.join(options.visualFolder,t.file),image.crop({x:t.box[0]-b.box[0],y:t.box[1]-b.box[1],width:t.box[2],height:t.box[3]}).toJPEG(95));}
+    result={width:before.metadata.width,height:before.metadata.height,boards,tiles,objects:before.metadata.layers.map(l=>({key:l.id,boardId:l.boardId,name:l.name,box:l.box,visible:l.visible,kind:'Ps'})),coverage:'full native text catalogue read before image selection; no shallow-scan speed claim'};
+   }else if(options.operation==='run'){
+    const plan=options.analysis,saved=this.catalogues.get(plan.id);if(!saved||fingerprint!==plan.fingerprint)throw Error('Craft SKU原稿或扫描已变化，请重新分析');assertSnapshot(saved.documents,before.documents,'SKU扫描原稿');
+    const changes=plan.matches.map(m=>{const l=before.metadata.layers.find(l=>l.id===m.key);if(!l?.supported||l.original!==m.original||typeof m.target!=='string')throw Error('SKU修改来源失效或受限');return {layerId:l.id,original:l.original,target:m.target,spans:spansFor(l.original,m.target)};});
+    this.tracker.update({phase:'replacing',current:0,total:changes.length});const applied=new Set();
+    for(const [index,c]of changes.entries()){
+     if(this.cancelRequested)throw Error('已取消，原稿未修改');const row=before.metadata.layers.find(l=>l.id===c.layerId);const aliases=before.metadata.layers.filter(l=>l.aliasKey===row.aliasKey);for(const alias of aliases){const change=changes.find(c=>c.layerId===alias.id);if(!change||change.target!==c.target||JSON.stringify(change.spans)!==JSON.stringify(c.spans))throw Error('共享智能对象全部实例必须批准相同SKU文字');}if(applied.has(row.aliasKey))continue;applied.add(row.aliasKey);
+     let depth=0;for(const step of row.route){const m=await doc.inspect(),ids=persistent(m),n=flatten(m.raw.layers).find(n=>ids.get(n.id)===step.psdId);if(!n||n.name!==step.name||n.smartSource?.kind!=='embedded')throw Error('SKU嵌套对象来源已变化');await doc.session.execute('layer.smartObjects.editContents',{layer:n.id});depth++;}
+     const m=await doc.inspect(),ids=persistent(m),l=m.layers.find(l=>ids.get(l.id)===row.persistentLayerId);if(!l||l.original!==c.original)throw Error('SKU深层原文已变化');await doc.replace(l.id,{...c,preserveTransform:true});await doc.session.execute('layer.setProps',{layer:l.id,name:row.name});const written=(await doc.inspect()).layers.find(v=>v.id===l.id);if(!written)throw Error('SKU目标文字对象丢失');assertSnapshot(l.transform,written.transform,'SKU原文字变换');
+     while(depth){if(!(await doc.session.execute('layer.smartObjects.saveContents',{})).updated)throw Error('SKU智能对象回嵌失败');await doc.session.request('doc.close',{});depth--;}
+     this.tracker.update({phase:'replacing',current:index+1,total:changes.length});
+    }
+    const expected=await catalogue(doc,catalogueOptions);assertChanges(before,expected,changes);this.tracker.update({phase:'saving'});const stage=doc.directory+'/sku'+path.extname(input);await doc.save(stage);if(doc.warnings.length)throw Error('SKU保存存在格式差异：'+doc.warnings.join('；'));
+    reopened=await this.w().document('photocraft',stage);await reopened.open(stage);const actual=await catalogue(reopened,catalogueOptions);assertSnapshot(expected.documents,actual.documents,'SKU保存重开');
+    for(const c of changes)if(actual.metadata.layers.find(l=>l.id===c.layerId)?.original!==c.target)throw Error('SKU保存重开目标文案不一致');
+    const png=await doc.exportBoards(doc.directory+'/expected-png',{format:'png'}),again=await reopened.exportBoards(reopened.directory+'/actual-png',{format:'png'});require('./raster-warnings.cjs').assertRasterWarnings(doc.exportWarnings,'png');require('./raster-warnings.cjs').assertRasterWarnings(reopened.exportWarnings,'png');for(let i=0;i<png.length;i++)if(!this.w().nativeImage.createFromPath(png[i].path).toBitmap().equals(this.w().nativeImage.createFromPath(again[i].path).toBitmap()))throw Error('SKU重开像素变化');
+    this.tracker.update({phase:'exporting'});const jpg=await reopened.exportBoards(reopened.directory+'/jpg',{format:'jpg'});require('./raster-warnings.cjs').assertRasterWarnings(reopened.exportWarnings,'jpg');const files=[];for(const b of plan.boards){const i=actual.metadata.artboards.findIndex(a=>a.id===b.id&&a.name===b.name&&JSON.stringify(a.box)===JSON.stringify(b.box));if(i<0)throw Error('SKU交付画板身份变化');await fs.copyFile(jpg[i].path,path.join(options.jpgFolder,b.file),require('node:fs').constants.COPYFILE_EXCL);files.push({boardId:b.id,name:b.name,file:b.file});}
+    await doc.verifySource();await reopened.verifySource();if(await hashFile(options.output)!==plan.fingerprint)throw Error('SKU工作副本被外部修改');await fs.copyFile(stage,options.output);
+    result={files,audit:changes.map(c=>({key:c.layerId,original:c.original,target:c.target,verified:true})),reviewChecks:{content:true,fonts:true,styles:true,geometry:true,reopen:true,jpg:true},engine:'photocraft',sourceCoverage:'native text including embedded PhotoCraft contents; unsupported objects remain blockers'};
+   }else{
+    const matches=[],related=[],fontResources=[],skipped=[];for(const l of before.metadata.layers){if(options.objectFilter&&!options.objectFilter.includes(l.id))continue;if(!l.visible&&!options.rule.includeHidden){skipped.push({key:l.id,source:l.group||l.name,reason:'按本次规则保留隐藏文字'});continue;}const b=before.metadata.artboards.find(b=>b.id===l.boardId),p=proposal(l.original,options.rule),entry={key:l.id,original:l.original,target:p.exact,board:b,box:l.box,visible:l.visible,source:[l.group,l.name].filter(Boolean).join(' / '),engine:'photocraft',steps:l.route,problems:[...l.issues],font:l.font};if(p.exact!==l.original)matches.push(entry);else {const missing=entry.problems.filter(p=>p.startsWith('缺少字体 '));if(missing.length)fontResources.push({...entry,problems:missing,resourceOnly:true});}if(p.related.length)related.push({...entry,target:p.target,relatedRules:p.related});}
+    const issues=before.metadata.nativeTextIssues.map(i=>({...i,source:i.route?.map(s=>s.name).join(' / ')||'原生目录'}));result={width:before.metadata.width,height:before.metadata.height,boards:before.metadata.artboards.map(b=>({...b,visible:true})),matches,related,fontResources,issues,warnings:[],skipped,dependencies:[],structure:{layers:before.metadata.layers.length,psObjects:Object.keys(before.documents).length-1,aiObjects:0,otherObjects:0,boards:before.metadata.artboards.length}};
+    // SkuWorkflow assigns the public plan id after execute returns.
+    this.lastCatalogue=before;
+   }
+   if(options.operation==='run'){if(await hashFile(options.analysis.input)!==options.analysis.fingerprint)throw Error('SKU执行期间原稿发生变化');}else await doc.verifySource();if(this.cancelRequested)throw Error('已取消，原稿未修改');
+  }finally{reopened?.close();doc?.close();this.active=null;}
+  if(this.pauseRequested){const backup=path.join(this.reserveRoot,crypto.randomUUID(),'completed'+path.extname(input));await fs.mkdir(path.dirname(backup),{recursive:true});await this.holdCheckpoint(input,options,result,backup);}return result;
+ }
+ async analyzeInternal(...args){const plan=await super.analyzeInternal(...args);this.catalogues.set(plan.id,this.lastCatalogue);return plan;}
+ async analyzeVisual(...args){const data=await super.analyzeVisual(...args);data.visualAnalysis.nativeCatalogueRead=true;data.visualAnalysis.coverage='full native catalogue read; image selection does not avoid initial deep reads';return data;}
+}
+module.exports={CraftSkuWorkflow,rewrite,proposal,spansFor};

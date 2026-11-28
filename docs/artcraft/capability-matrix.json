@@ -1845,5 +1845,16 @@
   "vectorFinalBinaryRegression": [
     "work/evidence/vector-product-copy-1795852645964/verified.json",
     "work/evidence/vector-request-typography-1795852665695/request-flow/verified.json"
-  ]
+  ],
+  "photoSkuPageWorkflow": {
+    "status": "bounded-PSD-PSB-real-page-main-factory-native-delivery-verified",
+    "evidence": "work/evidence/craft-sku-1795854677336/verified.json",
+    "fullMainStartup": false,
+    "externalModel": false,
+    "adobeFactoryRetained": true,
+    "adobeExecuted": false,
+    "vectorSkuPage": "unsupported-PSD-PSB-only",
+    "visual": "real-tiles-deterministic-recognizer-full-native-catalogue-no-speed-claim",
+    "entireGoalComplete": false
+  }
 }

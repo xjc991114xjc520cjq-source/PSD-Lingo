@@ -48,7 +48,7 @@ export function createAgentWorkspace({state,call,importOriginal,render,history,f
    }else if(f.artboardPlan)throw Error('已有画板计划，请先完成该计划后再修改全文字体');
    for(const r of records)if(!state.records.some(x=>x.id===r.id))state.records.push(r);
    history.transaction(()=>{if(f.nativeTextScanId){f.artboardPlan=plan;}else for(const l of f.layers)if(updates.has(l.id))l.typography=updates.get(l.id);f.typographySettings=result.settings;f.typographyAdjustments=result.adjustments;state.checked=false;},'font-change');render();
-   return {changed:result.edits.length,skipped:result.skipped,readIssues:f.nativeTextIssues||[],settings:result.settings,nextStep:'preview对照修改前后真实字形、换行、视觉宽度和标题层级；需要调整时一次提交overrides，之后export_files另存及审验。保持原文、颜色、位置和混合字号比例，不以字符框空白判定视觉一致。'};
+   return {fileIndex:args.fileIndex,changed:result.edits.length,skipped:result.skipped,readIssues:f.nativeTextIssues||[],settings:result.settings,nextStep:'preview对照修改前后真实字形、换行、视觉宽度和标题层级；需要调整时一次提交overrides，之后export_files另存及审验。保持原文、颜色、位置和混合字号比例，不以字符框空白判定视觉一致。'};
   }
   if(tool==='prepare_independent_task'){if(!resetWorkspace)throw Error('工作区隔离接口未就绪');resetWorkspace();pageReferences.clear();inspectedArtwork.clear();auditsCache.clear();layoutsCache.clear();diagnoses.clear();return {prepared:true,files:0,records:0};}
   if(tool==='workspace')return summary(args);

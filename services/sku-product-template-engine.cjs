@@ -5,10 +5,12 @@ const {hashFile}=require('../photoshop-file-io.cjs');
 const {inspectScript}=require('../sku-template-native.cjs');
 const {buildTemplatePlan}=require('../sku-template-plan.cjs');
 const {mappingRecords}=require('../sku-product-copy.cjs');
-function createProductTemplateEngine({directory,helperPath,readMapping,readInventory,inventoryBackend,execute=require('../photoshop-preview.cjs').executeScript,prepare=require('../photoshop-preview.cjs').preparePhotoshop,compose,hash=hashFile}){
+function createProductTemplateEngine({directory,helperPath,readMapping,readInventory,inventoryBackend,execute=require('../photoshop-preview.cjs').executeScript,prepare=require('../photoshop-preview.cjs').preparePhotoshop,compose,hash=hashFile,nativeProvider}){
  if(readInventory!==undefined&&(typeof inventoryBackend!=='string'||!inventoryBackend.trim()||typeof readInventory!=='function'||typeof compose!=='function'))throw Error('独立模板提供器需要明确后端与原生执行接口');
  if(readInventory===undefined&&inventoryBackend!==undefined)throw Error('模板后端标识需要对应的原生读取接口');
+ if(readInventory&&nativeProvider)throw Error('模板制作不能混用两个原生提供器');
  compose??=require('../photoshop-artboards.cjs').composeArtboards;
+ const native=require('./product-native-provider.cjs'),provider=nativeProvider?native.providerContract(nativeProvider,['inspectInventory','compose']):undefined;
  const pending=new Map(),sourceCache=new Map();
  const base=()=>typeof directory==='function'?directory():directory;
  const equal=(a,b)=>path.resolve(a).toLowerCase()===path.resolve(b).toLowerCase();
@@ -16,7 +18,8 @@ function createProductTemplateEngine({directory,helperPath,readMapping,readInven
  const location=id=>{if(!/^[a-f0-9]{64}$/.test(id||''))throw Error('模板扫描ID无效');return path.join(base(),id);};
  function assertInputs(source,mapping,template){
   if(!mapping?.approved||typeof mapping.source?.path!=='string'||typeof source?.path!=='string'||!source.fingerprint||!equal(mapping.source.path,source.path))throw Error('模板替换需要本原稿的当前产品批准');
-  if(!template?.path||!template.fingerprint||! /\.(psd|psb)$/i.test(template.path)||equal(template.path,source.path))throw Error('请附加独立的PSD/PSB模板');
+  if(provider&&(JSON.stringify(mapping.source.indexProvider)!==JSON.stringify(provider)||mapping.source.format!=='AI'||mapping.source.fingerprint!==source.fingerprint))throw Error('AI产品批准与当前原生提供器或原稿指纹不一致');
+  if(!template?.path||!template.fingerprint||equal(template.path,source.path))throw Error('请附加独立的原生模板');native.assertProductFiles(source.path,template.path,nativeProvider);
  }
  async function inputs(source,mapping,template,checkedHash=hash){
   assertInputs(source,mapping,template);
@@ -24,22 +27,22 @@ function createProductTemplateEngine({directory,helperPath,readMapping,readInven
  }
  async function inspect({source,mapping,template,metadata}){
   assertInputs(source,mapping,template);
-  const sourceKey=digest([source,mapping.id,mapping.approved.approvalDigest]);
-  const id=digest([3,source,template,mapping.id,mapping.approved.approvalDigest,...(readInventory?[inventoryBackend]:[])]);
+  const sourceKey=digest([source,mapping.id,mapping.approved.approvalDigest,...(provider?[provider]:readInventory?[inventoryBackend]:[])]);
+  const id=digest([3,source,template,mapping.id,mapping.approved.approvalDigest,...(provider?[provider]:readInventory?[inventoryBackend]:[])]);
   if(pending.has(id))return pending.get(id);
   const job=(async()=>{
    await inputs(source,mapping,template);
    const dir=location(id),file=path.join(dir,'scan.json');
-   try{const envelope=JSON.parse(await fs.readFile(file,'utf8'));if(envelope.digest!==digest(envelope.scan)||envelope.scan.id!==id)throw Error('模板扫描记录损坏');sourceCache.set(sourceKey,envelope.scan.sourceInventory);return envelope.scan;}catch(e){if(e.code!=='ENOENT')throw e;}
+   try{const envelope=JSON.parse(await fs.readFile(file,'utf8'));if(envelope.digest!==digest(envelope.scan)||envelope.scan.id!==id||JSON.stringify(envelope.scan.provider)!==JSON.stringify(provider))throw Error('模板扫描记录损坏');sourceCache.set(sourceKey,envelope.scan.sourceInventory);return envelope.scan;}catch(e){if(e.code!=='ENOENT')throw e;}
    if(!metadata?.artboards?.length||mapping.source.boards.length!==metadata.artboards.length||mapping.source.boards.some(b=>!metadata.artboards.some(a=>a.id===b.id&&a.name===b.name&&JSON.stringify(a.box)===JSON.stringify(b.box))))throw Error('原生画板与当前产品批准不一致');
-   await fs.mkdir(dir,{recursive:true});if(!readInventory)await prepare(helperPath);
-   const read=async(input,name,deep)=>{const options={deep,image:deep?path.join(dir,'template.jpg'):undefined,boardIds:deep?undefined:mapping.approved.boards.filter(b=>b.action==='use').map(b=>b.boardId)};if(readInventory)return readInventory(input,options);const output=path.join(dir,name+'.json');await execute(path.join(dir,name),inspectScript(input,output,options));return JSON.parse((await fs.readFile(output,'utf8')).replace(/^\uFEFF/,''));};
+   await fs.mkdir(dir,{recursive:true});if(provider){await nativeProvider.prepare?.();}else if(!readInventory)await prepare(helperPath);
+   const read=async(input,name,deep)=>{if(provider){await fs.mkdir(path.join(dir,name),{recursive:true});const inventory=await nativeProvider.inspectInventory({path:input,directory:path.join(dir,name),role:name,deep,image:deep?path.join(dir,'template.jpg'):undefined,boardIds:deep?undefined:mapping.approved.boards.filter(b=>b.action==='use').map(b=>b.boardId)});if(!inventory||!Number.isFinite(inventory.width)||inventory.width<=0||!Number.isFinite(inventory.height)||inventory.height<=0||!Array.isArray(inventory.objects)||!Array.isArray(inventory.issues))throw Error('AI template inventory incomplete');return {...inventory,format:'AI',backend:provider.backend,engine:provider.engine};}if(readInventory)return readInventory(input,{deep,image:deep?path.join(dir,'template.jpg'):undefined,boardIds:deep?undefined:mapping.approved.boards.filter(b=>b.action==='use').map(b=>b.boardId)});const output=path.join(dir,name+'.json');await execute(path.join(dir,name),inspectScript(input,output,{deep,image:deep?path.join(dir,'template.jpg'):undefined,boardIds:deep?undefined:mapping.approved.boards.filter(b=>b.action==='use').map(b=>b.boardId)}));return JSON.parse((await fs.readFile(output,'utf8')).replace(/^\uFEFF/,''));};
    const sourceInventory=sourceCache.get(sourceKey)||await read(source.path,'source',false),templateInventory=await read(template.path,'template',true);
    sourceCache.set(sourceKey,sourceInventory);if(sourceCache.size>8)sourceCache.delete(sourceCache.keys().next().value);
    await inputs(source,mapping,template);
    const templateImage=path.join(dir,'template.jpg');
    templateInventory.objects.unshift({id:'@document',name:path.basename(template.path),kind:'group',document:true,visible:true,nativePath:[],steps:[{path:[],name:path.basename(template.path)}],box:[0,0,templateInventory.width,templateInventory.height],localBox:[0,0,templateInventory.width,templateInventory.height]});
-   const scan={version:3,id,source,template,templateImage,templateImageHash:await hash(templateImage),mappingId:mapping.id,approvalDigest:mapping.approved.approvalDigest,sourceInventory,templateInventory,sourceBoards:metadata.artboards};
+   const scan={version:3,id,...(provider?{provider}:{}),source,template,templateImage,templateImageHash:await hash(templateImage),mappingId:mapping.id,approvalDigest:mapping.approved.approvalDigest,sourceInventory,templateInventory,sourceBoards:metadata.artboards};
    await fs.writeFile(file+'.tmp',JSON.stringify({scan,digest:digest(scan)}));await fs.rename(file+'.tmp',file);return scan;
   })();pending.set(id,job);try{return await job;}finally{pending.delete(id);}
  }
@@ -52,7 +55,7 @@ function createProductTemplateEngine({directory,helperPath,readMapping,readInven
   const checkedHash=file=>{const key=path.resolve(file).toLowerCase();if(!hashes.has(key))hashes.set(key,hash(file));return hashes.get(key);};
   for(const entry of entries){
    const envelope=JSON.parse(await fs.readFile(path.join(location(entry.scanId),'scan.json'),'utf8')),scan=envelope.scan;
-   if(envelope.digest!==digest(scan)||scan.id!==entry.scanId||!equal(scan.source.path,source.path)||scan.source.fingerprint!==source.fingerprint||JSON.stringify(entry.template)!==JSON.stringify(scan.template))throw Error('模板扫描损坏或不属于本原稿');
+   if(envelope.digest!==digest(scan)||JSON.stringify(scan.provider)!==JSON.stringify(provider)||scan.id!==entry.scanId||!equal(scan.source.path,source.path)||scan.source.fingerprint!==source.fingerprint||JSON.stringify(entry.template)!==JSON.stringify(scan.template))throw Error('模板扫描损坏或不属于本原稿');
    if(!mappings.has(scan.mappingId))mappings.set(scan.mappingId,await readMapping(scan.mappingId));
    const current=mappings.get(scan.mappingId);if(mapping&&(current.id!==mapping.id||current.approved?.approvalDigest!==mapping.approved?.approvalDigest))throw Error('多模板扫描批准不一致');mapping=current;await inputs(source,mapping,scan.template,checkedHash);scans.push(scan);
   }
@@ -75,7 +78,7 @@ function createProductTemplateEngine({directory,helperPath,readMapping,readInven
   const scan=await inspect({source,mapping,template,metadata});if(args.scanId!==scan.id)throw Error('模板扫描已失效，请重新inspect_product_template');
   const decisions=Object.fromEntries(['textAppearance','giftSource','scanId','templateFileId','templateRootId','templateFrame','outputFormat','documentName','templateFields','priceGroups','gifts','giftMode','removeObjectIds','layout','boards','deleteBoardIds'].filter(k=>args[k]!==undefined).map(k=>[k,args[k]]));
   const giftCatalog=decisions.gifts?await require('../sku-gifts.cjs').scanGiftAssets(decisions.gifts.directory):undefined;const effective=await require('./sku-template-gift-source.cjs').withGiftSource(mapping,decisions.giftSource);return {plan:buildTemplatePlan(scan,effective,decisions,records,giftCatalog),artboards:scan.sourceBoards};
- },async run(args){const {scan,plan}=await validate(args);return compose({...args,plan,metadata:{...scan.sourceInventory,artboards:scan.sourceBoards,layers:[]},helperPath});}};
+ },async run(args){const {scan,plan}=await validate(args);return (provider?nativeProvider.compose:compose)({...args,plan,metadata:{...scan.sourceInventory,artboards:scan.sourceBoards,layers:[]},helperPath});}};
 }
 function templateReport(scan,{offset=0,limit=100,boardId}={}){
  if(!Number.isInteger(offset)||offset<0||!Number.isInteger(limit)||limit<1||limit>100)throw Error('模板对象分页参数无效');

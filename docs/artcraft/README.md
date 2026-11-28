@@ -245,3 +245,7 @@ PhotoCraft已支持批准@document的PSD/PSB模板：批准编辑后原生一次
 ## 混合字符批量替换
 
 PhotoCraft PSD/PSB 与 VectorCraft AI 已通过混合字号/颜色/字距/基线的实际查找替换页面、试改/应用/撤销重做/项目恢复、保存重开/JPG。逐字符样式和原变换核对、另一同名板像素保持、完整未修改对象范围核对均通过；修正Vector通用显示名误写入原生名称。1221 Node通过；嵌套/线程/复杂变换及完整main启动等仍未完成。记录practice-records/2026-11-28-craft-bulk-mixed/实施与验收.md。
+
+## Vector 参考成稿阶段
+
+新增原生参考成稿 provider：明确板索引复制参考混合文字/局部位置、逐项译文、调整/修订、未授权图形树及跳过板像素保持、保存重开/JPG、私有计划新实例恢复通过。真实组件+生产preload+实际main handler的唯一名称链路和main runtime可信重建通过；1222 Node通过。重名选择控件缺失及普通项目未存参考面板已交共享开发补缺，尚未通过；完整应用启动与复杂组合仍待完成。证据与边界practice-records/2026-11-28-vector-language-reference/实施与验收.md。

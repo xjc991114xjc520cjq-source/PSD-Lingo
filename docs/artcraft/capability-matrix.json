@@ -1863,5 +1863,20 @@
     "vectorSkuPage": "unsupported-PSD-PSB-only",
     "visual": "real-tiles-deterministic-recognizer-full-native-catalogue-no-speed-claim",
     "entireGoalComplete": false
+  },
+  "vectorLanguageReference": {
+    "status": "bounded-native-and-real-component-preload-main-handler-unique-name-workflow-verified",
+    "evidence": "work/evidence/vector-language-reference-1795856494257/verified.json",
+    "nativeExplicitSameNameIndexes": true,
+    "uniqueNameComponentUi": true,
+    "sameNameComponentUi": "blocked-shared-selector-missing-reported",
+    "ordinaryProjectFile": "missing-shared-fields-reported",
+    "privatePlanRecovery": "native-revalidated",
+    "workRecordRuntime": "actual-main-helpers-JSON-native-rebuild-and-component-recovery-verified",
+    "fullMainStartup": false,
+    "externalModel": false,
+    "adobeExecuted": false,
+    "nodePassed": 1222,
+    "entireGoalComplete": false
   }
 }

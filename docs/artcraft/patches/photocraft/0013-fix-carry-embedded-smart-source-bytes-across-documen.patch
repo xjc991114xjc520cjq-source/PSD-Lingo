@@ -1,0 +1,236 @@
+From b27dc6b5c5391b8fa47a08f3fcca5bbb5371982b Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Sat, 28 Nov 2026 08:54:07 +0800
+Subject: [PATCH] fix: carry embedded smart source bytes across document copies
+
+---
+ crates/automation/src/workspace.rs            |  1 +
+ crates/automation/src/workspace/tests.rs      |  5 ++
+ crates/engine/src/cmd/layer_copy_cmds.rs      | 21 ++++++++
+ .../engine/src/cmd/layer_copy_cmds/tests.rs   | 49 +++++++++++++++++++
+ crates/engine/src/cmd/smart_cmds.rs           | 26 ++++++++++
+ crates/engine/src/cmd/smart_cmds/tests.rs     | 35 +++++++++++++
+ 6 files changed, 137 insertions(+)
+
+diff --git a/crates/automation/src/workspace.rs b/crates/automation/src/workspace.rs
+index a08715e..3ee38c3 100644
+--- a/crates/automation/src/workspace.rs
++++ b/crates/automation/src/workspace.rs
+@@ -632,6 +632,7 @@ pub fn authorize_engine_command(id: &str, params: &Value) -> Result<(), Automati
+             | "layer.smartObjects.editContents"
+             | "layer.smartObjects.convertToLayers"
+             | "layer.smartObjects.saveContents"
++            | "layer.smartObjects.sourceIdentity"
+             | "layer.smartObjects.exportSvg"
+             | "layer.smartObjects.updateSvg"
+     );
+diff --git a/crates/automation/src/workspace/tests.rs b/crates/automation/src/workspace/tests.rs
+index 59bd768..36177b1 100644
+--- a/crates/automation/src/workspace/tests.rs
++++ b/crates/automation/src/workspace/tests.rs
+@@ -661,6 +661,11 @@ fn filesystem_commands_fail_closed() {
+         assert!(authorize_engine_command(id, &serde_json::json!({})).is_err());
+     }
+     assert!(authorize_engine_command("file.new", &serde_json::json!({})).is_ok());
++    // This query hashes only already embedded bytes; external linked sources are
++    // refused by the engine, without resolving their path.
++    for authorize in [authorize_engine_command, authorize_desktop_engine_command] {
++        assert!(authorize("layer.smartObjects.sourceIdentity", &serde_json::json!({"layer": 19})).is_ok());
++    }
+     assert!(authorize_engine_command("file.automate.cropAndStraightenPhotos", &serde_json::json!({})).is_ok());
+     assert!(authorize_desktop_engine_command("file.automate.cropAndStraightenPhotos", &serde_json::json!({})).is_ok());
+     for id in ["layer.smartObjects.editContents", "layer.smartObjects.convertToLayers", "layer.smartObjects.saveContents"] {
+diff --git a/crates/engine/src/cmd/layer_copy_cmds.rs b/crates/engine/src/cmd/layer_copy_cmds.rs
+index f8a4f06..80436a5 100644
+--- a/crates/engine/src/cmd/layer_copy_cmds.rs
++++ b/crates/engine/src/cmd/layer_copy_cmds.rs
+@@ -71,6 +71,25 @@ fn prepare_shapes(layers: &mut [Layer], doc: &Document, new_canvas: bool) {
+     }
+ }
+ 
++/// Imported PSD smart sources can live in the source document's global linked-file
++/// blocks. Carry only selected embedded payloads, never whole blocks (UUIDs can
++/// collide with the destination) and never resolve an external filesystem path.
++fn carry_embedded_sources(copies: &mut Document, source: &Document) {
++    let mut payloads = HashMap::new();
++    crate::image_cmds::for_each_layer(&mut copies.layers, &mut |layer| {
++        if let LayerContent::Smart(sm) = &mut layer.content
++            && let photocraft_doc::SmartSource::Linked { path } = &sm.source
++        {
++            let payload = payloads.entry(path.clone()).or_insert_with(|| {
++                photocraft_io::linked::embedded_payload(&source.metadata, path).map(|(file_name, bytes)| (file_name, std::sync::Arc::new(bytes.to_vec())))
++            });
++            if let Some((file_name, bytes)) = payload {
++                sm.source = photocraft_doc::SmartSource::Embedded { file_name: file_name.clone(), bytes: bytes.clone() };
++            }
++        }
++    });
++}
++
+ /// Readies `copies` (a scratch document of the source's colour holding duplicated layers) for
+ /// landing in `dest`: smart objects get fresh contents ids, keeping only the sharing within the
+ /// batch (contents ids belong to a document, so the copies never join objects already in `dest`,
+@@ -284,6 +303,7 @@ fn copy_to_document(s: &mut Session, p: &Value) -> Result<Value> {
+         }
+         copies.layers.push(l);
+     }
++    carry_embedded_sources(&mut copies, &sdoc);
+     // A name other than the copy's own was typed (#9023).
+     let mut typed = None;
+     if let (Some(name), [l]) = (p.get("name").and_then(Value::as_str).filter(|n| !n.is_empty()), copies.layers.as_mut_slice()) {
+@@ -389,6 +409,7 @@ pub(crate) fn duplicate_to_new_document(s: &mut Session, p: &Value) -> Result<Va
+         }
+         nd.layers.push(l);
+     }
++    carry_embedded_sources(&mut nd, &sdoc);
+     // Contents ids belong to a document: fresh ones keep the copies independent of the
+     // source while preserving sharing within the batch (as `adapt_copies` does).
+     let mut contents = HashMap::new();
+diff --git a/crates/engine/src/cmd/layer_copy_cmds/tests.rs b/crates/engine/src/cmd/layer_copy_cmds/tests.rs
+index ba97625..2ed1f00 100644
+--- a/crates/engine/src/cmd/layer_copy_cmds/tests.rs
++++ b/crates/engine/src/cmd/layer_copy_cmds/tests.rs
+@@ -28,6 +28,55 @@ fn copied(r: &Value) -> LayerId {
+     LayerId(r["layers"][0].as_u64().unwrap())
+ }
+ 
++#[test]
++fn cross_document_copy_carries_only_embedded_payloads_without_uuid_collisions() {
++    use photocraft_doc::{SmartObject, SmartSource};
++    use photocraft_geom::Affine;
++    use std::sync::Arc;
++    let (mut s, paint) = two_docs(40, 30, 8);
++    let block = |bytes| {
++        (
++            *b"8BIM",
++            *b"lnk2",
++            Arc::new(photocraft_io::linked::encode_linked_file(&photocraft_io::linked::LinkedFile {
++                uuid: "same-uuid".into(),
++                file_name: "gift.png".into(),
++                bytes,
++            })),
++        )
++    };
++    let source = Arc::make_mut(&mut s.active_mut().unwrap().doc);
++    source.metadata.psd_global_blocks.push(block(vec![1, 2, 3, 4]));
++    source.layer_mut(paint).unwrap().content = LayerContent::Smart(SmartObject::new(SmartSource::Linked { path: "same-uuid".into() }, Affine::IDENTITY, None));
++    let sibling = LayerId(s.execute("layer.duplicate", json!({"layer": paint.0})).unwrap()["layer"].as_u64().unwrap());
++    s.set_active(1);
++    Arc::make_mut(&mut s.active_mut().unwrap().doc).metadata.psd_global_blocks.push(block(vec![9, 8, 7, 6]));
++    let result = s.execute("layer.copyToDocument", json!({"source":0,"document":1,"layers":[paint.0,sibling.0]})).unwrap();
++    let ids: Vec<_> = result["layers"].as_array().unwrap().iter().map(|id| LayerId(id.as_u64().unwrap())).collect();
++    let smart = |id| {
++        let LayerContent::Smart(sm) = &doc(&s, 1).layer(id).unwrap().content else { panic!("smart") };
++        sm
++    };
++    let (a, b) = (smart(ids[0]), smart(ids[1]));
++    assert_eq!(a.contents_id, b.contents_id);
++    let SmartSource::Embedded { file_name, bytes } = &a.source else { panic!("embedded") };
++    assert_eq!(file_name, "gift.png");
++    assert_eq!(bytes.as_slice(), [1, 2, 3, 4]);
++    let SmartSource::Embedded { bytes: other, .. } = &b.source else { panic!("embedded") };
++    assert!(Arc::ptr_eq(bytes, other), "one source payload allocation per batch");
++    assert_eq!(photocraft_io::linked::embedded_payload(&doc(&s, 1).metadata, "same-uuid").unwrap().1, [9, 8, 7, 6]);
++    assert!(matches!(&doc(&s,0).layer(paint).unwrap().content,LayerContent::Smart(sm) if matches!(sm.source,SmartSource::Linked{..})));
++    s.undo();
++    assert!(doc(&s, 1).layer(ids[0]).is_none());
++    s.redo();
++    assert!(doc(&s, 1).layer(ids[0]).is_some());
++    s.set_active(0);
++    let result = s.execute("layer.duplicate", json!({"layer":paint.0,"document":"new"})).unwrap();
++    let new = result["document"].as_u64().unwrap() as usize;
++    let LayerContent::Smart(sm) = &doc(&s, new).layer(LayerId(result["layer"].as_u64().unwrap())).unwrap().content else { panic!("smart") };
++    assert!(matches!(&sm.source,SmartSource::Embedded{bytes,..} if bytes.as_slice()==[1,2,3,4]));
++}
++
+ #[test]
+ fn selection_only_copy_preserves_source_and_soft_coverage_across_documents() {
+     for depth in [8, 16, 32] {
+diff --git a/crates/engine/src/cmd/smart_cmds.rs b/crates/engine/src/cmd/smart_cmds.rs
+index 5832fb5..4ffa96e 100644
+--- a/crates/engine/src/cmd/smart_cmds.rs
++++ b/crates/engine/src/cmd/smart_cmds.rs
+@@ -211,8 +211,34 @@ pub(crate) use source::{restore_unrendered, take_caches, vector_scale};
+ const SO: &[&str] = &["Layer", "Smart Objects"];
+ const SF: &[&str] = &["Layer", "Smart Filter"];
+ 
++// Hash only bytes already embedded in the document. A linked pathname must never
++// turn a read-only identity query into ambient filesystem access.
++fn source_identity(doc: &Document, id: LayerId) -> Result<Value> {
++    let sm = smart(doc, id)?;
++    let (name, bytes) = match &sm.source {
++        SmartSource::Embedded { file_name, bytes } => (file_name.clone(), bytes.as_slice()),
++        SmartSource::Linked { path } => {
++            photocraft_io::linked::embedded_payload(&doc.metadata, path).ok_or_else(|| other("smart-object source identity requires embedded contents"))?
++        }
++    };
++    Ok(json!({"layer": id.0, "kind": "embedded", "fileName": name, "bytes": bytes.len(), "blake3": blake3::hash(bytes).to_hex().to_string()}))
++}
++
+ pub fn specs() -> Vec<CommandSpec> {
+     vec![
++        CommandSpec {
++            id: "layer.smartObjects.sourceIdentity",
++            label: "Inspect Embedded Contents Identity",
++            menu: &[],
++            shortcut: None,
++            params: r##"{"layer":id?} → {layer,kind:"embedded",fileName,bytes,blake3}; only already embedded bytes, no external reads"##,
++            enabled: has_doc,
++            journal: false,
++            run: |s, p| {
++                let id = layer_param(s, p)?;
++                source_identity(&s.active().ok_or(EngineError::NoDocument)?.doc, id)
++            },
++        },
+         spec!(
+             "layer.smartObjects.convertToSmartObject",
+             "Convert to Smart Object",
+diff --git a/crates/engine/src/cmd/smart_cmds/tests.rs b/crates/engine/src/cmd/smart_cmds/tests.rs
+index c172bfe..01743b7 100644
+--- a/crates/engine/src/cmd/smart_cmds/tests.rs
++++ b/crates/engine/src/cmd/smart_cmds/tests.rs
+@@ -10,6 +10,41 @@ const DEPTHS: [u64; 3] = [8, 16, 32];
+ const W: i32 = 64;
+ const H: i32 = 48;
+ 
++#[test]
++fn embedded_source_identity_matches_preserved_payload_and_rejects_external_paths() {
++    let mut doc = Document::new("identity", Size::new(4, 4), ColorMode::Rgb, SampleType::U8);
++    let make = |source| Layer::new("smart", LayerContent::Smart(SmartObject::new(source, Affine::IDENTITY, None)));
++    let embedded = make(SmartSource::Embedded { file_name: "gift.png".into(), bytes: Arc::new(vec![1, 2, 3, 4]) });
++    let fresh = embedded.id;
++    doc.layers.push(embedded);
++    let linked = make(SmartSource::Linked { path: "stored-uuid".into() });
++    let stored = linked.id;
++    doc.layers.push(linked);
++    doc.metadata.psd_global_blocks.push((
++        *b"8BIM",
++        *b"lnk2",
++        Arc::new(photocraft_io::linked::encode_linked_file(&photocraft_io::linked::LinkedFile {
++            uuid: "stored-uuid".into(),
++            file_name: "gift.png".into(),
++            bytes: vec![1, 2, 3, 4],
++        })),
++    ));
++    let a = source_identity(&doc, fresh).unwrap();
++    let b = source_identity(&doc, stored).unwrap();
++    assert_eq!(a["blake3"], b["blake3"]);
++    assert_eq!(a["blake3"], blake3::hash(&[1, 2, 3, 4]).to_hex().to_string());
++    assert_eq!(a["bytes"], 4);
++    assert_eq!(a["fileName"], "gift.png");
++    let changed = make(SmartSource::Embedded { file_name: "gift.png".into(), bytes: Arc::new(vec![4, 3, 2, 1]) });
++    let changed_id = changed.id;
++    doc.layers.push(changed);
++    assert_ne!(a["blake3"], source_identity(&doc, changed_id).unwrap()["blake3"]);
++    let external = make(SmartSource::Linked { path: "not-an-embedded-payload.png".into() });
++    let external_id = external.id;
++    doc.layers.push(external);
++    assert!(source_identity(&doc, external_id).is_err());
++}
++
+ #[test]
+ fn embedded_canvas_shift_keeps_persisted_type_origin_in_sync() {
+     let mut text = photocraft_doc::TextLayer { text: "Nested 1000Hz".into(), transform: Affine::translate(30.0, 60.0), ..Default::default() };
+-- 
+2.56.0.windows.4
+

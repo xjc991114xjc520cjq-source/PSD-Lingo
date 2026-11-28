@@ -19,7 +19,7 @@ function canonical(metadata,ids){
  // inspect.selected comes from DocState.selected_layers(), not the saved Document.
  // A new session chooses its own active layer; visibility, locks and all file fields stay checked.
  const tree=list=>list.map(({selected,...n})=>({...n,id:id(n.id),psdId:ids.get(n.id),children:tree(n.children)}));
- return {...s,nativePhotoShapes:s.nativePhotoShapes?.map(shape=>({...shape,layer:id(shape.layer)})),tree:tree(s.tree),layers:s.layers.map(l=>({...l,id:id(l.id)})),boards:s.boards.map(b=>b.id==null?b:{...b,id:id(b.id),...(b.boardKey==='id:'+b.id?{boardKey:id(b.id)}:{})})};
+ return {...s,nativePhotoShapes:s.nativePhotoShapes?.map(shape=>({...shape,layer:id(shape.layer)})),tree:tree(require('./embedded-identity.cjs').canonicalTree(s.tree)),layers:s.layers.map(l=>({...l,id:id(l.id)})),boards:s.boards.map(b=>b.id==null?b:{...b,id:id(b.id),...(b.boardKey==='id:'+b.id?{boardKey:id(b.id)}:{})})};
 }
 function verifyRoundtripIdentity(expected,actual){
  const before=nodes(expected),after=nodes(actual);

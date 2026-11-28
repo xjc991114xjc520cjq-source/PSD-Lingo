@@ -1204,5 +1204,15 @@
     "adobe": "retained;not-invoked",
     "externalModel": false,
     "customerVisualAcceptance": false
+  },
+  "photoDynamicGifts": {
+    "status": "bounded-native-provider-verified;main-UI-template-route-pending",
+    "evidence": "work/evidence/template-gifts-1795827169817/verified.json",
+    "formats": ["PSD", "PSB"],
+    "verified": ["single-gift-with-caption", "single-gift-without-caption", "two-gifts", "empty-gift-removal", "native-embedded-source-bytes-and-instance-topology", "cross-document-copy-without-UUID-collision", "full-snapshot-and-board-PNG-reopen", "final-JPEG-actual-gift-pixels", "caption-center-and-gap", "mid-gift-cancel-no-delivery", "changed-asset-rejected-no-delivery", "source-and-template-hashes-unchanged"],
+    "node": {"passed":1190,"failed":0,"log":"work/craft-template-gifts-full-node.log"},
+    "engineSource": "b27dc6b5c5391b8fa47a08f3fcca5bbb5371982b",
+    "pending": ["main-renderer-task-project-workflow", "template-slots", "multi-product-caption-ownership", "embedded-smart-template", "multiple-file-template-routing", "all-mask-effect-and-lock-combinations", "Vector-template-workflow", "full-final-source-gates"],
+    "adobe": "retained;not-invoked", "externalModel": false, "customerVisualAcceptance": false
   }
 }

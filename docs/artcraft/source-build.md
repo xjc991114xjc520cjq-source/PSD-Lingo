@@ -50,6 +50,8 @@ C盘增量缓存已移到D:/PSD-Lingo/work/artcraft-target/photocraft-gnu-increm
 
 追加release语料终态：原长任务自然结束exit0，45个测试目标7361通过、0失败、43忽略，源码a986beea8668cac1a08fa675f111071d260cd800。证据work/photocraft-release-corpus.log及work/photocraft-release-corpus-verified.json。此前等待记录保留；不把43忽略计入通过，不以此替代所有crate的门禁。
 
+PhotoCraft后续追加（2026-11-28，赠品）：b27dc6b5c5391b8fa47a08f3fcca5bbb5371982b / 补丁0013增加文档内嵌入字节只读摘要接口与自动化明确授权，并修复跨文档/新文档复制遗漏PSD全局块内嵌入源字节。仅携带选中对象所需字节，避免覆盖目标同UUID来源；不读取外部路径。试验CPU CLI SHA256 B315E8E49566F020A98594D4790329299CCB26313A3D984898B44736D52FB9FA。最终engine库3647通过/16忽略，automation139通过，严格两包Clippy全目标、6文件格式及30crate层级通过；parity/panic/Wasm终态待核对，旧源码语料不冒称本次通过。真实赠品PSD/PSB 8链路及取消/素材篡改拒绝证据work/evidence/template-gifts-1795827169817；完整边界见practice-records/2026-11-28-craft-template-gifts/实施与验收.md。正式安装版未替换。
+
 ## VectorCraft 0.24.1独立源码构建
 
 原始归档位于work/engines/vectorcraft-0.24.1，不是独立Git库。补丁以原归档源文件生成，docs/artcraft/patches/vectorcraft/0001修复独立空文字/纯空白AI写入和读回及原首run样式保留；0002修复无base重编码标记*1误匹配系统字体。两补丁在独立原始源码切片index通过git apply --cached --check，不提交完整引擎或二进制。正常变换/样式/几何守卫保持，纯空白thread仍不支持。

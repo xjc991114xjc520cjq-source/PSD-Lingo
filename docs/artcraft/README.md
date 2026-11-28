@@ -202,3 +202,7 @@ work/evidence/vector-artboard-native-1795820103890、vector-artboard-native-1795
 ### PhotoCraft 模板原生制作与价格重排
 
 普通分组模板原生提供器已通过PSD/PSB的独立模板写入、跨文档复制完整样式/图形核对、旧区域替换、同名双板分别159/259、明确删除画板/skip不变、缺失价格及失效运算符清理、实时价格重排/有效符号居中、完整手动布局/伪斜体/0.5等比放置、全快照及整板PNG保存重开、逐板JPG交付。制作中取消无交付目录，原稿/模板哈希保持。1187 Node通过；work/evidence/template-inventory-1795825392341及template-price-1795825329564。本轮仍是原生提供器，main/renderer模板路由、赠品及嵌套模板/所有组合未完成；不标记全部SKU流程通过，未调用Adobe/外部模型/客户稿或发布。详见practice-records/2026-11-28-craft-template-compose/实施与验收.md。
+
+### PhotoCraft 动态赠品原生提供器
+
+PSD/PSB单赠品带说明/无说明、双赠品、空赠品共8条真实原生保存重开/整板像素/JPG通过，附取消与素材篡改拒绝。源码0013修复跨文档复制遗漏嵌入源字节，适配层用实际嵌入字节BLAKE3/长度/文件名及共享拓扑核对临时contentsID/UUID变化。1190 Node通过；证据work/evidence/template-gifts-1795827169817。main/UI模板流程、原位多槽位、复杂/多产品模板和Vector模板仍待验收，不算全部SKU通过。详见practice-records/2026-11-28-craft-template-gifts/实施与验收.md。

@@ -1182,5 +1182,16 @@
       "full-Vector-source-gates",
       "customer-performance-and-visual-acceptance"
     ]
+  },
+  "photoTemplateInventory": {
+    "status": "native-inventory-and-shared-plan-only;main-template-route-not-connected",
+    "evidence": "work/evidence/template-inventory-1795824646525/verified.json",
+    "formats": ["PSD", "PSB"],
+    "groupBounds": "native-layer.list-stored-content;not-final-effect-extents",
+    "verified": ["same-name-stable-board-identities", "adopted-board-filter", "embedded-affine-text-coordinates-and-styles", "actual-reference-JPEG-colors-and-hash", "shared-configure-and-revalidate", "source-hashes-unchanged", "pre-cancel", "explicit-composition-refusal"],
+    "node": {"passed": 1182, "failed": 0, "log": "work/craft-template-inventory-full-node.log"},
+    "pending": ["native-composition", "price-reflow", "gifts", "multi-template-routing", "native-delivery-and-reopen", "main-renderer-task-project-workflow"],
+    "adobe": "retained;not-invoked",
+    "externalModel": false
   }
 }

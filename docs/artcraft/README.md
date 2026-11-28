@@ -195,3 +195,7 @@ VectorCraft独立新增文字已接通原生测量预览；此前只对关联容
 合入共享AI合同9108d0d→68a73c7，新增Vector原生通用画板提供器和按源格式路由，保留Photo/Adobe。只允许显式Craft Vector AI→auto/AI，不伪装PSD。复制用独立源会话原生移动生成预期，除真实重分配ID外全原生节点比较并建立递归映射，再核对原板/副本PNG；批准文案、最终范围、AI另开重读全snapshot、移动前/重开像素和逐板JPG均核验。隐藏/锁定、65%透明度矩形/分组、画板外对象有真实专项。
 
 work/evidence/vector-artboard-native-1795820103890、vector-artboard-native-1795820184144：真实renderer/preload/IPC及实际main函数，inspect/rename/arrange/configure/preview、undo/redo、普通保存打开相同预览、export_files三板实际JPG精确字节审验传输通过。Photo既有PSD同链路回归work/evidence/craft-artboards-native-psd-1795820048591通过；1175 Node通过。详细记录practice-records/2026-11-28-vector-artboards/实施与验收.md。审验回包确定性；无Adobe/外部模型/客户视觉批准/发布。SKU模板、深层对象、全对象组合和完整main/源码门禁继续待完成。
+
+### PhotoCraft 模板目录与共享计划中间里程碑
+
+已接通真实PSD/PSB模板目录读取、采用画板过滤、稳定ID及嵌入式智能对象实际剪切/平移坐标，参考JPG有已知颜色/哈希/实际看图验证，共享模板计划生成和重建校验通过。分组范围读取原生layer.list，标明stored-content，不宣称为最终特效范围。独立读取器必须显式提供执行器，避免回落Adobe合成；默认Adobe路径及缓存ID算法保留。1182项Node通过，真实证据work/evidence/template-inventory-1795824646525/verified.json。本轮仅扫描/合同，模板合成、赠品、逐板成品及main/UI路由仍未接通，主目标继续active。详见practice-records/2026-11-28-craft-template-inventory/实施与验收.md。

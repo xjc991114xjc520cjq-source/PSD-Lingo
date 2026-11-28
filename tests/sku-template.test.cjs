@@ -58,6 +58,18 @@ test('background scan persists only metadata and recompiles plans on restart rej
  const corrupt=structuredClone(r.plan);corrupt.productTemplate.requests[0].actions[0].mode='layout';await assert.rejects(engine.run({source:f.scan.source,plan:corrupt}),/不一致/);changed=true;await assert.rejects(engine.validate({source:f.scan.source,plan:r.plan}),/已变化/);changed=false;
  const p=path.join(d,scan.id,'scan.json'),saved=JSON.parse(await fs.readFile(p));saved.scan.templateInventory.objects[1].original='hacked';await fs.writeFile(p,JSON.stringify(saved));await assert.rejects(engine.validate({source:f.scan.source,plan:r.plan}),/损坏/);assert.equal(compositions,1);
 });
+test('independent template inventory requires its own executor and keeps Adobe scan identity separate',async t=>{
+ const f=fixture(),directory=await fs.mkdtemp(path.join(os.tmpdir(),'template-provider-'));t.after(()=>fs.rm(directory,{recursive:true,force:true}));
+ const input={source:f.scan.source,mapping:f.mapping,template:f.scan.template,metadata:{artboards:f.scan.sourceBoards}};
+ let reads=0,runs=0;const config={directory,readMapping:async()=>f.mapping,inventoryBackend:'photocraft-v1',prepare:()=>assert.fail('Adobe preparation'),execute:()=>assert.fail('Adobe execution'),hash:async p=>p==='source.psb'?'source':p.endsWith('template.jpg')?'image':'template',readInventory:async(file,options)=>{reads++;assert.equal(options.deep,file==='template.psb');if(options.image)await fs.writeFile(options.image,'image');else assert.deepEqual(options.boardIds,[10]);return structuredClone(file==='source.psb'?f.scan.sourceInventory:f.scan.templateInventory);},compose:async args=>{runs++;return {engine:'photocraft',plan:args.plan};}};
+ for(const change of [{compose:undefined},{inventoryBackend:undefined},{inventoryBackend:''},{readInventory:null}])assert.throws(()=>createProductTemplateEngine({...config,...change}),/独立模板/);
+ assert.throws(()=>createProductTemplateEngine({inventoryBackend:'photocraft'}),/读取接口/);
+ const engine=createProductTemplateEngine(config),scan=await engine.inspect(input);assert.equal(reads,2);
+ const adobeId=require('node:crypto').createHash('sha256').update(JSON.stringify([3,input.source,input.template,f.mapping.id,f.mapping.approved.approvalDigest])).digest('hex');assert.notEqual(scan.id,adobeId);
+ const configured=await engine.configure({...input,args:{...f.args,scanId:scan.id}});assert.equal((await createProductTemplateEngine(config).run({source:input.source,plan:configured.plan})).engine,'photocraft');assert.equal(reads,2);assert.equal(runs,1);
+ const other=await createProductTemplateEngine({...config,inventoryBackend:'photocraft-v2'}).inspect(input);assert.notEqual(other.id,scan.id);assert.equal(reads,4);
+});
+
 test('generated native scripts compile and crop guard accepts original decorations but rejects newly clipped edits',()=>{
  const f=fixture(),p=plan(f),script=compositionScript('source.psb',[],p.outputFormat,'output',{operation:'edit',productTemplate:p.productTemplate});new vm.Script(script.replace(/^#target photoshop\s*/,''));new vm.Script(inspectScript('source.psb','out.json').replace(/^#target photoshop\s*/,''));
  const context=vm.createContext({});vm.runInContext(templateNative,context);assert.equal(context.tplNewCrop([-7,70,114,40],[-7,70,114,40],100,100),false);assert.equal(context.tplNewCrop([0,70,100,30],[-2,70,100,30],100,100),true);

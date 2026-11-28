@@ -1754,12 +1754,24 @@
     "entireGoalComplete": false
   },
   "vectorTemplateDeletion": {
-    "status": "native-four-cases-passed;UI-source-output-ID-collision-open",
+    "status": "bounded-native-and-real-UI-verified",
     "nativeEvidence": "work/evidence/vector-template-delete-1795847364374/verified.json",
-    "nodePassed": 1209,
+    "nodePassed": 1210,
     "UIFailure": "work/vector-template-delete-ui.log",
     "sharedDefectReported": true,
-    "fullUI": false,
+    "fullUI": true,
+    "entireGoalComplete": false,
+    "sharedDefectFix": "5c3db30",
+    "UIEvidence": "work/evidence/vector-template-ui-group-1795847761846/verified.json",
+    "visibleSkipNativeEvidence": "work/evidence/vector-template-delete-1795847710523/verified.json",
+    "sourceToOutputMapping": "source2-output1-blue;source3-output2-green",
+    "fullMainStartup": false,
+    "customerVisualAcceptance": false
+  },
+  "photoNestedSharedEmptyPsb": {
+    "status": "bounded-real-UI-recovery-native-JPG-verified",
+    "evidence": "work/evidence/template-ui-psb-slots-embedded-nested2-shared-empty-1795847816434/verified.json",
+    "binarySha256": "0920CC31D89538F8B368476B84D2F07644E5550A3C469172C201049B26B36185",
     "entireGoalComplete": false
   }
 }

@@ -13,7 +13,7 @@ app.whenReady().then(async()=>{
    await doc.session.execute('artboard.setProps',{index:i,name:'Same'});
    const x=i*350,ids=[];
    for(const [bx,by,w,h,color]of [[x,170,300,80,'#aaaaaa'],[x+30,30,80,70,['#cc3311','#1144cc','#33aa22','#ffcc00'][i]]]){const r=await doc.session.execute('shape.rectangle',{x:bx,y:by,width:w,height:h});await doc.session.execute('paint.setFill',{color});await doc.session.execute('paint.setStroke',{none:true});ids.push(r.id);}
-   const old=await doc.session.execute('text.create',{x:x+20,y:210,text:'Old price '+(i+1),font:'Arial',size:24});const group=await doc.session.execute('object.group',{ids:[ids[0],old.id]});await doc.session.execute('layer.setProps',{id:group.id,name:'Old footer'});
+   const old=await doc.session.execute('text.create',{x:x+20,y:210,text:'Old price '+(i+1),font:'Arial',size:24,color:'#000000'});const group=await doc.session.execute('object.group',{ids:[ids[0],old.id]});await doc.session.execute('layer.setProps',{id:group.id,name:'Old footer'});
    const hidden=await doc.session.execute('shape.rectangle',{x:x+170,y:30,width:10,height:10});await doc.session.execute('layer.setProps',{id:hidden.id,name:'Hidden '+(i+1),visible:false,locked:true});
    await doc.session.execute('guide.add',{vertical:true,pos:x+5,artboard:i});
   }

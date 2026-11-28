@@ -14,7 +14,7 @@ function preserved(before,after,removed,inserted){
 async function apply(doc,{root,catalog,actions,signal,onProgress}){
  const before=await doc.inspect(),objects=new Map(catalog.objects.map(o=>[o.id,o])),ancestor=require('../../sku-template-plan.cjs').ancestor;
  if(root.document&&(root.id!=='@document'||root.steps?.length!==1||root.steps[0].path.length||JSON.stringify(root.box)!==JSON.stringify([0,0,before.width,before.height])))throw Error('Vector整文档模板身份失效');
- if(actions.some(a=>!['text','layout','remove','price-reflow','gift-replace'].includes(a.mode)))throw Error('Vector模板此原生操作尚未完成验收');
+ if(actions.some(a=>!['text','layout','remove','appearance','price-reflow','gift-replace'].includes(a.mode)))throw Error('Vector模板此原生操作尚未完成验收');
  // Copy complete native layers for a document root, retaining layer-specific
  // appearance and stacking rather than flattening its contents into a group.
  const rootIds=root.document?before.raw.layers.map(n=>n.id):[locate(before,root).id];if(!rootIds.length)throw Error('Vector模板没有完整原生根对象');const inside=subtree(before,rootIds);
@@ -22,6 +22,7 @@ async function apply(doc,{root,catalog,actions,signal,onProgress}){
  const gifts=resolved.filter(a=>a.mode==='gift-replace').map(a=>require('./vector-template-gifts.cjs').prepare(before,a));
  const reflows=resolved.filter(a=>a.mode==='price-reflow').map(a=>require('./template-price.cjs').prepare(before,a));
  for(const a of resolved.filter(a=>a.mode==='text')){signal?.throwIfAborted();for(const font of a.fonts)await doc.resolveFont(font);await doc.replace(a.id,a);await doc.session.execute('layer.setProps',{id:a.id,name:objects.get(a.objectId).name});}
+ for(const a of resolved.filter(a=>a.mode==='appearance')){signal?.throwIfAborted();await require('./vector-template-appearance.cjs').apply(doc,a.id,a.appearance);}
  const bounds=async()=>new Map(flatten((await doc.inspect()).raw.layers).map(n=>[n.id,Array.isArray(n.bounds)?n.bounds:[n.bounds.x,n.bounds.y,n.bounds.width,n.bounds.height]]));
  for(const a of resolved.filter(a=>a.mode==='layout')){signal?.throwIfAborted();const b=(await bounds()).get(a.id);await doc.session.execute('object.move',{ids:[a.id],dx:a.x-b[0]-a.anchorX*b[2],dy:a.y-b[1]-a.anchorY*b[3]});}
  const deletes=resolved.filter(a=>a.mode==='remove').map(a=>a.id);if(deletes.length)await doc.session.execute('layer.delete',{ids:deletes});

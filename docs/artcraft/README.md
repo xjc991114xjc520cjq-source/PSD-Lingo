@@ -1,5 +1,7 @@
 # PhotoCraft / VectorCraft 集成验收
 
+最新候选0007伪斜体仅通过Vector自有工程格式的真实像素/保存重开/恢复直立验证；AI对外文字编辑数据仍有警告，完整模板UI未通过。候选源码完整CI重跑中，1212项Node及固定新CLI六条既有模板UI回归通过。以下Vector完整13项CI结论属于0006基线，不能套用于0007。见 `practice-records/2026-11-28-vector-template-appearance/实施与验收.md`。
+
 当前PhotoCraft 0017完整release语料已自然结束：45套、7368通过、0失败、43忽略，work/photo-vector-padding-corpus.log；后文历史“运行中”或旧失败状态以该终态及capability-matrix.json.sourceValidationLatest为准。Vector完整源码CI已自然退出0，13项门禁全部通过；主test阶段18266通过/0失败/20忽略，Wasm为编译检查，work/vector-source-ci-final-verified.json。未提供的外部语料不认定覆盖。
 
 新增 Vector 完整 layer / @document 模板根：原生保留图层属性/隐藏子层/资源/绘制顺序，实际双同名板价格、双赠品槽位 UI、撤销重做、磁盘项目恢复、AI 重开/逐板 JPG 和80%缩放通过。普通分组新CLI回归通过；源码补丁0003、5535项engine lib及44项clipboard通过。全workspace严格Clippy已通过；完整测试发现两项依赖本机标点字体的精确度量假设，0005改为固定字体并保留精确断言，文字库577通过/1忽略，0006修正舍入测试的跨目标oracle；最终完整CI13项全部通过（主test 18266通过/20忽略）；记录 `practice-records/2026-11-28-vector-template-layer-roots/实施与验收.md`。完整启动/全部组合/其余SKU与性能仍未完成，不发布。

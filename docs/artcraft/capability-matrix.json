@@ -1749,7 +1749,16 @@
       "workspaceTestPassed": 18266,
       "workspaceTestIgnored": 20,
       "wasm": "compile-check-only",
-      "externalCorpora": "not-fully-verified"
+      "externalCorpora": "not-fully-verified",
+      "validatedThroughPatch": "0006",
+      "currentCandidate": {
+        "patch": "0007-native-faux-italic.patch",
+        "sourceIndexTree": "a756fcd76bfbaef1272a6b66810161aca657faab",
+        "status": "full-CI-running;fmt-and-clippy-passed;AI-editing-data-not-supported",
+        "log": "work/vector-faux-source-ci-linked.log",
+        "previousFailure": "work/vector-faux-source-ci-helper.log;missing-process-LIBRARY_PATH",
+        "installedEngineReplaced": false
+      }
     },
     "entireGoalComplete": false
   },
@@ -1772,6 +1781,24 @@
     "status": "bounded-real-UI-recovery-native-JPG-verified",
     "evidence": "work/evidence/template-ui-psb-slots-embedded-nested2-shared-empty-1795847816434/verified.json",
     "binarySha256": "0920CC31D89538F8B368476B84D2F07644E5550A3C469172C201049B26B36185",
+    "entireGoalComplete": false
+  },
+  "vectorTemplateAppearance": {
+    "status": "native-project-format-only-verified;AI-export-blocked",
+    "nativeProjectEvidence": "work/evidence/vector-appearance-1795849294130/verified.json",
+    "testedBinary": "D:/PSD-Lingo/work/artcraft-tested/vectorcraft-0007-31148d2d.exe",
+    "testedBinarySha256": "31148D2D5D371211F0E3B983CF8E7AC230BF83BA93047464E162FC38985FE20F",
+    "testedBinarySource": "pre-helper-refactor;final-source-binary-rebuild-pending",
+    "sourcePatch": "docs/artcraft/patches/vectorcraft/0007-native-faux-italic.patch",
+    "patchReplay": "work/vector-faux-patch-replay.json",
+    "nativePixelSlant": true,
+    "nativeProjectPixelReopen": true,
+    "nativePixelReset": true,
+    "aiExternalEditingData": false,
+    "aiWarningSuppressed": false,
+    "fullTemplateUI": false,
+    "adobeCompatibility": false,
+    "nodePassed": 1212,
     "entireGoalComplete": false
   }
 }

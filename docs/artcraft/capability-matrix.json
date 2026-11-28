@@ -1884,19 +1884,22 @@
     "sharedFix": "f4e4c92"
   },
   "vectorLanguageRecipe": {
-    "status": "bounded-five-relations-native-and-production-renderer-load-run-library-verified",
-    "evidence": "work/evidence/vector-language-recipe-1795858339067/verified.json",
-    "uiEvidence": "work/evidence/vector-language-recipe-1795858339067/ui-verified.json",
+    "status": "bounded-five-relations-production-renderer-private-project-and-work-record-recovery-native-delivery-verified",
+    "evidence": "work/evidence/vector-language-recipe-1795858577862/verified.json",
+    "uiEvidence": "work/evidence/vector-language-recipe-1795858577862/ui-verified.json",
     "legacySchema": true,
-    "ordinaryProjectRecovery": "shared-fix-awaiting-integration",
-    "workRecordRecovery": "shared-fix-awaiting-integration",
+    "ordinaryProjectRecovery": "actual-save-load-disk-main-hydrate-new-private-provider-and-native-delivery-verified",
+    "workRecordRecovery": "actual-service-main-private-provider-and-native-delivery-verified",
     "gradientTextExternalEditingData": "failed-outline-warning-refused-no-output",
     "gradientHighlight": "not-implemented-explicitly-refused",
     "fullMainStartup": false,
     "authorizationFixture": true,
     "externalModel": false,
     "adobeExecuted": false,
-    "nodePassed": 1227,
-    "entireGoalComplete": false
+    "nodePassed": 1231,
+    "entireGoalComplete": false,
+    "sharedRecoveryFix": "73e1958",
+    "referenceRegression": "work/evidence/vector-language-reference-1795858658877/verified.json",
+    "adobeProducedRecipeCompatibility": "not-verified-with-Adobe-generated-snapshot"
   }
 }

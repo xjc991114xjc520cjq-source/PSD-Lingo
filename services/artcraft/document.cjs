@@ -197,9 +197,15 @@ class ArtcraftDocument {
   const r=this.kind==='photocraft'?await this.session.request('doc.save',{path:output,quality}):await this.session.execute('document.export',{path:output,artboard,ppi:72,quality});this.exportWarnings.push(...(r?.warnings||[]));return r;
  }
  async exportBoards(directory,{format='jpg'}={}){
+  const outputs=await this.exportInspectedBoards(directory,await this.inspect(),{format});
+  await this.verifySource();return outputs;
+ }
+ // Only the uninterrupted read-only import uses its existing snapshot. Its
+ // workflow owns the final source check after all preview composition finishes.
+ async exportInspectedBoards(directory,metadata,{format='jpg'}={}){
   if(!['jpg','png'].includes(format))throw Error('不支持的画板导出格式');
   await fs.mkdir(directory,{recursive:true});
-  const metadata=await this.inspect(),outputs=[];
+  const outputs=[];
   for(let index=0;index<metadata.artboards.length;index++){
    const board=metadata.artboards[index];let output;
    if(this.kind==='photocraft'&&board.id!=null){
@@ -211,10 +217,10 @@ class ArtcraftDocument {
     output=path.resolve(result.files[0]);
     if(path.dirname(output)!==path.resolve(directory))throw Error('画板导出位置超出本次目录');
    }else{output=path.join(directory,String(index+1).padStart(4,'0')+'.'+format);await this.exportImage(output,{artboard:index});}
-   const bytes=await fs.readFile(output);if(!bytes.length)throw Error('画板导出文件为空');
+   const stat=await fs.stat(output);if(!stat.isFile()||!stat.size)throw Error('画板导出文件为空');
    outputs.push({id:board.id,name:board.name,box:board.box,path:output});
   }
-  await this.verifySource();return outputs;
+  return outputs;
  }
  async verifySource(){if(this.source&&await hashFile(this.source)!==this.sourceHash)throw Error('原稿在处理期间发生变化');return true;}
  close(){this.session.close();}

@@ -17,11 +17,12 @@ function previewGeometry({width,height}){
  const scale=Math.min(1,4096/Math.max(width,height),Math.sqrt(MAX_PIXELS/(width*height)));
  return {width:Math.max(1,Math.floor(width*scale)),height:Math.max(1,Math.floor(height*scale))};
 }
-async function exportOverview(doc,metadata,nativeImage){
+async function exportOverview(doc,metadata,nativeImage,{readOnlyImport=false}={}){
  const {width,height}=overviewGeometry(metadata);
  const preview=previewGeometry({width,height});
  if(!nativeImage)throw Error('多画板整体预览需要图片解码与合成支持');
- const outputs=await doc.exportBoards(path.join(doc.directory,'overview-boards'),{format:'png'});
+ const directory=path.join(doc.directory,'overview-boards');
+ const outputs=readOnlyImport?await doc.exportInspectedBoards(directory,metadata,{format:'png'}):await doc.exportBoards(directory,{format:'png'});
  require('./raster-warnings.cjs').assertRasterWarnings(doc.exportWarnings,'png');
  if(outputs.length!==metadata.artboards.length)throw Error('多画板预览导出数量不符');
  // Bound only the display bitmap. Metadata and native per-board exports retain

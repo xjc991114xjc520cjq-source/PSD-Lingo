@@ -22,7 +22,7 @@ class ArtcraftWorkflow{
    let image;
    if(overview){
     const geometry=require('./overview.cjs').overviewGeometry(metadata);Object.assign(metadata,geometry);
-    if(preview)image=(await require('./overview.cjs').exportOverview(doc,metadata,this.nativeImage)).image;
+    if(preview)image=(await require('./overview.cjs').exportOverview(doc,metadata,this.nativeImage,{readOnlyImport:true})).image;
    }else if(preview){const output=path.join(doc.directory,'preview.png');await doc.exportImage(output);image='data:image/png;base64,'+(await fs.readFile(output)).toString('base64');}
    await doc.verifySource();return {path:file,name:path.basename(file),fingerprint:doc.sourceHash,format:metadata.format,metadata,preview:image};
   }finally{doc.close();}

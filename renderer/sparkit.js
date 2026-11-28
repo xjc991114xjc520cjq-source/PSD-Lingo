@@ -99,7 +99,7 @@ export function installSparkit({state,toast,importPaths}){
    const opener=$({sku:'openSkuWorkflow',batch:'openBatch',bulk:'openBulkReplace'}[destination]);opener.dispatchEvent(new Event('click'));
    const dialog=$({sku:'skuWorkflowDialog',batch:'batchDialog',bulk:'bulkReplaceDialog'}[destination]);if(dialog.open)paintNav(destination);return;
   }
-  if(current===destination)return Promise.resolve();
+  if(current===destination){if(destination==='home')refreshProjects();return Promise.resolve();}
   pageAnimation?.cancel();cancelAnimationFrame(resizeFrame);home.style.willChange='';shell.style.willChange='';
   const backwards=destination==='home';current=destination;paintNav(destination);
   home.hidden=!backwards;shell.hidden=backwards;document.body.dataset.sparkRoute=destination;
@@ -118,6 +118,8 @@ export function installSparkit({state,toast,importPaths}){
   else if(action==='open'){await route('editor');$('openProject').click();}
   else if(action==='assistant'){withMotionTrigger(assistantCard,()=>$('openAgentSidebar').click());}
  });
+ // The shared render path covers imports, restores, removals and independent task resets.
+ document.addEventListener('sparkit-workspace-change',refreshProjects);
  for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>paintNav(current));
  document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!document.querySelector('dialog[open]')){if(e.key.toLowerCase()==='h'){e.preventDefault();route('home');}if(e.key.toLowerCase()==='o'){e.preventDefault();route('editor');$('openProject').click();}}});
  shell.hidden=true;home.hidden=false;document.body.dataset.sparkRoute='home';refreshProjects();paintNav('home');

@@ -1,0 +1,51 @@
+const {app,BrowserWindow,ipcMain,nativeImage}=require('electron');
+const fs=require('fs/promises'),path=require('path'),assert=require('assert/strict'),{pathToFileURL}=require('url');
+const root=path.resolve(__dirname,'..'),out=path.join(root,'work/home-project-refresh-ui');let w;
+app.setPath('userData',out+'/profile');
+app.whenReady().then(async()=>{
+ await fs.mkdir(out,{recursive:true});await fs.rm(out+'/error.txt',{force:true});
+ await require('esbuild').build({entryPoints:[root+'/renderer/app.js'],bundle:true,outfile:out+'/bundle.js',platform:'browser',alias:{util:root+'/renderer/util-shim.js'}});
+ const html=(await fs.readFile(root+'/renderer/index.html','utf8')).replace('<head>','<head><base href="'+pathToFileURL(root+'/renderer/').href+'">').replace('src="bundle.js"','src="'+pathToFileURL(out+'/bundle.js').href+'"');
+ await fs.writeFile(out+'/index.html',html);
+ const errors=[],checks=[],preview='data:image/png;base64,'+nativeImage.createFromBitmap(Buffer.alloc(600*400*4,255),{width:600,height:400}).toPNG().toString('base64');
+ const input={name:'Assistant.ai',path:out+'/Assistant.ai',format:'AI',fingerprint:'home-test',preview,metadata:{width:600,height:400,bitsPerChannel:8,colorMode:3,containers:[],boards:[{id:1,name:'Page',box:[0,0,600,400]}],layers:[{id:1,name:'Title',original:'Title',font:'ArialMT',size:40,box:[20,30,200,80],alignment:'left',color:'#000000',issues:[],visible:true,boardId:1,boardNames:['Page'],boardBox:[0,0,600,400]}]}};
+ let saved,releaseLoad,loadStarted=false;
+ const safe=fn=>async(_e,v)=>{try{return {ok:true,value:await fn(v)}}catch(e){return {ok:false,error:e.message}}};
+ for(const [name,fn]of Object.entries({'work-record-begin':()=> 'home-record','work-record-finish':()=>true,'work-record-list':()=>({items:[]}), 'load-codex-settings':()=>({mode:'local'}),'service-ready':()=>true,'layout-memory-status':()=>({}),status:()=>({active:true,version:'fixture',authorization:{active:true},updates:{}}),'import-psd':()=>[structuredClone(input)],'preview-background':()=>preview,'save-project':v=>{saved=structuredClone(v);return out+'/project.json'},'load-project':async()=>{loadStarted=true;await new Promise(r=>releaseLoad=r);return {...saved,files:saved.files.map(f=>({...f,name:'Restored.ai',metadata:input.metadata,preview}))}}}))ipcMain.handle(name,safe(fn));
+ w=new BrowserWindow({show:false,width:1400,height:960,webPreferences:{preload:root+'/preload.cjs',contextIsolation:true,backgroundThrottling:false}});
+ w.webContents.on('console-message',(_e,l,m)=>{if(l>=3)errors.push(m)});
+ await w.loadFile(out+'/index.html');const js=s=>w.webContents.executeJavaScript(s);
+ const wait=expression=>js(`new Promise((resolve,reject)=>{const start=Date.now(),t=setInterval(()=>{if(${expression}){clearInterval(t);resolve()}else if(Date.now()-start>15000){clearInterval(t);reject(Error(${JSON.stringify(expression)}))}},20)})`);
+ await wait(`document.getElementById('openAgentSidebar')?.onclick && window.sparkitNavigate`);await js(`window.sparkitStartup?.skip?.()`);
+ const task={id:'home-fixture',status:'running',revision:0,history:[],files:[],performance:{},eventVersion:1};w.webContents.send('agent-state',task);
+ let serial=0;async function command(tool,args={}){const id='home-'+(++serial);return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{ipcMain.off('agent-command-result',listener);reject(Error('Timeout '+tool))},30000);const listener=(_e,r)=>{if(r.id!==id)return;clearTimeout(timer);ipcMain.off('agent-command-result',listener);r.ok?resolve(r.value):reject(Error(r.error))};ipcMain.on('agent-command-result',listener);w.webContents.send('agent-command',{id,taskId:task.id,tool,args,model:'fixture'});});}
+ const snapshot=()=>js(`({route:document.body.dataset.sparkRoute,count:document.getElementById('sparkFileCount').textContent,names:[...document.querySelectorAll('#sparkProjects .spark-project-row b')].map(e=>e.textContent)})`);
+ assert.equal((await snapshot()).count,'尚未导入设计稿');
+ await js(`document.querySelector('[data-action="assistant"]').click()`);
+ await command('import_source',{path:input.path});assert.equal((await command('workspace')).files.length,1);
+ assert.deepEqual(await snapshot(),{route:'home',count:'1 份设计稿',names:['Assistant.ai']});checks.push('assistant import updates home while assistant remains open');
+ await js(`Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})))`);
+ await js(`document.getElementById('saveProject').click()`);await wait(`document.getElementById('toast').textContent.includes('项目已保存')`);
+ w.webContents.send('agent-state',{...task,status:'completed',eventVersion:2});
+ await wait(`!document.getElementById('closeAgent').disabled`);
+ await js(`document.getElementById('closeAgent').click()`);await wait(`!document.getElementById('closeAgent').closest('dialog').open`);assert.equal((await snapshot()).count,'1 份设计稿');checks.push('close assistant retains current home list');
+ await js(`window.__homeRow=document.querySelector('#sparkProjects .spark-project-row');window.sparkitNavigate('home')`);assert.equal(await js(`window.__homeRow===document.querySelector('#sparkProjects .spark-project-row')`),true);checks.push('same-home navigation retains unchanged rows');
+
+ w.webContents.send('agent-state',{...task,status:'running',eventVersion:3});
+ await command('prepare_independent_task');assert.deepEqual(await snapshot(),{route:'home',count:'尚未导入设计稿',names:[]});checks.push('independent task reset clears home list');
+ w.webContents.send('agent-state',{...task,status:'completed',eventVersion:4});
+ await wait(`!document.getElementById('closeAgent').disabled`);await js(`document.getElementById('closeAgent').click()`);
+ await wait(`!document.getElementById('closeAgent').closest('dialog').open`);
+ await js(`Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})))`);
+ await js(`document.querySelector('[data-action="open"]').click()`);
+ for(let i=0;i<100&&!loadStarted;i++)await new Promise(r=>setTimeout(r,20));assert.equal(loadStarted,true,await js(`document.getElementById('toast').textContent`));
+ await js(`window.sparkitNavigate('home')`);releaseLoad();await wait(`document.getElementById('toast').textContent.includes('项目已恢复')`);
+ assert.deepEqual(await snapshot(),{route:'home',count:'1 份设计稿',names:['Restored.ai']});checks.push('project loading completed after returning home refreshes name/count');
+ await js(`Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})))`);
+ await js(`new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`);
+ assert.equal(await js(`document.getElementById('sparkFileCount').checkVisibility({checkOpacity:true,checkVisibilityCSS:true})`),true);
+ await fs.writeFile(out+'/page.png',(await w.webContents.capturePage()).toPNG());
+ assert.deepEqual(errors.filter(e=>!e.includes('Content-Security-Policy')),[]);
+ await fs.writeFile(out+'/verified.json',JSON.stringify({passed:true,checks,errors,realRendererPreloadIPC:true,syntheticBackend:true,adobeInvoked:false,craftInvoked:false,externalModelInvoked:false},null,2));
+}).catch(async e=>{await fs.mkdir(out,{recursive:true});await fs.writeFile(out+'/error.txt',e.stack);if(w)await fs.writeFile(out+'/failure.png',(await w.webContents.capturePage()).toPNG());process.exitCode=1}).finally(()=>{w?.destroy();app.exit(process.exitCode||0)});
+

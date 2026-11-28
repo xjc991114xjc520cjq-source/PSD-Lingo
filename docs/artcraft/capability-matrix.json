@@ -110,24 +110,33 @@
     },
     {
       "id": "match_product_boards",
-      "photocraft": "not-verified",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "photocraft": "bounded-real-native-PSB-index-installAgent-confirmation-recovery-verified",
+      "vectorcraft": "bounded-real-native-AI-provider-index-installAgent-confirmation-recovery-verified",
+      "productWorkflow": "matching-approval-and-task-attachment-only;renderer-import-execution-stub;native-editing-verified-separately",
+      "evidence": [
+        "work/evidence/agent-product-review-vectorcraft-1795852604189/verified.json",
+        "work/evidence/agent-product-review-photocraft-1795852612383/verified.json"
+      ]
     },
     {
       "id": "confirm_product_mapping",
-      "photocraft": "not-verified",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "photocraft": "bounded-real-native-PSB-index-installAgent-confirmation-recovery-verified",
+      "vectorcraft": "bounded-real-native-AI-provider-index-installAgent-confirmation-recovery-verified",
+      "productWorkflow": "matching-approval-and-task-attachment-only;renderer-import-execution-stub;native-editing-verified-separately",
+      "evidence": [
+        "work/evidence/agent-product-review-vectorcraft-1795852604189/verified.json",
+        "work/evidence/agent-product-review-photocraft-1795852612383/verified.json"
+      ]
     },
     {
       "id": "read_product_mapping",
-      "photocraft": "not-verified",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "photocraft": "bounded-real-native-PSB-index-installAgent-confirmation-recovery-verified",
+      "vectorcraft": "bounded-real-native-AI-provider-index-installAgent-confirmation-recovery-verified",
+      "productWorkflow": "matching-approval-and-task-attachment-only;renderer-import-execution-stub;native-editing-verified-separately",
+      "evidence": [
+        "work/evidence/agent-product-review-vectorcraft-1795852604189/verified.json",
+        "work/evidence/agent-product-review-photocraft-1795852612383/verified.json"
+      ]
     },
     {
       "id": "inspect_native_text",
@@ -1789,10 +1798,10 @@
   },
   "vectorTemplateAppearance": {
     "status": "native-project-format-only-verified;AI-export-blocked",
-    "nativeProjectEvidence": "work/evidence/vector-appearance-1795849294130/verified.json",
-    "testedBinary": "D:/PSD-Lingo/work/artcraft-tested/vectorcraft-0007-31148d2d.exe",
-    "testedBinarySha256": "31148D2D5D371211F0E3B983CF8E7AC230BF83BA93047464E162FC38985FE20F",
-    "testedBinarySource": "pre-helper-refactor;final-source-binary-rebuild-pending",
+    "nativeProjectEvidence": "work/evidence/vector-appearance-1795852644940/verified.json",
+    "testedBinary": "D:/PSD-Lingo/work/artcraft-tested/vectorcraft-0007-db861706.exe",
+    "testedBinarySha256": "DB8617062E5C8722FA2685B4C50E922000AC5DE4C13D1E310FAEE0F61D50979A",
+    "testedBinarySource": "64d68018862c03858ec761a85615a1ce420cf49a;full-13-step-CI-passed",
     "sourcePatch": "docs/artcraft/patches/vectorcraft/0007-native-faux-italic.patch",
     "patchReplay": "work/vector-faux-patch-replay.json",
     "nativePixelSlant": true,
@@ -1803,7 +1812,9 @@
     "fullTemplateUI": false,
     "adobeCompatibility": false,
     "nodePassed": 1212,
-    "entireGoalComplete": false
+    "entireGoalComplete": false,
+    "sourceCI": "work/vector-faux-source-ci-final-verified.json",
+    "aiFailure": "work/vector-faux-final-binary-ai-boundary.log"
   },
   "vectorTypographyCombination": {
     "status": "bounded-real-renderer-task-main-functions-native-recovery-delivery-verified",
@@ -1822,5 +1833,9 @@
     "entireGoalComplete": false,
     "explicitApprovedRequestEvidence": "work/evidence/vector-request-typography-1795851301841/request-flow/verified.json",
     "ordinaryDemandRegression": "work/evidence/vector-request-1795851242601/request-flow/verified.json"
-  }
+  },
+  "vectorFinalBinaryRegression": [
+    "work/evidence/vector-product-copy-1795852645964/verified.json",
+    "work/evidence/vector-request-typography-1795852665695/request-flow/verified.json"
+  ]
 }

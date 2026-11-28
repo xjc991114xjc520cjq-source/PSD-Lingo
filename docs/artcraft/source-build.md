@@ -100,3 +100,7 @@ work/vector-source-ci-fixtures-final.log自然退出1：fmt、严格Clippy及文
 会话40717自然退出0，work/vector-source-ci-round-final.log明确CI summary: all 13 steps passed。门禁为fmt、全workspace/all-targets严格Clippy、workspace unit/integration、doctests、no-bundled-fonts、pdf-deps、assets、brands、cursors、i18n-report、ui-commands、layers、wasm。主test阶段84套18266通过/0失败/20忽略；doctest编译26套，实际0文档用例；no-bundled-fonts两套3通过；i18n-report专项1通过。真实源目录335资源署名及30crate层级通过，Wasm仅编译检查通过，不代表浏览器实机。隔离源码索引树6a4344d2bcc1b029ec38ff261c5df7f68bbca534，2765文件；收据work/vector-source-ci-final-verified.json。未提供的可选外部语料/字体不认定覆盖，不把源码测试等同全部业务组合或客户视觉验收。此前失败/运行中记录保留历史，以本终态为准。
 
 本轮Sparkit主生产服务只扩展已验证的图层根/文档根模板复制；固定0004 CLI六条实际UI链路证据保留，0005/0006为测试及说明修复，未把其源码状态冒称业务产物已换装。1203项Node回归沿用本轮生产服务变更后结果work/vector-layer-node.log；不重复无新增风险的测试。正式引擎安装目录与发布版本未替换，PS/AI路线保留且本轮未调用。整体目标继续，画板删除/重编号、合成斜体外观、全部SKU/多语言和复杂组合、完整main/真实助手/模型、保留Adobe路径实机与性能仍待完成。
+
+### 0007 当前候选完整门禁与冻结产物
+
+`work/vector-faux-source-ci-capture-final.log` 退出0，13步骤全部通过；主test阶段18271通过/0失败/20忽略。11文件补丁 SHA256 `45efb4fd4f4af04221a6559095359f3f03673f361a6521681396e0c783f80a9d`，隔离源码树 `64d68018862c03858ec761a85615a1ce420cf49a`，正反向字节重放通过。使用既有 GNU 工具链、LIBRARY_PATH 与 TEMP 设置后 `cargo build -p vectorcraft-cli` 退出0，冻结产物 `D:/PSD-Lingo/work/artcraft-tested/vectorcraft-0007-db861706.exe`，SHA256 `DB8617062E5C8722FA2685B4C50E922000AC5DE4C13D1E310FAEE0F61D50979A`。自有格式伪斜体、产品原位修改及字体需求组合真实UI/原生复验通过。AI外部编辑数据伪斜体仍告警且专项退出1，不能作为该格式通过。详见2026-11-28-vector-template-appearance记录；正式安装与原Adobe路径未替换。

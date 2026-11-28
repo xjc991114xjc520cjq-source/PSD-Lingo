@@ -1628,7 +1628,9 @@
       "work/evidence/vector-template-native-1795837621465/verified.json",
       "work/evidence/vector-template-ui-gifts-1795839514095/verified.json",
       "work/evidence/vector-template-gifts-1795839536154/verified.json",
-      "work/evidence/vector-template-gifts-slots-1795839503926/verified.json"
+      "work/evidence/vector-template-gifts-slots-1795839503926/verified.json",
+      "work/evidence/vector-template-ui-slots-1795839830466/verified.json",
+      "work/evidence/vector-template-price-1795840055871/verified.json"
     ],
     "gates": {
       "nodePassed": 1203,
@@ -1638,7 +1640,8 @@
       "fullMainStartup": "not-verified",
       "review": "deterministic-transport-not-customer-visual-acceptance",
       "homeFileList": "058ccfc;real-Craft-UI-after-agent-and-restoration-visible",
-      "gifts": "real-XLSX-native-dynamic-single-double-empty-note-and-transparent-PNG;real-UI-two-boards-recovery-export"
+      "gifts": "real-XLSX-native-dynamic-single-double-empty-note-and-transparent-PNG;real-UI-two-boards-recovery-export",
+      "priceReflowLayout": "real-native-XLSX-approved-auto-cleanup-reflow-and-manual-half-scale;UI-pending"
     },
     "pending": [
       "appearance",
@@ -1649,9 +1652,16 @@
       "full-SKU-multilingual",
       "full-main-agent-model-adobe-regression",
       "entire-goal",
-      "gift-slots-actual-renderer-recovery-and-complex-nested-combinations"
+      "complex-nested-and-shared-resource-template-combinations",
+      "price-reflow-layout-complete-UI"
     ],
-    "adobe": "retained;not-invoked"
+    "adobe": "retained;not-invoked",
+    "layerRootFailure": {
+      "status": "incomplete;production-rejection-retained",
+      "log": "work/vector-template-layer-root.log",
+      "cause": "edit.dropSelection roots_of filters native layers;no copied bounds",
+      "next": "native-complete-layer-copy-with-attributes-and-resources"
+    }
   },
   "vectorTemplateGifts": {
     "status": "bounded-dynamic-native-and-UI-verified;slots-native-verified;full-goal-incomplete",
@@ -1667,10 +1677,10 @@
         "work/evidence/template-slots-1795839355838/verified.json"
       ],
       "finalGlyphs": "every-native-fixture-text-has-visible-dark-pixels-in-final-JPG",
-      "nodePassed": 1203
+      "nodePassed": 1203,
+      "slotsUI": "work/evidence/vector-template-ui-slots-1795839830466/verified.json"
     },
     "pending": [
-      "slots-real-UI-recovery",
       "nested-group-transforms",
       "retained-shared-image-resources",
       "remaining-entire-goal"

@@ -239,3 +239,16 @@ test('template upright intent requires an explicit boolean and is preserved in i
 test('prepared roots remap retained gift visual references without changing nested document paths',()=>{
  const c=vm.createContext({});vm.runInContext(require('../sku-template-native.cjs').placementNative,c);c.input=JSON.stringify([{steps:[{path:[3,1]}],alignmentReferencePath:[3,1,0],readingPaths:[[3,1,1],[3,1,2]]},{steps:[{path:[3,1]},{path:[0]}],alignmentReferencePath:[0,1],readingPaths:[[0,2]]}]);const a=JSON.parse(JSON.stringify(vm.runInContext('tplRemapActions(JSON.parse(input),[3])',c)));assert.deepEqual(a[0].alignmentReferencePath,[0,1,0]);assert.deepEqual(a[0].readingPaths,[[0,1,1],[0,1,2]]);assert.deepEqual(a[1].readingPaths,[[0,2]]);
 });
+
+
+test('shared approved template plan emits nested gift slots in their local document coordinates',()=>{
+ const f=fixture(),step={path:[0,5],name:'Embedded gift document'};
+ const obj=(n,kind,original,localBox)=>({id:'0.5/'+[0,...n].join('.'),name:'gift',kind,original,localBox,box:[520+localBox[0]*.5,60+localBox[1]*.5,localBox[2]*.5,localBox[3]*.5],visible:true,nativePath:[0,...n],steps:[step,{path:[0,...n]}]});
+ const objects=[obj([],'group',undefined,[0,0,400,100]),obj([0],'text','价值79元\n旧键帽',[20,20,65,33]),obj([1],'smart',undefined,[100,10,71,59]),obj([2],'text','+',[200,30,13,13]),obj([3],'smart',undefined,[350,10,66,56]),obj([4],'text','旧鼠标垫',[260,40,76,13]),obj([5],'text','价值69元',[260,20,66,18])];
+ f.scan.templateInventory.objects.push(...objects);
+ f.mapping.approved.boards[0].fields.push({key:'赠品',role:'gift',state:'value',cell:'F1',value:'蓝键帽 价值99元+鼠标垫 价值69元'});
+ f.args.gifts={field:'赠品',containerId:objects[0].id,textObjectId:objects[1].id,textParts:[{text:'价值',sourceStart:0},{token:'value',sourceStart:2},{text:'元\n',sourceStart:4},{token:'name',sourceStart:6}],frame:[0,0,400,100],imageFrame:[.5,0,.5,1],textFrame:[0,0,.5,1]};
+ const catalog={digest:'assets',assets:[{name:'蓝键帽',path:'/blue.png',fingerprint:'blue'},{name:'鼠标垫',path:'/mat.png',fingerprint:'mat'}]},before=JSON.stringify(f);
+ const result=buildTemplatePlan(f.scan,f.mapping,f.args,mappingRecords(f.mapping),catalog),gift=result.productTemplate.requests[0].actions.find(a=>a.mode==='gift-replace');
+ assert.deepEqual(gift.templateSlots.map(s=>s.cell),[[0,0,200,100],[213,0,187,100]]);assert.deepEqual(gift.templateSlots.map(s=>s.imageBox),[[100,10,71,59],[350,10,66,56]]);assert.equal(gift.reference.cell,'F1');assert.equal(gift.gifts[0].asset.fingerprint,'blue');assert.deepEqual(gift.steps,objects[0].steps);assert.deepEqual(result.productTemplate.decisions,f.args);assert.equal(JSON.stringify(f),before);assert.deepEqual(JSON.parse(JSON.stringify(result)).productTemplate.requests[0].actions.find(a=>a.mode==='gift-replace'),JSON.parse(JSON.stringify(gift)));
+});

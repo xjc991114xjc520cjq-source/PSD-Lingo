@@ -15,13 +15,13 @@ test('layout reuse commits once and invalidates for changes to task, model/rules
 function fixture(call=async()=>{}){const state={files:[{name:'source.ai',path:'source.ai',layers:[{id:1,name:'Title',original:'标题',issues:[]},{id:2,name:'kept',recordId:'old',issues:[]}]}],records:[{id:'old',target:'Old'},{id:'new',target:'New'}]},transactions=[];return {state,transactions,run:createAgentWorkspace({state,call,history:{transaction:(fn,reason)=>{transactions.push(reason);fn();}},render:()=>{},selectFile:()=>{},selectedLayer:()=>{},importOriginal:async()=>{},getVisual:()=>[],makePlan:async()=>({files:[]})})};}
 test('full font configuration needs no copy document and is atomic across all editable targets',async()=>{
  let reads=0;const f=fixture(async name=>{assert.equal(name,'installedFonts');reads++;return [{name:'New-Regular',family:'New',style:'Regular'}];}),file=f.state.files[0];file.format='AI';file.layers=file.layers.map(l=>({...l,original:l.original||'Original',font:'Old',supported:true}));const original=JSON.stringify(file.layers),records=JSON.stringify(f.state.records);
- const r=await f.run('configure_typography',{fileIndex:0,font:'New-Regular',tracking:0});assert.equal(r.changed,2);assert.equal(f.transactions.at(-1),'font-change');assert.equal(file.layers[1].recordId,'old');assert.equal(JSON.stringify(f.state.records),records);assert.equal(file.layers[0].original,'标题');
+ const r=await f.run('configure_typography',{fileIndex:0,font:'New-Regular',tracking:0});assert.equal(r.fileIndex,0);assert.equal(r.changed,2);assert.equal(f.transactions.at(-1),'font-change');assert.equal(file.layers[1].recordId,'old');assert.equal(JSON.stringify(f.state.records),records);assert.equal(file.layers[0].original,'标题');
  const saved=JSON.stringify(file);await assert.rejects(f.run('configure_typography',{fileIndex:0,font:'New-Regular',overrides:[{layerId:1,sizeScale:.9,reason:'visual'}]}),/未授权/);assert.equal(JSON.stringify(file),saved);assert.equal(reads,1);assert.notEqual(JSON.stringify(file.layers),original);
 });
 test('native font configuration preserves prior translated targets, mixed spans, geometry and unrelated records',async()=>{
  const f=fixture(async()=>[{name:'New-Regular',family:'New',style:'Regular'}]),file=f.state.files[0];Object.assign(file,{format:'PSB',width:400,height:300,nativeTextScanId:'scan',layers:[{id:'native:a',name:'Mixed',original:'$79',font:'Old',nativePath:[0,0],boardId:1,issues:[],mixedStyleRuns:[{from:0,to:1,size:14},{from:1,to:3,size:30}]},{id:'native:b',name:'Body',original:'Body\nNext',font:'Old',nativePath:[0,1],boardId:1,issues:[]}],artboards:[{id:1,name:'A',box:[0,0,400,300],nativePath:[0]}]});f.state.records=[{id:'r',target:'€199',digest:'d'}];
  await f.run('configure_native_text',{fileIndex:0,scanId:'scan',changes:[{layerId:'native:a',original:'$79',recordIds:['r'],spans:[{text:'€',sourceStart:0},{text:'199',sourceStart:1}],reason:'approved',layout:{coordinateSpace:'object-document',offset:[2,4]}}]});
- await f.run('configure_typography',{fileIndex:0,font:'New-Regular',autoSize:true,overrides:[{layerId:'native:a',sizeScale:.9,reason:'实际标题视觉宽度'}]});const a=file.artboardPlan.boards[0].changes.find(c=>c.layerId==='native:a'),b=file.artboardPlan.boards[0].changes.find(c=>c.layerId==='native:b');assert.equal(a.target,'€199');assert.equal(a.layout.typography.sizeScale,.9);assert.deepEqual(JSON.parse(JSON.stringify(a.layout.offset)),[2,4]);assert.equal(a.spans.length,2);assert.equal(b.target,'Body\nNext');assert.equal(file.layers[0].original,'$79');assert.ok(f.state.records.some(r=>r.id==='r'));assert.equal(f.state.records.length,2);
+ const fontResult=await f.run('configure_typography',{fileIndex:0,font:'New-Regular',autoSize:true,overrides:[{layerId:'native:a',sizeScale:.9,reason:'实际标题视觉宽度'}]});assert.equal(fontResult.fileIndex,0);const a=file.artboardPlan.boards[0].changes.find(c=>c.layerId==='native:a'),b=file.artboardPlan.boards[0].changes.find(c=>c.layerId==='native:b');assert.equal(a.target,'€199');assert.equal(a.layout.typography.sizeScale,.9);assert.deepEqual(JSON.parse(JSON.stringify(a.layout.offset)),[2,4]);assert.equal(a.spans.length,2);assert.equal(b.target,'Body\nNext');assert.equal(file.layers[0].original,'$79');assert.ok(f.state.records.some(r=>r.id==='r'));assert.equal(f.state.records.length,2);
 });
 test('native scan expansion retains configured copy and layout, and rejects changed targets without mutation',async()=>{
  let changed=false,calls=0;const layer={id:'native:a',original:'Original',nativePath:[0],boardId:1,issues:[]},boards=[{id:1,name:'A',box:[0,0,400,300],nativePath:[0]}];
@@ -171,4 +171,25 @@ test('workspace preserves explicit canvas key across creation, project serializa
 test('workspace pagination retains explicit keys and native IDs while legacy layers keep inferred identity',async()=>{
  const f=fixture(),layers=[{id:10,boardKey:'engine:stable-board',boardId:7,boardNames:['Same'],boardBox:[0,0,100,80]},{id:11,boardKey:'id:8',boardId:8,boardNames:['Same'],boardBox:[120,0,100,80]},{id:12,boardNames:['Legacy'],boardBox:[0,100,100,80]}];f.state.files[0].layers=layers;
  for(let offset=0;offset<3;offset++){const returned=(await f.run('workspace',{offset,limit:1})).files[0].layers[0];assert.equal(returned.boardKey,offset<2?layers[offset].boardKey:'box:'+JSON.stringify(['Legacy',[0,100,100,80]]));assert.equal(returned.boardId,layers[offset].boardId);assert.equal(returned.layerKey,'0:'+offset);assert.deepEqual(JSON.parse(JSON.stringify(returned.boardNames)),layers[offset].boardNames);assert.deepEqual(JSON.parse(JSON.stringify(returned.boardBox)),layers[offset].boardBox);}
+});
+
+test('real typography workspace result lets task completion settle only the corresponding audited file',async()=>{
+ const {AgentTask}=require('../services/agent-task.cjs');
+ const step=(tool,args={})=>({kind:tool?'tool':'complete',tool:tool||'',arguments:JSON.stringify(args),message:'Typography fixture',questions:[]});
+ for(const scenario of ['same-file','other-file','preview-only','failed-export','failed-quality','second-file-pending','retry-second-file']){
+  const f=fixture(async()=>[{name:'New-Regular',family:'New',style:'Regular'}]);f.state.files[0].format='AI';f.state.files[0].layers=f.state.files[0].layers.map(l=>({...l,original:l.original||'Kept',font:'Old',supported:true}));
+  f.state.files.push(structuredClone({...f.state.files[0],name:'second.ai',path:'second.ai'}));
+  const steps=[step('configure_typography',{fileIndex:0,font:'New-Regular'})];
+  if(['second-file-pending','retry-second-file'].includes(scenario))steps.push(step('configure_typography',{fileIndex:1,font:'New-Regular'}));
+  const index=scenario==='other-file'?1:0;steps.push(step('preview',{fileIndex:index}));
+  if(scenario!=='preview-only')steps.push(step('export_files',{fileIndices:[index]}));
+  if(scenario==='retry-second-file')steps.push(step('preview',{fileIndex:1}),step('export_files',{fileIndices:[1]}));steps.push(step());
+  let cursor=0;const task=new AgentTask({think:async()=>steps[cursor++],execute:async(tool,args)=>{
+   if(tool==='configure_typography')return f.run(tool,args);
+   if(tool==='preview')return {fileIndex:args.fileIndex,images:['deterministic-current'],evidence:[{stage:'current',crop:[0,0,500,800]}]};
+   const failed=scenario==='failed-export',qualityPassed=!failed&&scenario!=='failed-quality';return {saved:failed?0:1,failed:failed?1:0,qualityPassed,fileIndices:args.fileIndices,fileOutcomes:args.fileIndices.map(fileIndex=>({fileIndex,qualityPassed,...(failed?{error:'native save failed'}:{})}))};
+  }});task.start({request:'Change font and export approved copies'});await task.runPromise;
+  assert.equal(task.current.status,['same-file','retry-second-file'].includes(scenario)?'completed':'failed',scenario+': '+task.current.error);
+  for(const h of task.current.history.filter(h=>h.type==='tool_result'&&h.tool==='configure_typography'))assert.ok([0,1].includes(h.result.fileIndex),'successful font result must retain its target file');
+ }
 });

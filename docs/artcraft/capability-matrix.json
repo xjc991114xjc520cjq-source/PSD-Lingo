@@ -1449,7 +1449,7 @@
       "clippy": "passed",
       "layers": "30-passed",
       "wasm": "23-plus-heif-passed",
-      "corpus": "running-not-passed"
+      "corpus": "failed-vector-block-roundtrip;fix-pending"
     },
     "pending": [
       "nested-smart-template-editing",
@@ -1479,7 +1479,7 @@
     ],
     "sourceGates": {
       "automationPassed": 141,
-      "ioEngineCorpus": "running-not-passed",
+      "ioEngineCorpus": "failed-vector-block-roundtrip;fix-pending",
       "patchReplay": "passed",
       "clippy": "passed",
       "layers": "30-passed",
@@ -1555,5 +1555,39 @@
     ],
     "externalModel": false,
     "adobe": "retained;not-invoked"
+  },
+  "photoTemplateMulti": {
+    "externalModel": false,
+    "adobe": "retained;not-invoked",
+    "pending": [
+      "multiple-templates-with-nested-document-and-multiple-source-files",
+      "all-masks-effects-locks-resolutions",
+      "Vector-templates",
+      "full-main-AgentIntegration-startup",
+      "source-corpus-failure-and-Adobe-compatibility"
+    ],
+    "status": "bounded-multiple-roots-and-files-PSD-PSB-native-renderer-verified",
+    "evidence": [
+      "work/evidence/template-ui-psd-slots-embedded-multi-roots-1795835691875/verified.json",
+      "work/evidence/template-ui-psb-slots-embedded-multi-roots-1795835691874/verified.json",
+      "work/evidence/template-ui-psd-slots-embedded-multi-files-1795835691878/verified.json",
+      "work/evidence/template-ui-psb-slots-embedded-multi-files-1795835691873/verified.json",
+      "work/evidence/template-ui-psb-slots-embedded-nested2-shared-1795835567225/verified.json"
+    ],
+    "node": {
+      "log": "work/craft-template-multi-node.log",
+      "passed": 1196,
+      "failed": 0
+    },
+    "customerVisualAcceptance": false,
+    "fullMainStartup": false,
+    "verified": [
+      "separate-native-marker-pixels-per-source-board-and-approved-price",
+      "approved-root-reference-count-deltas-only",
+      "cross-document-copy-local-sharing-and-new-source-scope",
+      "same-name-boards-undo-redo-project-recovery",
+      "cached-preview-stale-second-template-rejected",
+      "source-and-all-template-hashes-unchanged"
+    ]
   }
 }

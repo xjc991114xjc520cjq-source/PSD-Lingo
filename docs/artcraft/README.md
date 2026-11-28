@@ -226,3 +226,6 @@ PhotoCraft递归模板执行已接通：双层共享智能对象模板的PSD/PSB
 ## 整文档模板阶段验收
 
 PhotoCraft已支持批准@document的PSD/PSB模板：批准编辑后原生一次性归组全部根层，完整子树顺序及整图PNG与归组前相同才允许复制。透明多根模板、组外独立标记、嵌套双赠品/品牌、真实renderer/preload/IPC及main实际函数、两同名板159/259/独立说明、撤销重做/项目恢复/保存重开与逐板JPG均通过；普通模板UI回归通过。证据template-ui-psd-slots-embedded-nested1-document-1795834643494、template-ui-psb-slots-embedded-nested1-document-1795834664042、template-ui-psd-1795834806151；1196 Node通过。原生画板/全部蒙版特效锁和分辨率、多模板路由、Vector模板及完整启动仍待验收，不代表全部SKU/客户视觉通过；无Adobe/模型/发布。记录practice-records/2026-11-28-craft-document-template/实施与验收.md。
+## 多模板路由阶段验收
+
+同文件双根与跨文件两模板，PSD/PSB四组真实renderer/preload/IPC+实际main流程通过；按源板收据逐板核对不同色标与159/259批准价格、说明、撤销重做/项目恢复、保存重开与JPG、源和全部模板哈希、缓存命中时第二模板变化拒绝。补正批准根删除共享引用后保留根的实例计数，以及跨文档复制只计选中批内共享；其余内容证明不放宽。1196 Node、双层共享PSB回归通过；证据与失败见practice-records/2026-11-28-craft-multi-template/实施与验收.md。多模板嵌套/整文档/多原稿组合、Vector及全部SKU仍未完成。完整原生release语料最终有vector块字节往返失败，已复现并单独修复中，绝不算全门禁通过；原Adobe保留，无发布。

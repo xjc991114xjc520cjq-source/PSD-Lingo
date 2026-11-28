@@ -6,7 +6,7 @@ const routeKey=steps=>steps.map(s=>s.path.join('.')).join('/');
 async function applyTemplateActions(doc,{workflow,root,catalog,actions,signal,onProgress=()=>{}}){
  const objects=new Map(catalog.objects.map(o=>[o.id,o])),ancestor=require('../../sku-template-plan.cjs').ancestor;
  for(const a of actions){const o=objects.get(a.objectId);if(!o||!ancestor(root,o)||JSON.stringify(o.steps)!==JSON.stringify(a.steps))throw Error('模板操作不属于批准根对象或路径已变化');}
- let serial=0,rootId;const detached=new Map();
+ let serial=0,rootId;
  async function visit(batch,depth){
   signal?.throwIfAborted();if(depth>6)throw Error('模板嵌套超过扫描边界');
   const metadata=await capture(doc,await doc.inspect(),{requireAll:true}),ids=persistent(metadata),nodes=flatten(metadata.raw.layers),direct=[],nested=new Map();
@@ -23,7 +23,7 @@ async function applyTemplateActions(doc,{workflow,root,catalog,actions,signal,on
     await doc.session.execute('layer.setProps',{layer:id,name:node.name,locks:node.locks});
     await doc.session.execute('layer.delete',{layer:node.id});
     for(const a of direct)if(a.id===node.id)a.id=id;
-    if(rootId===node.id)rootId=id;if(depth===0)detached.set(node.smartContents.id,(detached.get(node.smartContents.id)||0)+1);
+    if(rootId===node.id)rootId=id;
    }
    doc.addWarnings(await doc.session.execute('layer.smartObjects.editContents',{layer:id}));
    await visit(sub,depth+1);
@@ -50,9 +50,10 @@ async function applyTemplateActions(doc,{workflow,root,catalog,actions,signal,on
  await visit(actions,0);
  const actual=await capture(doc,await doc.inspect(),{requireAll:true}),expected=structuredClone(initial);
  const subtree=(metadata,id)=>new Set(flatten(metadata.raw.layers).filter(n=>n.id===id||n.ancestors.some(a=>a.id===id)).map(n=>n.id));
- // Isolating an approved instance reduces the old source's remaining instance count. All
- // other fields and embedded bytes outside the selected root still have to match exactly.
- function adjustInstances(nodes){for(const n of nodes){if(n.smartContents)n.smartContents.instances-=detached.get(n.smartContents.id)||0;adjustInstances(n.children||[]);}}
+ // Only reference additions/removals within the approved root can change an outside
+ // source's instance count. Its identity, embedded bytes and all other fields stay exact.
+ const references=(m,ids)=>{const counts=new Map();for(const n of flatten(m.raw.layers))if(ids.has(n.id)&&n.smartContents)counts.set(n.smartContents.id,(counts.get(n.smartContents.id)||0)+1);return counts;},oldReferences=references(initial,root.document?new Set(flatten(initial.raw.layers).map(n=>n.id)):subtree(initial,node.id)),newReferences=references(actual,root.document?new Set(flatten(actual.raw.layers).map(n=>n.id)):subtree(actual,rootId));
+ function adjustInstances(nodes){for(const n of nodes){if(n.smartContents)n.smartContents.instances+=(newReferences.get(n.smartContents.id)||0)-(oldReferences.get(n.smartContents.id)||0);adjustInstances(n.children||[]);}}
  adjustInstances(expected.raw.layers);
  if(root.document){
   // Make one portable root only after every approved reference has been resolved and edited.

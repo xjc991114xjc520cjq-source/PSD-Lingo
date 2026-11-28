@@ -53,7 +53,13 @@ function createTemplateComposer({workflow}){
       const result=await doc.session.execute('layer.copyToDocument',{source:1,document:0,layers:[rootId],offset:[0,0]});if(result.layers?.length!==1)throw Error('模板跨文档复制未返回唯一根组');
       const copy=result.layers[0],copied=await require('./embedded-identity.cjs').capture(doc,await doc.inspect(),{requireAll:true}),node=flatten(copied.raw.layers).find(n=>n.id===copy);
       const canonical=n=>{const {id,psdId,selected,ancestors,...rest}=n;return {...rest,children:(n.children||[]).map(canonical)};};
-      const importedRoot=flatten(imported.raw.layers).find(n=>n.id===rootId);assertSnapshot(canonical(require('./embedded-identity.cjs').canonicalTree([importedRoot])[0]),canonical(require('./embedded-identity.cjs').canonicalTree([node])[0]),'跨文档模板完整保留');
+      const importedRoot=flatten(imported.raw.layers).find(n=>n.id===rootId),copyExpected=structuredClone(importedRoot);
+      // Cross-document copying creates fresh sources and retains sharing within the selected
+      // batch. References in unselected template roots do not travel with this root.
+      const counts=root=>{const result=new Map();for(const n of flatten([root]))if(n.smartContents)result.set(n.smartContents.id,(result.get(n.smartContents.id)||0)+1);return result;},selectedCounts=counts(importedRoot),copiedCounts=counts(node);
+      const scopeCounts=nodes=>{for(const n of nodes){if(n.smartContents)n.smartContents.instances=selectedCounts.get(n.smartContents.id);scopeCounts(n.children||[]);}};scopeCounts([copyExpected]);
+      for(const n of flatten([node]))if(n.smartContents&&n.smartContents.instances!==copiedCounts.get(n.smartContents.id))throw Error('跨文档模板智能对象意外关联到未复制对象');
+      assertSnapshot(canonical(require('./embedded-identity.cjs').canonicalTree([copyExpected])[0]),canonical(require('./embedded-identity.cjs').canonicalTree([node])[0]),'跨文档模板完整保留');
       const copiedIds=new Map();function pair(a,b){copiedIds.set(a.id,b.id);for(let i=0;i<(a.children||[]).length;i++)pair(a.children[i],b.children[i]);}pair(importedRoot,node);
       const beforeCopy=snapshot(imported),afterCopy=snapshot(copied);
       for(const row of beforeCopy.layers.filter(l=>copiedIds.has(l.id)))assertSnapshot({...row,id:copiedIds.get(row.id)},afterCopy.layers.find(l=>l.id===copiedIds.get(row.id)),'跨文档全部文字样式');

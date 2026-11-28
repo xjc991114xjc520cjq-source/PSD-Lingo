@@ -1,15 +1,25 @@
 'use strict';
 const fs=require('node:fs/promises'),path=require('node:path'),crypto=require('node:crypto');
+const {prepareDeletion,retainedBoards,verifyThreads}=require('./vector-template-delete.cjs');
 const {hashFile}=require('../../photoshop-file-io.cjs'),{vectorNativeMetadata}=require('./vector-artboards.cjs'),{snapshot,assertSnapshot}=require('./snapshot.cjs'),{nativeNodes}=require('./artwork.cjs'),{locate,subtree,preserved,canonical}=require('./vector-template-edit.cjs');
 function createVectorTemplateComposer({workflow}){
  const w=()=>typeof workflow==='function'?workflow():workflow;
  return async({source,plan,directory,signal,onProgress=()=>{}})=>{
-  const p=plan.productTemplate;if(plan.operation!=='edit'||!p?.requests?.length||!['auto','AI'].includes(plan.outputFormat)||p.deletedBoards?.length)throw Error('Vector模板需要已批准的AI原位计划；画板删除仍待原生验收');
+  const p=plan.productTemplate;if(plan.operation!=='edit'||!p?.requests?.length||!['auto','AI'].includes(plan.outputFormat))throw Error('Vector模板需要已批准的AI原位计划');
   const doc=await w().document('vectorcraft',source.path);let reopened;
   const check=d=>{signal?.throwIfAborted();if(d.warnings.length)throw Error('Vector模板存在格式差异：'+d.warnings.join('；'));};
   try{
    const before=vectorNativeMetadata(await doc.open(source.path));if(doc.sourceHash!==source.fingerprint)throw Error('Vector模板原稿已变化');check(doc);require('../../photoshop-artboard-plan.cjs').validateArtboardPlan(plan,{...before,layers:[]});
-   const originals=await doc.exportBoards(doc.directory+'/original',{format:'png'}),removed=new Set(),inserted=new Set(),jobs=p.requests.map(r=>{const board=before.artboards.find(b=>b.id===r.boardId);if(!board)throw Error('Vector模板画板身份无效');return {request:r,board,remove:r.oldObjects.map(o=>{const n=locate(before,o);if(o.boardId!==board.id||!require('../../board-identity.cjs').contains(board.box,o.box))throw Error('旧模板不在批准画板');return n.id;})};});
+   const deletion=prepareDeletion(before,plan,plan.deleteBoardIds?.length?await doc.session.execute('guide.list',{}):[]),pixels=async file=>w().nativeImage.createFromBuffer(await fs.readFile(file)).toBitmap();
+   const originals=await doc.exportBoards(doc.directory+'/original',{format:'png'}),removed=new Set(deletion.removed),inserted=new Set(),jobs=p.requests.map(r=>{const board=before.artboards.find(b=>b.id===r.boardId);if(!board)throw Error('Vector模板画板身份无效');return {request:r,board,remove:r.oldObjects.map(o=>{const n=locate(before,o);if(o.boardId!==board.id||!require('../../board-identity.cjs').contains(board.box,o.box))throw Error('旧模板不在批准画板');return n.id;})};});
+   if(deletion.indices.length){
+    check(doc);if(deletion.ids.length)await doc.session.execute('layer.delete',{ids:deletion.ids});await doc.session.execute('artboard.delete',{indices:deletion.indices});
+    const cut=await doc.inspect(),mapped=retainedBoards(before,cut,deletion.deletedIds);preserved(before,cut,deletion.removed,new Set());verifyThreads(before,cut,deletion.removed);
+    // Prove deletion itself leaves every retained board unchanged, including
+    // boards that will receive a different footer in the following step.
+    const proof=await doc.exportBoards(doc.directory+'/deletion-proof',{format:'png'});
+    for(const [sourceId,board]of mapped){const original=originals.find(b=>b.id===sourceId),actual=proof.find(b=>b.id===board.id);if(!original||!actual||!(await pixels(original.path)).equals(await pixels(actual.path)))throw Error('Vector删除画板改变了保留画板的实际像素');}
+   }
    for(const job of jobs){
     check(doc);const r=job.request,entry=p.templates?.find(t=>t.scanId===r.scanId&&t.templateFileId===r.templateFileId)||(!p.templates?{template:p.template}:null);if(!entry?.template||await hashFile(entry.template.path)!==entry.template.fingerprint)throw Error('Vector模板附件或路由已变化');
     onProgress({label:'在VectorCraft副本中制作模板 '+(p.requests.indexOf(r)+1)+'/'+jobs.length,indeterminate:true});
@@ -29,11 +39,11 @@ function createVectorTemplateComposer({workflow}){
     }finally{template.close();}
    }
    const expected=await doc.inspect();check(doc);try{preserved(before,expected,removed,inserted);}catch(e){await fs.writeFile(doc.directory+'/snapshot-fail.json',JSON.stringify({before:before.nativeVectorRoots,after:expected.nativeVectorRoots,removed:[...removed],inserted:[...inserted]},null,2));throw e;}const stationary=await doc.exportBoards(doc.directory+'/composed',{format:'png'}),staged=doc.directory+'/edited.ai';await doc.save(staged);check(doc);
-   reopened=await w().document('vectorcraft',staged);const after=await reopened.open(staged);check(reopened);assertSnapshot(snapshot(expected),snapshot(after));const final=await reopened.exportBoards(reopened.directory+'/reopened',{format:'png'}),pixels=async file=>w().nativeImage.createFromBuffer(await fs.readFile(file)).toBitmap();
-   for(const b of before.artboards){const a=stationary.find(x=>x.id===b.id),f=final.find(x=>x.id===b.id);if(!(await pixels(a.path)).equals(await pixels(f.path)))throw Error('Vector模板保存重开整板像素变化');if(!jobs.some(j=>j.board.id===b.id)&&!(await pixels(originals.find(x=>x.id===b.id).path)).equals(await pixels(f.path)))throw Error('Vector模板跳过画板像素变化');}
-   require('./raster-warnings.cjs').assertRasterWarnings([...doc.exportWarnings,...reopened.exportWarnings],'png');check(doc);await fs.mkdir(directory,{recursive:true});const stem='SKU-VectorCraft-'+crypto.randomUUID(),selection=plan.boards.map(b=>{const board=after.artboards.find(x=>x.id===b.templateId);return {name:board.name,boardId:board.id,boardKey:'id:'+board.id,crop:board.box,index:after.artboards.indexOf(board)};}),delivery=await require('./delivery.cjs').exportDelivery(reopened,after,selection,{nativeImage:w().nativeImage,destination:directory,stem});
+   reopened=await w().document('vectorcraft',staged);const after=await reopened.open(staged);check(reopened);assertSnapshot(snapshot(expected),snapshot(after));const final=await reopened.exportBoards(reopened.directory+'/reopened',{format:'png'}),mapped=retainedBoards(before,after,deletion.deletedIds);
+   for(const b of deletion.retained){const output=mapped.get(b.id),a=stationary.find(x=>x.id===output.id),f=final.find(x=>x.id===output.id);if(!a||!f)throw Error('Vector模板保留画板图片身份缺失');if(!(await pixels(a.path)).equals(await pixels(f.path)))throw Error('Vector模板保存重开整板像素变化');if(!jobs.some(j=>j.board.id===b.id)&&!(await pixels(originals.find(x=>x.id===b.id).path)).equals(await pixels(f.path)))throw Error('Vector模板跳过画板像素变化');}
+   require('./raster-warnings.cjs').assertRasterWarnings([...doc.exportWarnings,...reopened.exportWarnings],'png');check(doc);await fs.mkdir(directory,{recursive:true});const stem='SKU-VectorCraft-'+crypto.randomUUID(),selection=plan.boards.map(b=>{const board=mapped.get(b.templateId);if(!board)throw Error('Vector模板交付缺少保留源画板');return {name:board.name,boardId:board.id,boardKey:'id:'+board.id,crop:board.box,index:after.artboards.indexOf(board)};}),delivery=await require('./delivery.cjs').exportDelivery(reopened,after,selection,{nativeImage:w().nativeImage,destination:directory,stem});
    delivery.boards.forEach((b,i)=>Object.assign(b,{image:b.path,box:b.crop,sourceBox:b.crop,sourceBoardId:plan.boards[i].templateId,planIndex:i}));const output=path.join(directory,stem+'.ai');await fs.copyFile(staged,output,require('node:fs').constants.COPYFILE_EXCL);await require('../../photoshop-delivery.cjs').verifyDelivery({output,delivery},{nativeImage:w().nativeImage,expectedBoards:selection});await doc.verifySource();await reopened.verifySource();
-   return {output,format:'AI',reopened:true,engine:'vectorcraft',metadata:after,boards:delivery.boards,delivery,sourceFingerprint:source.fingerprint,fingerprint:await hashFile(output),artifactFingerprints:await Promise.all(delivery.boards.map(async b=>({path:b.path,hash:await hashFile(b.path)}))),visualAcceptance:'pending'};
+   return {output,format:'AI',reopened:true,engine:'vectorcraft',deletedSourceBoardIds:[...deletion.deletedIds],metadata:after,boards:delivery.boards,delivery,sourceFingerprint:source.fingerprint,fingerprint:await hashFile(output),artifactFingerprints:await Promise.all(delivery.boards.map(async b=>({path:b.path,hash:await hashFile(b.path)}))),visualAcceptance:'pending'};
   }finally{reopened?.close();doc.close();}
  };
 }

@@ -1752,5 +1752,14 @@
       "externalCorpora": "not-fully-verified"
     },
     "entireGoalComplete": false
+  },
+  "vectorTemplateDeletion": {
+    "status": "native-four-cases-passed;UI-source-output-ID-collision-open",
+    "nativeEvidence": "work/evidence/vector-template-delete-1795847364374/verified.json",
+    "nodePassed": 1209,
+    "UIFailure": "work/vector-template-delete-ui.log",
+    "sharedDefectReported": true,
+    "fullUI": false,
+    "entireGoalComplete": false
   }
 }

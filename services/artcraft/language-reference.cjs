@@ -19,6 +19,15 @@ class CraftLanguageReference extends shared.LanguageReferenceWorkflow{
   const p=JSON.parse(await fs.readFile(path.join(this.directory,id+'.json'),'utf8'));if(p.id!==id||!p.source?.native||!p.reference?.native||![p.source,p.reference].every(d=>/\.ai$/i.test(d.path)&&/^[a-f0-9]{64}$/.test(d.fingerprint)))throw Error('已保存的参考成稿计划无效');return p;
  }
  compareDescription(saved,m){const fresh=description(m);assertSnapshot({boards:saved.boards,frames:saved.frames},{boards:fresh.boards,frames:fresh.frames},'参考成稿保存的对象目录');assertSnapshot(snapshot(saved.native),snapshot(m),'参考成稿完整原生目录');}
+ async restorePlan(id,source){
+  const plan=await this.plan(id);if(typeof source!=='string'||path.resolve(source)!==path.resolve(plan.source.path))throw Error('参考成稿恢复原稿不匹配');
+  for(const saved of [plan.source,plan.reference]){
+   if(await hashFile(saved.path)!==saved.fingerprint)throw Error('原稿或参考已变化，请重新分析');
+   const {doc,m}=await this.open(saved.path);try{this.compareDescription(saved,m);await doc.verifySource();}finally{doc.close();}
+  }
+  for(const saved of [plan.source,plan.reference])if(await hashFile(saved.path)!==saved.fingerprint)throw Error('参考成稿恢复期间输入变化');
+  this.plans.set(id,plan);return plan;
+ }
  async alter(doc,id,edit){
   if(edit.text!==undefined){const l=(await doc.inspect()).layers.find(l=>l.id===id);await doc.replace(id,{original:l.original,target:edit.text,spans:require('./source-spans.cjs').spansFor(l.original,edit.text),preserveTransform:true});}
   if(['size','leading','tracking','color'].some(k=>edit[k]!==undefined)){

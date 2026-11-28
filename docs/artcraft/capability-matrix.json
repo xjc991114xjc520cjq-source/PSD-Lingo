@@ -9,21 +9,23 @@
     {
       "id": "typography_fonts",
       "photocraft": "bounded-PSD-PSB-depth2-real-renderer-native-workflow-verified",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "Photo-deep-text-only;all-other-combinations-pending",
+      "vectorcraft": "bounded-AI-grouped-mixed-and-ordinary-demand-plus-typography-real-renderer-task-native-recovery-delivery-verified",
+      "productWorkflow": "Photo-deep-text-only;all-other-combinations-pending;Vector-bounded-font-and-demand-combination-verified",
       "evidence": [
         "work/evidence/craft-native-text-1795823004173/psd/ui-verified.json",
-        "work/evidence/craft-native-text-1795823004173/psb/ui-verified.json"
+        "work/evidence/craft-native-text-1795823004173/psb/ui-verified.json",
+        "work/evidence/vector-request-typography-1795851107526/request-flow/verified.json"
       ]
     },
     {
       "id": "configure_typography",
       "photocraft": "bounded-PSD-PSB-depth2-real-renderer-native-workflow-verified",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "Photo-deep-text-only;all-other-combinations-pending",
+      "vectorcraft": "bounded-AI-grouped-mixed-and-ordinary-demand-plus-typography-real-renderer-task-native-recovery-delivery-verified",
+      "productWorkflow": "Photo-deep-text-only;all-other-combinations-pending;Vector-bounded-font-and-demand-combination-verified",
       "evidence": [
         "work/evidence/craft-native-text-1795823004173/psd/ui-verified.json",
-        "work/evidence/craft-native-text-1795823004173/psb/ui-verified.json"
+        "work/evidence/craft-native-text-1795823004173/psb/ui-verified.json",
+        "work/evidence/vector-request-typography-1795851107526/request-flow/verified.json"
       ]
     },
     {
@@ -1753,10 +1755,10 @@
       "validatedThroughPatch": "0006",
       "currentCandidate": {
         "patch": "0007-native-faux-italic.patch",
-        "sourceIndexTree": "a756fcd76bfbaef1272a6b66810161aca657faab",
-        "status": "full-CI-running;fmt-and-clippy-passed;AI-editing-data-not-supported",
-        "log": "work/vector-faux-source-ci-linked.log",
-        "previousFailure": "work/vector-faux-source-ci-helper.log;missing-process-LIBRARY_PATH",
+        "sourceIndexTree": "64d68018862c03858ec761a85615a1ce420cf49a",
+        "status": "full-CI-running-after-style-capture-fix;targeted-style-test-passed",
+        "log": "work/vector-faux-source-ci-capture-final.log",
+        "targetedLog": "work/vector-faux-style-capture.log",
         "installedEngineReplaced": false
       }
     },
@@ -1800,5 +1802,23 @@
     "adobeCompatibility": false,
     "nodePassed": 1212,
     "entireGoalComplete": false
+  },
+  "vectorTypographyCombination": {
+    "status": "bounded-real-renderer-task-main-functions-native-recovery-delivery-verified",
+    "evidence": "work/evidence/vector-request-typography-1795851107526/request-flow/verified.json",
+    "nativeEvidence": "work/evidence/vector-request-typography-1795851107526/native-reopened.json",
+    "actualNativeExportQualityPassed": true,
+    "taskCompleted": true,
+    "typographyUndoRedo": true,
+    "projectRecovery": true,
+    "restoredPreviewAndJpegIdentical": true,
+    "nodePassed": 1215,
+    "sharedFix": "a392dc2",
+    "fullMainStartup": false,
+    "externalModel": false,
+    "adobe": false,
+    "entireGoalComplete": false,
+    "explicitApprovedRequestEvidence": "work/evidence/vector-request-typography-1795851301841/request-flow/verified.json",
+    "ordinaryDemandRegression": "work/evidence/vector-request-1795851242601/request-flow/verified.json"
   }
 }

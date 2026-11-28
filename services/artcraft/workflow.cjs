@@ -51,7 +51,7 @@ class ArtcraftWorkflow{
      if(!mixed&&(l.font!==job.font||l.size!==job.size||JSON.stringify(l.box)!==JSON.stringify(job.box)))throw Error('文字层元数据校验失败：'+job.layerId);
     }
     require('../typography.cjs').validateTypographyEdits(file.typographyEdits);
-    for(const edit of file.typographyEdits||[]){const layer=before.layers.find(l=>l.id===edit.layerId);if(!layer||!layer.supported||layer.original!==edit.original||layer.font!==edit.font)throw Error('字体修改的原始对象已变化');await doc.resolveFont(edit.typography.font);}
+    for(const edit of file.typographyEdits||[]){require('./typography-source.cjs').assertSource(before,edit);await doc.resolveFont(edit.typography.font);}
  }
  async applyEdits(doc,file,before){
   await this.preflightEdits(doc,file,before);const createdLayers=[];
@@ -61,7 +61,7 @@ class ArtcraftWorkflow{
     }
     const writtenJobs=file.jobs.map(job=>{const created=createdLayers.find(l=>l.workspaceLayerId===job.layerId);if(!created)return job;const {nativeCreation,...written}=job;return {...written,layerId:created.layerId};});
     require('../typography.cjs').validateTypographyEdits(file.typographyEdits);
-    for(const edit of file.typographyEdits||[]){const layer=before.layers.find(l=>l.id===edit.layerId);if(!layer||!layer.supported||layer.original!==edit.original||layer.font!==edit.font)throw Error('字体修改的原始对象已变化');await doc.applyTypography(edit.layerId,edit.typography);}
+    for(const edit of file.typographyEdits||[]){require('./typography-source.cjs').assertSource(before,edit);await doc.applyTypography(edit.layerId,edit.typography);}
     await this.applyActions(doc,file.textActions,before,file.jobs);
     await this.applyArtwork(doc,file.artworkHides);
     const prepared=require('./extraction.cjs').prepare(before,file.extractedContainers,doc.sourceHash,{textActions:file.textActions}),writtenContainerEdits=await require('./extraction.cjs').materialize(doc,file.extractedContainers,file.containerEdits,prepared);
@@ -99,7 +99,7 @@ class ArtcraftWorkflow{
    await mixed.preflight(doc,options.mixedTextEdits,metadata,{jobs:backgroundJobs,textActions:options.textActions});
    for(const edit of options.mixedTextEdits||[])await doc.replace(edit.layerId,edit);
    require('../typography.cjs').validateTypographyEdits(options.typographyEdits);
-   for(const edit of options.typographyEdits||[]){const layer=metadata.layers.find(l=>l.id===edit.layerId);if(!layer||!layer.supported||layer.original!==edit.original||layer.font!==edit.font)throw Error('字体修改的原始对象已变化');await doc.applyTypography(edit.layerId,edit.typography);}
+   for(const edit of options.typographyEdits||[]){require('./typography-source.cjs').assertSource(metadata,edit);await doc.applyTypography(edit.layerId,edit.typography);}
    require('./containers.cjs').validate(options.containerEdits,metadata,ids,{artworkHides:options.artworkHides});
    const mappedContainerEdits=await require('./extraction.cjs').materialize(doc,options.extractedContainers,options.containerEdits,metadata);
    await require('./containers.cjs').apply(doc,mappedContainerEdits);

@@ -1,6 +1,6 @@
 'use strict';
 const {app,nativeImage}=require('electron'),fs=require('node:fs/promises'),path=require('node:path'),assert=require('node:assert/strict'),vm=require('node:vm');
-const out=path.resolve('work/evidence/vector-request-'+Date.now());if(!process.env.SPARKIT_VECTORCRAFT_EXE)throw Error('Explicit source VectorCraft required');
+const typography=process.env.SPARKIT_VECTOR_TYPOGRAPHY==='1';const out=path.resolve('work/evidence/vector-request-'+(typography?'typography-':'')+Date.now());if(!process.env.SPARKIT_VECTORCRAFT_EXE)throw Error('Explicit source VectorCraft required');
 app.setPath('userData',out+'/profile');app.on('window-all-closed',()=>{});
 app.whenReady().then(async()=>{
  await fs.mkdir(out,{recursive:true});const workflow=new(require('../services/artcraft/workflow.cjs').ArtcraftWorkflow)({directory:out+'/sessions',nativeImage}),source=out+'/source.ai',doc=await workflow.document('vectorcraft',source);
@@ -17,10 +17,10 @@ app.whenReady().then(async()=>{
  // Select only the actual function, excluding adjacent main initialization.
  const run=sourceText.slice(sourceText.indexOf('async function runPhotoshop('),sourceText.indexOf('\nasync function finalizeLanguageBatchLearning'));
  vm.createContext(context);vm.runInContext(check+'\n'+run+'\nthis.runExport=runPhotoshop',context);
- await require('./helpers/artcraft-request-flow-ui.cjs')({out,source,workflow,context,vector:true,runExport:context.runExport,runMain:()=>assert.fail('Vector ordinary copy must not use Photo native text route')});
+ await require('./helpers/artcraft-request-flow-ui.cjs')({out,source,workflow,context,vector:true,typography,runExport:context.runExport,runMain:()=>assert.fail('Vector ordinary copy must not use Photo native text route')});
  const evidence=JSON.parse(await fs.readFile(out+'/request-flow/verified.json','utf8')),final=await workflow.read(evidence.output.results[0].output,{preview:false}),before=await workflow.read(evidence.source.path,{preview:false});
  assert.deepEqual(final.metadata.layers.map(l=>l.original).sort(),['Nested 8000Hz','Root retained','Sale 11.20','Sale\n11.20'].sort());
- const original=before.metadata.layers.find(l=>l.original==='Nested 1000Hz'),actual=final.metadata.layers.find(l=>l.id===original.id);assert.equal(actual.original,'Nested 8000Hz');assert.deepEqual(actual.enginePath,original.enginePath);assert.deepEqual(actual.engineRuns.map(r=>r.style),original.engineRuns.map(r=>r.style));assert.deepEqual(actual.engineRuns.map(r=>r.text),['Nested ','8000Hz']);
- await fs.writeFile(out+'/native-reopened.json',JSON.stringify({passed:true,exactTargets:true,mixedAllStylesPreserved:true,originalObjectAndGroupPathPreserved:true,enginePath:actual.enginePath,source:evidence.source,output:evidence.output.results[0].output,mixedRuns:actual.engineRuns},null,2));
+ const original=before.metadata.layers.find(l=>l.original==='Nested 1000Hz'),actual=final.metadata.layers.find(l=>l.id===original.id);assert.equal(actual.original,'Nested 8000Hz');assert.deepEqual(actual.enginePath,original.enginePath);if(typography){const keep=s=>Object.fromEntries(Object.entries(s).filter(([k])=>!['font_family','font_style','size','tracking'].includes(k)));assert.deepEqual(actual.engineRuns.map(r=>keep(r.style)),original.engineRuns.map(r=>keep(r.style)));for(let i=0;i<actual.engineRuns.length;i++){assert.equal(actual.engineRuns[i].style.font_family,'Arial');assert.equal(actual.engineRuns[i].style.font_style,'Bold');assert(Math.abs(actual.engineRuns[i].style.size-original.engineRuns[i].style.size*1.1)<1e-6);assert.equal(actual.engineRuns[i].style.tracking,5);}}else assert.deepEqual(actual.engineRuns.map(r=>r.style),original.engineRuns.map(r=>r.style));assert.deepEqual(actual.engineRuns.map(r=>r.text),['Nested ','8000Hz']);
+ await fs.writeFile(out+'/native-reopened.json',JSON.stringify({passed:true,exactTargets:true,mixedAllStylesPreserved:!typography,approvedTypography:typography,originalObjectAndGroupPathPreserved:true,enginePath:actual.enginePath,source:evidence.source,output:evidence.output.results[0].output,mixedRuns:actual.engineRuns},null,2));
  console.log('PASS Vector demand lifecycle:',out);
 }).then(()=>app.exit(0)).catch(async e=>{await fs.mkdir(out,{recursive:true});await fs.writeFile(out+'/error.txt',e.stack);console.error(e);app.exit(1)});

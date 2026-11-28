@@ -1,6 +1,20 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),{describe,validate,preflight,scaledStyle}=require('../services/artcraft/mixed-text.cjs'),{mapRuns}=require('../services/artcraft/text-runs.cjs');
 function fixture(){const runs=[{text:'$A',style:{size:18,font_family:'Arial',font_style:'Regular'}},{text:'123',style:{size:40,font_family:'Arial',font_style:'Bold'}}],d=describe(runs),layer={id:1,original:'$A123',visible:true,...d,previewIssues:[],engineRuns:runs.map((r,i)=>({...r,start:i?2:0,end:i?5:2})),engineNode:{kind:{kind:{kind:'point'},xf:[1,0,0,1,400,150]}}},metadata={format:'AI',engine:'vectorcraft',layers:[layer],nativeVectorThreads:[]},edit={layerId:1,original:layer.original,target:'USD 9999',scale:1.25,anchor:'right',reason:'Approved styled price',spans:[{text:'USD ',sourceStart:0},{text:'9999',sourceStart:2}]};return {layer,metadata,edit,runs};}
+
+test('typography permits a bounded native mixed source while retaining its identity',()=>{
+ const {assertSource}=require('../services/artcraft/typography-source.cjs'),f=fixture();f.layer.font='Arial';f.layer.supported=false;
+ const before=structuredClone(f.metadata),edit={layerId:1,original:f.layer.original,font:'Arial'};
+ assert.equal(assertSource(f.metadata,edit),f.layer);assert.deepEqual(f.metadata,before);
+ for(const changed of [{...edit,layerId:99},{...edit,font:'Other'},{...edit,original:'Other'}])assert.throws(()=>assertSource(f.metadata,changed),/原始对象/);
+});
+
+test('typography mixed eligibility rejects every existing native restriction',()=>{
+ const {assertSource}=require('../services/artcraft/typography-source.cjs');
+ for(const change of [f=>f.layer.visible=false,f=>f.layer.skipExport=true,f=>f.layer.issues.push('locked'),f=>f.layer.engineNode.kind.vertical=true,f=>f.layer.engineNode.kind.xf[0]=2,f=>f.metadata.nativeVectorThreads=[[1,2]],f=>f.layer.previewIssues=['unsupported'],f=>f.metadata.engine='photocraft',f=>f.layer.mixedStyleRuns=[]]){
+  const f=fixture();f.layer.supported=false;f.layer.font='Arial';change(f);assert.throws(()=>assertSource(f.metadata,{layerId:1,original:f.layer.original,font:'Arial'}));
+ }
+});
 test('mixed approved spans repeat the named source character style across source run boundaries',()=>{
  const runs=[{text:'$',style:{size:18}},{text:'A',style:{size:22}},{text:'123',style:{size:40}}],result=mapRuns('vectorcraft','$A123','USD 9999',runs,[{text:'USD ',sourceStart:0},{text:'9999',sourceStart:2}]);assert.deepEqual(result.map(r=>[r.text,r.style.size]),[['USD ',18],['9999',40]]);
 });

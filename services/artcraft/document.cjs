@@ -14,6 +14,7 @@ class ArtcraftDocument {
  async open(file){
   this.source=file;this.sourceHash=await hashFile(file);
   const r=this.kind==='photocraft'?await this.session.request('doc.open',{path:file}):await this.session.execute('document.open',{path:file});
+  if(this.kind==='vectorcraft')this.nativeDocumentIndex=r.index;
   this.addWarnings(r);return this.inspect();
  }
  addWarnings(r){for(const w of [...(r?.warnings||[]),...(r?.importWarnings||[]),...(r?.warning?[r.warning]:[])])this.warnings.push(typeof w==='string'?w:JSON.stringify(w));}

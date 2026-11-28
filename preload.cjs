@@ -100,6 +100,7 @@ contextBridge.exposeInMainWorld('desktop', {
   loadBatchTemplate: options => ipcRenderer.invoke('load-batch-template', options),
   listLanguageRecipes: ()=>ipcRenderer.invoke('list-language-recipes'),
   loadLanguageRecipe: value=>ipcRenderer.invoke('load-language-recipe',value),
+  restoreLanguageRecipe: value=>ipcRenderer.invoke('restore-language-recipe',value),
   runLanguageRecipe: value=>ipcRenderer.invoke('run-language-recipe',value),
   restoreLanguageReference: value=>ipcRenderer.invoke('restore-language-reference',value),
   analyzeLanguageReference: value=>ipcRenderer.invoke('analyze-language-reference',value),

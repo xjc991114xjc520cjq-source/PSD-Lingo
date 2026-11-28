@@ -1885,17 +1885,18 @@
     "sharedFix": "f4e4c92"
   },
   "fullSourceMain": {
-    "status": "bounded-actual-authorization-three-format-import-preview-project-load-and-work-record-UI-restore-verified",
-    "evidence": "work/evidence/craft-full-main-1795860072321/verified.json",
-    "sourceHashes": "work/evidence/craft-full-main-1795860072321/source-hashes.json",
+    "status": "bounded-actual-authorization-three-format-import-bind-native-dialog-project-save-load-export-and-work-record-UI-restore-verified",
+    "evidence": "work/evidence/craft-full-main-1795860316539/verified.json",
+    "nativeDeliveryEvidence": "work/evidence/craft-full-main-1795860316539/native-delivery-verified.json",
+    "sourceHashes": "work/evidence/craft-full-main-1795860316539/source-hashes.json",
     "productionMainUnmodified": true,
     "authorizationFixture": false,
     "authorizationActive": true,
     "adobeDefaultAndCraftSwitch": true,
     "importedOwnerAfterDefaultAdobe": "preserved",
     "packaged": false,
-    "ordinaryProjectSaveDialog": "not-tested;JSON-captured-from-actual-work-record",
-    "export": "not-tested-in-full-main",
+    "ordinaryProjectSaveDialog": "actual-native-dialog-save-disk-reload-three-bindings-preserved",
+    "export": "production-run-confirm-native-output-dialog-protectedAction-three-formats-saved-reopened-four-JPGs-decoded-and-viewed",
     "externalModel": false,
     "adobeExecuted": false,
     "entireGoalComplete": false

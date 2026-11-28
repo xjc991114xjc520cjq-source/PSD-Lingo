@@ -1596,7 +1596,7 @@
     ]
   },
   "photoVectorSourcePadding": {
-    "status": "source-fix-tested;full-corpus-running-not-passed",
+    "status": "source-fix-and-final-full-release-corpus-passed;full-goal-incomplete",
     "sourceGates": {
       "clippy": "passed",
       "ioPassed": 1281,
@@ -1605,13 +1605,12 @@
       "patchReplay": "passed",
       "ioIgnored": 12,
       "wasm": "23-plus-heif-passed",
-      "corpus": "running-not-passed"
+      "corpus": "passed;7368-pass-43-ignored-45-suites"
     },
     "beforeFailure": "work/photo-embed-uuid-corpus.log",
     "syntheticBeforeFailure": "work/photo-vector-padding-before.log",
     "engineSource": "1fae83482e39d5f10d7129a4e51eb7059f137f1a",
     "pending": [
-      "new-source-final-full-corpus",
       "remaining-entire-goal"
     ],
     "cliSha256": "0920CC31D89538F8B368476B84D2F07644E5550A3C469172C201049B26B36185",
@@ -1619,13 +1618,17 @@
     "evidence": [
       "work/evidence/template-ui-psb-slots-embedded-nested1-document-1795835977701/verified.json",
       "work/evidence/template-ui-psd-slots-embedded-multi-roots-1795835977881/verified.json"
-    ]
+    ],
+    "corpusLog": "work/photo-vector-padding-corpus.log"
   },
   "vectorProductTemplate": {
     "status": "bounded-real-UI-and-native-AI-group-template-verified;full-goal-incomplete",
     "evidence": [
       "work/evidence/vector-template-ui-1795838220078/verified.json",
-      "work/evidence/vector-template-native-1795837621465/verified.json"
+      "work/evidence/vector-template-native-1795837621465/verified.json",
+      "work/evidence/vector-template-ui-gifts-1795839514095/verified.json",
+      "work/evidence/vector-template-gifts-1795839536154/verified.json",
+      "work/evidence/vector-template-gifts-slots-1795839503926/verified.json"
     ],
     "gates": {
       "nodePassed": 1203,
@@ -1633,20 +1636,52 @@
       "projectRecovery": "passed;workbook-drift-rejected",
       "agentCapability": "trusted-callback-only;forged-tool-provider-rejected",
       "fullMainStartup": "not-verified",
-      "review": "deterministic-transport-not-customer-visual-acceptance"
+      "review": "deterministic-transport-not-customer-visual-acceptance",
+      "homeFileList": "058ccfc;real-Craft-UI-after-agent-and-restoration-visible",
+      "gifts": "real-XLSX-native-dynamic-single-double-empty-note-and-transparent-PNG;real-UI-two-boards-recovery-export"
     },
     "pending": [
-      "gifts",
       "appearance",
       "document-and-layer-roots",
       "board-deletion",
       "multiple-template-combinations",
       "layout-and-price-reflow-native-specials",
       "full-SKU-multilingual",
-      "shared-home-file-list-refresh",
       "full-main-agent-model-adobe-regression",
-      "entire-goal"
+      "entire-goal",
+      "gift-slots-actual-renderer-recovery-and-complex-nested-combinations"
     ],
     "adobe": "retained;not-invoked"
+  },
+  "vectorTemplateGifts": {
+    "status": "bounded-dynamic-native-and-UI-verified;slots-native-verified;full-goal-incomplete",
+    "gates": {
+      "dynamic": "single,single-no-note,multiple,empty",
+      "slots": "real-native-two-slots-Chinese-value-copy-plus-separator",
+      "assets": "embedded-transparent-PNG;hash-before-after;changed-assets-rejected",
+      "cancellation": "during-gift-production;no-delivery-created",
+      "savedReopen": "full-native-snapshot-and-each-board-PNG-exact",
+      "UI": "renderer-preload-IPC-actual-main-functions;undo-redo-save-recover-preview-export",
+      "photoRegression": [
+        "work/evidence/template-gifts-1795839194225/verified.json",
+        "work/evidence/template-slots-1795839355838/verified.json"
+      ],
+      "finalGlyphs": "every-native-fixture-text-has-visible-dark-pixels-in-final-JPG",
+      "nodePassed": 1203
+    },
+    "pending": [
+      "slots-real-UI-recovery",
+      "nested-group-transforms",
+      "retained-shared-image-resources",
+      "remaining-entire-goal"
+    ],
+    "adobe": "retained;not-invoked",
+    "customerVisualAcceptance": false,
+    "fullMainStartup": false,
+    "evidence": [
+      "work/evidence/vector-template-ui-gifts-1795839514095/verified.json",
+      "work/evidence/vector-template-gifts-1795839536154/verified.json",
+      "work/evidence/vector-template-gifts-slots-1795839503926/verified.json"
+    ]
   }
 }

@@ -15,7 +15,7 @@ function createVectorTemplateComposer({workflow}){
     onProgress({label:'在VectorCraft副本中制作模板 '+(p.requests.indexOf(r)+1)+'/'+jobs.length,indeterminate:true});
     const template=await w().document('vectorcraft',entry.template.path);
     try{
-     await template.open(entry.template.path);check(template);const catalog=await require('./vector-template-inventory.cjs').inventory(template),edited=await require('./vector-template-edit.cjs').apply(template,{root:r.root,catalog,actions:r.actions,signal});
+     await template.open(entry.template.path);check(template);const catalog=await require('./vector-template-inventory.cjs').inventory(template),edited=await require('./vector-template-edit.cjs').apply(template,{root:r.root,catalog,actions:r.actions,signal,onProgress});
      const staged=template.directory+'/prepared.ai';await template.save(staged);await template.verifySource();check(template);const portable=doc.directory+'/template-'+crypto.randomUUID()+'.ai';await fs.copyFile(staged,portable);
      const openedTemplate=await doc.session.execute('document.open',{path:portable});doc.addWarnings(openedTemplate);if(!Number.isInteger(openedTemplate.index)||!Number.isInteger(doc.nativeDocumentIndex)||openedTemplate.index===doc.nativeDocumentIndex)throw Error('Vector模板文档会话身份缺失');
      try{

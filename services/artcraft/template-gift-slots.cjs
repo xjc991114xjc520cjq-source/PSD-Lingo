@@ -2,15 +2,15 @@
 const {hashFile}=require('../../photoshop-file-io.cjs');
 const union=boxes=>{const x=Math.min(...boxes.map(b=>b[0])),y=Math.min(...boxes.map(b=>b[1]));return [x,y,Math.max(...boxes.map(b=>b[0]+b[2]))-x,Math.max(...boxes.map(b=>b[1]+b[3]))-y];};
 function contains(cell,b){return b[0]>=cell[0]-.5&&b[1]>=cell[1]-.5&&b[0]+b[2]<=cell[0]+cell[2]+.5&&b[1]+b[3]<=cell[1]+cell[3]+.5;}
-async function apply(doc,p,{measure,move,position,into,duplicate,group,scale,place,signal,onProgress,compact}){
+async function apply(doc,p,{measure,move,position,into,duplicate,group,scale,place,signal,onProgress,compact,remove=async id=>doc.session.execute('layer.delete',{layer:id}),runs=async id=>(await doc.text(id)).runs,above=async(id,target)=>doc.addWarnings(await doc.session.execute('layer.moveTo',{layer:id,target,position:'above'})),rename=async(id,name)=>doc.addWarnings(await doc.session.execute('layer.setProps',{layer:id,name})),engineName='PhotoCraft',fontName=r=>r.style.postscript_name||r.style.font_family}){
  const a=p.action;if(p.slots.length!==a.gifts.length)throw Error('赠品槽位和批准赠品数量不符');
  const replacements=[];
  for(const [i,slot]of p.slots.entries()){
-  signal?.throwIfAborted();const gift=a.gifts[i];onProgress({label:'在 PhotoCraft 副本中原位替换赠品 '+(i+1)+'/'+a.gifts.length,indeterminate:true});signal?.throwIfAborted();
+  signal?.throwIfAborted();const gift=a.gifts[i];onProgress({label:'在 '+engineName+' 副本中原位替换赠品 '+(i+1)+'/'+a.gifts.length,indeterminate:true});signal?.throwIfAborted();
   const box=await measure(slot.image),image=await place(gift,slot.parent);let b=await measure(image);await scale(image,Math.min(box[2]/b[2],box[3]/b[3]));b=await measure(image);await position(image,box[0]+(box[2]-b[2])/2,box[1]+(box[3]-b[3])/2);
-  for(const id of slot.dependants)await doc.session.execute('layer.delete',{layer:id});
-  doc.addWarnings(await doc.session.execute('layer.moveTo',{layer:image,target:slot.image,position:'above'}));await doc.session.execute('layer.delete',{layer:slot.image});
-  for(const item of slot.texts){const before=await measure(item.id),ch=item.change;for(const run of (await doc.text(item.id)).runs)await doc.resolveFont(run.style.postscript_name||run.style.font_family);await doc.replace(item.id,{original:ch.original,target:ch.spans.map(s=>s.text).join(''),spans:ch.spans,anchor:'left'});await position(item.id,before[0],before[1]);doc.addWarnings(await doc.session.execute('layer.setProps',{layer:item.id,name:item.name}));}
+  for(const id of slot.dependants)await remove(id);
+  await above(image,slot.image);await remove(slot.image);
+  for(const item of slot.texts){const before=await measure(item.id),ch=item.change;for(const run of await runs(item.id))await doc.resolveFont(fontName(run));await doc.replace(item.id,{original:ch.original,target:ch.spans.map(s=>s.text).join(''),spans:ch.spans,anchor:'left'});await position(item.id,before[0],before[1]);await rename(item.id,item.name);}
   replacements.push({image,slot,gift});
   if(await hashFile(gift.asset.path)!==gift.asset.fingerprint)throw Error('赠品PNG制作期间变化');
  }
@@ -26,7 +26,7 @@ async function apply(doc,p,{measure,move,position,into,duplicate,group,scale,pla
   const offset=a.readingOffset||[0,0],cell=[slot.cell[0]+offset[0],slot.cell[1]+offset[1],slot.cell[2],slot.cell[3]];await move(unit,...offset);for(const text of slot.texts)await move(text.id,...offset);
   for(const id of [unit,...slot.texts.map(t=>t.id)])if(!contains(cell,await measure(id)))throw Error('赠品内容越出批准槽位');
  }
- for(const id of p.noteRemoval)await doc.session.execute('layer.delete',{layer:id});
+ for(const id of p.noteRemoval)await remove(id);
  signal?.throwIfAborted();for(const gift of a.gifts)if(await hashFile(gift.asset.path)!==gift.asset.fingerprint)throw Error('赠品PNG制作期间变化');
 }
 module.exports={apply,union,contains};

@@ -50,7 +50,7 @@ C盘增量缓存已移到D:/PSD-Lingo/work/artcraft-target/photocraft-gnu-increm
 
 追加release语料终态：原长任务自然结束exit0，45个测试目标7361通过、0失败、43忽略，源码a986beea8668cac1a08fa675f111071d260cd800。证据work/photocraft-release-corpus.log及work/photocraft-release-corpus-verified.json。此前等待记录保留；不把43忽略计入通过，不以此替代所有crate的门禁。
 
-PhotoCraft后续追加（2026-11-28，赠品）：b27dc6b5c5391b8fa47a08f3fcca5bbb5371982b / 补丁0013增加文档内嵌入字节只读摘要接口与自动化明确授权，并修复跨文档/新文档复制遗漏PSD全局块内嵌入源字节。仅携带选中对象所需字节，避免覆盖目标同UUID来源；不读取外部路径。试验CPU CLI SHA256 B315E8E49566F020A98594D4790329299CCB26313A3D984898B44736D52FB9FA。最终engine库3647通过/16忽略，automation139通过，严格两包Clippy全目标、6文件格式及30crate层级通过；parity/panic/Wasm终态待核对，旧源码语料不冒称本次通过。真实赠品PSD/PSB 8链路及取消/素材篡改拒绝证据work/evidence/template-gifts-1795827169817；完整边界见practice-records/2026-11-28-craft-template-gifts/实施与验收.md。正式安装版未替换。
+PhotoCraft后续追加（2026-11-28，赠品）：b27dc6b5c5391b8fa47a08f3fcca5bbb5371982b / 补丁0013增加文档内嵌入字节只读摘要接口与自动化明确授权，并修复跨文档/新文档复制遗漏PSD全局块内嵌入源字节。仅携带选中对象所需字节，避免覆盖目标同UUID来源；不读取外部路径。试验CPU CLI SHA256 B315E8E49566F020A98594D4790329299CCB26313A3D984898B44736D52FB9FA。最终engine库3647通过/16忽略，automation139通过，严格两包Clippy全目标、6文件格式及30crate层级通过；parity、panic重跑及Wasm终态通过（详见赠品记录）；旧源码语料不冒称本次通过。真实赠品PSD/PSB 8链路及取消/素材篡改拒绝证据work/evidence/template-gifts-1795827169817；完整边界见practice-records/2026-11-28-craft-template-gifts/实施与验收.md。正式安装版未替换。
 
 ## VectorCraft 0.24.1独立源码构建
 
@@ -59,3 +59,7 @@ PhotoCraft后续追加（2026-11-28，赠品）：b27dc6b5c5391b8fa47a08f3fcca5b
 使用上文相同GNU工具链/真实gcc异常库映射与进程TEMP；Set-Location改为work/engines/vectorcraft-0.24.1，CARGO_TARGET_DIR设D:/PSD-Lingo/work/artcraft-target/vectorcraft-gnu。实际执行cargo +1.95.0-x86_64-pc-windows-gnu test -p vectorcraft-eps --lib（1405通过、0失败、0忽略，work/vector-empty-eps-final.log），随后build -p vectorcraft-cli（exit0，work/vector-empty-cli-build.log）。rustfmt --check通过work/vector-empty-format-final.log。
 
 试验CLI：D:/PSD-Lingo/work/artcraft-target/vectorcraft-gnu/debug/vectorcraft-cli.exe，SHA256 B8DD0BE04AEF3DD97CE2361DAF2CC7443704AA0226BC1AC298908C6CE07DEC0D。通过SPARKIT_VECTORCRAFT_EXE仅对本进程注入；不替换D:/ArtCraft。实际空白→保存重开→重新写入及完整bulk界面/交付验证见2026-11-28-craft-bulk记录。EPS库不等于整个源码workspace，Clippy/Wasm/全语料无通过证据。
+
+### PhotoCraft 0014 精确形状导入
+
+源码452a7c04c732318cd2c5a7ae8a8b39d67971318c只在完整PSD路径证明vogk几何时恢复精确形状，修跨画布重建的边缘偏移。独立索引重放树682c82bfe9b84ed5d2b10dd42fe6f2ce4e9341d2匹配。CLI SHA256 4623450077F93732F8C6DEF478692EE801EA5AD299E8EF4AE60B918A7312E40F；io 686通过/2忽略、io全目标严格Clippy及修改文件rustfmt通过。模板界面逐板实际像素与原生PSD/PSB流程见practice-records/2026-11-28-craft-template-ui/实施与验收.md。完整最终语料/整合门禁待验收，不替换正式安装版。

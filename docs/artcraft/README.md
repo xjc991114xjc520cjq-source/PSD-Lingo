@@ -206,3 +206,7 @@ work/evidence/vector-artboard-native-1795820103890、vector-artboard-native-1795
 ### PhotoCraft 动态赠品原生提供器
 
 PSD/PSB单赠品带说明/无说明、双赠品、空赠品共8条真实原生保存重开/整板像素/JPG通过，附取消与素材篡改拒绝。源码0013修复跨文档复制遗漏嵌入源字节，适配层用实际嵌入字节BLAKE3/长度/文件名及共享拓扑核对临时contentsID/UUID变化。1190 Node通过；证据work/evidence/template-gifts-1795827169817。main/UI模板流程、原位多槽位、复杂/多产品模板和Vector模板仍待验收，不算全部SKU通过。详见practice-records/2026-11-28-craft-template-gifts/实施与验收.md。
+
+### PhotoCraft 普通分组模板界面闭环
+
+已接通main inspect/configure/report/run与项目恢复。真实PSD/PSB两块同名板经renderer/preload/IPC、实际main函数、产品批准及附件解析完成配置、撤销重做、预览、保存打开、最终JPG传递和逐板实际赠品/背景像素验证；独立价格159/259、说明不跨产品、变更表格拒绝通过。源码0014修复有证明的精确形状导入；适配层补偿归组已发生的跨板平移。初版弱断言误报已在记录明确作废。有效证据work/evidence/template-ui-psd-1795828611007及template-ui-psb-1795828646276，详见practice-records/2026-11-28-craft-template-ui/实施与验收.md。完整启动/AgentIntegration、复杂模板、Vector模板、SKU/多语言与最终门禁仍待验收，原PS/AI保留，主目标active，不发布。

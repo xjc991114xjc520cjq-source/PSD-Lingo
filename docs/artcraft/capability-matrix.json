@@ -53,17 +53,17 @@
     },
     {
       "id": "inspect_product_template",
-      "photocraft": "not-verified",
+      "photocraft": "bounded-PSD-PSB-group-template-real-renderer-native-workflow-verified",
       "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "productWorkflow": "same-name-two-product-group-template-with-gift-caption;full-startup-and-complex-combinations-pending",
+      "evidence": ["work/evidence/template-ui-psd-1795828611007/verified.json", "work/evidence/template-ui-psb-1795828646276/verified.json"]
     },
     {
       "id": "configure_product_template",
-      "photocraft": "not-verified",
+      "photocraft": "bounded-PSD-PSB-group-template-real-renderer-native-workflow-verified",
       "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "productWorkflow": "same-name-two-product-group-template-with-gift-caption;full-startup-and-complex-combinations-pending",
+      "evidence": ["work/evidence/template-ui-psd-1795828611007/verified.json", "work/evidence/template-ui-psb-1795828646276/verified.json"]
     },
     {
       "id": "inspect_product_copy",
@@ -245,10 +245,10 @@
     },
     {
       "id": "workspace",
-      "photocraft": "not-verified",
+      "photocraft": "bounded-PSD-PSB-group-template-real-renderer-native-workflow-verified",
       "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "productWorkflow": "Photo-group-template-workflow-only;other-combinations-pending",
+      "evidence": ["work/evidence/template-ui-psd-1795828611007/verified.json", "work/evidence/template-ui-psb-1795828646276/verified.json"]
     },
     {
       "id": "attachments",
@@ -273,10 +273,10 @@
     },
     {
       "id": "import_source",
-      "photocraft": "not-verified",
+      "photocraft": "bounded-PSD-PSB-group-template-real-renderer-native-workflow-verified",
       "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "productWorkflow": "Photo-group-template-workflow-only;other-combinations-pending",
+      "evidence": ["work/evidence/template-ui-psd-1795828611007/verified.json", "work/evidence/template-ui-psb-1795828646276/verified.json"]
     },
     {
       "id": "import_document",
@@ -331,10 +331,10 @@
     },
     {
       "id": "preview",
-      "photocraft": "not-verified",
+      "photocraft": "bounded-PSD-PSB-group-template-real-renderer-native-workflow-verified",
       "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "productWorkflow": "Photo-group-template-workflow-only;other-combinations-pending",
+      "evidence": ["work/evidence/template-ui-psd-1795828611007/verified.json", "work/evidence/template-ui-psb-1795828646276/verified.json"]
     },
     {
       "id": "export_files",
@@ -1214,5 +1214,51 @@
     "engineSource": "b27dc6b5c5391b8fa47a08f3fcca5bbb5371982b",
     "pending": ["main-renderer-task-project-workflow", "template-slots", "multi-product-caption-ownership", "embedded-smart-template", "multiple-file-template-routing", "all-mask-effect-and-lock-combinations", "Vector-template-workflow", "full-final-source-gates"],
     "adobe": "retained;not-invoked", "externalModel": false, "customerVisualAcceptance": false
+  },
+  "photoTemplateUi": {
+    "status": "bounded-real-renderer-preload-ipc-main-functions-native-verified",
+    "formats": [
+      "PSD",
+      "PSB"
+    ],
+    "evidence": [
+      "work/evidence/template-ui-psd-1795828611007/verified.json",
+      "work/evidence/template-ui-psb-1795828646276/verified.json"
+    ],
+    "verified": [
+      "same-name-independent-prices",
+      "caption-only-on-approved-product",
+      "undo-redo",
+      "disk-project-recovery",
+      "stale-workbook-rejected",
+      "every-board-gift-and-footer-actual-pixels",
+      "final-JPEG-exact-review-transport",
+      "source-unchanged"
+    ],
+    "supersededInsufficientEvidence": [
+      "template-ui-psd-1795828367897",
+      "template-ui-psb-1795828420018"
+    ],
+    "engineSource": "452a7c04c732318cd2c5a7ae8a8b39d67971318c",
+    "cliSha256": "4623450077F93732F8C6DEF478692EE801EA5AD299E8EF4AE60B918A7312E40F",
+    "node": {
+      "passed": 1190,
+      "failed": 0,
+      "log": "work/craft-template-main-full-node.log"
+    },
+    "pending": [
+      "full-main-AgentIntegration-startup",
+      "templateSlots",
+      "embedded-template",
+      "document-root",
+      "multiple-file-template-routing",
+      "all-masks-effects-locks-resolutions",
+      "Vector-templates",
+      "full-SKU-multilingual",
+      "final-source-corpus-and-Adobe-compatibility"
+    ],
+    "externalModel": false,
+    "customerVisualAcceptance": false,
+    "adobe": "retained;not-invoked"
   }
 }

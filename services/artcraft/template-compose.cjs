@@ -67,8 +67,13 @@ function createTemplateComposer({workflow}){
       const beforeCopy=snapshot(imported),afterCopy=snapshot(copied);
       for(const row of beforeCopy.layers.filter(l=>copiedIds.has(l.id)))assertSnapshot({...row,id:copiedIds.get(row.id)},afterCopy.layers.find(l=>l.id===copiedIds.get(row.id)),'跨文档全部文字样式');
       for(const shape of beforeCopy.nativePhotoShapes.filter(s=>copiedIds.has(s.layer)))assertSnapshot({...shape,layer:copiedIds.get(shape.layer)},afterCopy.nativePhotoShapes.find(s=>s.layer===copiedIds.get(shape.layer)),'跨文档原生图形');
+      const rootBounds=async()=>{const b=(await doc.session.execute('layer.list',{flat:true})).layers.find(n=>n.id===copy)?.bounds;if(!b)throw Error('模板根组没有实际原生范围');return b;};
+      const priorBounds=await rootBounds();
       doc.addWarnings(await doc.session.execute('layer.moveTo',{layer:copy,target:job.board,position:'into'}));
-      const scale=r.placement[2]/r.frame[2];doc.addWarnings(await doc.session.execute('edit.transform',{layer:copy,matrix:[scale,0,0,scale,r.placement[0]-scale*r.frame[0],r.placement[1]-scale*r.frame[1]]}));
+      const movedBounds=await rootBounds();if(movedBounds[2]!==priorBounds[2]||movedBounds[3]!==priorBounds[3])throw Error('模板归入目标画板时内容尺寸变化');
+      // Native reparenting can already translate a subtree between artboards.
+      // Measure that move before applying the approved document-space placement.
+      const dx=movedBounds[0]-priorBounds[0],dy=movedBounds[1]-priorBounds[1],scale=r.placement[2]/r.frame[2];doc.addWarnings(await doc.session.execute('edit.transform',{layer:copy,matrix:[scale,0,0,scale,r.placement[0]-scale*(r.frame[0]+dx),r.placement[1]-scale*(r.frame[1]+dy)]}));
       const current=await doc.inspect();for(const id of subtreeIds(current,[copy]))inserted.add(id);
       for(const id of subtreeIds(before,job.remove))removed.add(id);
       for(const id of job.remove)await doc.session.execute('layer.delete',{layer:id});

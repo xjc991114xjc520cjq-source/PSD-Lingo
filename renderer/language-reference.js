@@ -65,7 +65,7 @@ export function installLanguageReference({$,call,state,toast,setupAction}){
  function syncSource(){const source=state.files[state.fileIndex];if(plan&&(sourceKey(source?.path)!==sourceKey(plan.source.path)||source?.fingerprint&&plan.source.fingerprint&&source.fingerprint!==plan.source.fingerprint))clearPlan();}
  document.addEventListener('sparkit-workspace-change',syncSource);
  return {captureWork:()=>({version:2,exportJpg:$('languageReferenceJpg').checked,plan:plan&&{id:plan.id,source:{path:plan.source.path}},open:[...$('languageReferenceBoards').querySelectorAll('details')].map(n=>n.open),rows:rows.map(r=>({sourceIndex:r.mapping.sourceIndex,referenceIndex:r.mapping.referenceIndex,selected:r.selected.checked,mode:r.mode.checked,frames:controls(r.frames),targets:controls(r.targets)})),recipe:recipeUi.captureWork()}),async restoreWork(saved){
-  ++restoreRevision;recipeUi.restoreWork(saved?.recipe);$('languageReferenceJpg').checked=saved?.exportJpg!==false;if(!saved?.plan){clearPlan();return;}
+  const restoreToken=++restoreRevision;await recipeUi.restoreWork(saved?.recipe);if(restoreToken!==restoreRevision)return;$('languageReferenceJpg').checked=saved?.exportJpg!==false;if(!saved?.plan){clearPlan();return;}
   const source=state.files[state.fileIndex];if(source?.format!=='AI'||sourceKey(source.path)!==sourceKey(saved.plan.source?.path)){clearPlan();throw Error('参考画板配置不属于当前原稿，请重新核对');}
   clearPlan();const token=restoreRevision;const trusted=await call('restoreLanguageReference',{planId:saved.plan.id,source:source.path});
   if(token!==restoreRevision||sourceKey(state.files[state.fileIndex]?.path)!==sourceKey(source.path))return;

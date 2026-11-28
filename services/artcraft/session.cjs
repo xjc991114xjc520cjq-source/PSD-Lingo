@@ -31,6 +31,10 @@ class EngineSession {
  }
  request(method,params={}){
   if(this.closed)return Promise.reject(Error('引擎会话已关闭'));
+  // The user permits native high-memory imports. This removes the automatic soft
+  // admission prompt only; PhotoCraft still measures and enforces its hard budget.
+  // Apply at the session boundary so native children and saved-copy reopens agree.
+  if(this.kind==='photocraft'&&method==='doc.open')params={...params,approveHighMemory:true};
   const id=++this.nextId;
   return new Promise((resolve,reject)=>{
    const timer=setTimeout(()=>{this.fail(Object.assign(Error(`引擎请求超时：${method}`),{code:'ARTCRAFT_TIMEOUT'}));this.child.kill();},this.timeoutMs);

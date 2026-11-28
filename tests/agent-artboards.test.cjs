@@ -35,3 +35,32 @@ test('artboard export reuses native work without overwriting another result, ver
  await fs.writeFile(first.boards[0].image,'changed proof');await assert.rejects(operate({...input,action:'verify'},task),/交付文件已变化/);await assert.rejects(operate(input,task),/未覆盖/);assert.equal(await fs.readFile(first.boards[0].image,'utf8'),'changed proof');
  await assert.rejects(operate({...input,action:'verify'},{...task,id:'task-two'}),/缓存已失效/);const second=await operate(input,{...task,id:'task-two'});assert.equal(nativeRuns,2);assert.notEqual(second.output,first.output);await fs.writeFile(source,'source changed');await assert.rejects(operate(input,task),/source fingerprint/);
 });
+
+test('template preview keeps source identity across output renumbering, cache and restore',async t=>{
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'source-output-board-'));t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+ const {selectBoard,boardFields}=require('../board-identity.cjs');
+ const artboards=[1,2,3].map((id,i)=>({id,name:'Same',box:[i*350,0,300,250]}));
+ const plan={operation:'edit',documentName:'Deleted-first',boards:artboards.slice(1).map(b=>({name:b.name,templateId:b.id,mode:'duplicate',box:b.box,changes:[]})),productTemplate:{templates:[{templateFileId:'t',scanId:'s',template:{path:'template'}}],requests:[{boardId:2,templateFileId:'t',scanId:'s',actions:[]}]}};
+ let runs=0;const visual=async(entry,q)=>{const b=selectBoard(entry.boards,q);return {...boardFields(b),sourceBoardId:b.sourceBoardId,image:b.image,bytes:await fs.readFile(b.image,'utf8')};};
+ const deps={directory:()=>dir,requireOutput:async()=>{},visual,run:async({prepared,directory,previewBoardIds})=>{
+  runs++;if(prepared)return {...prepared,reused:true};await fs.mkdir(directory,{recursive:true});const output=path.join(directory,'result.ai');await fs.writeFile(output,'native');
+  const boards=[];for(const [i,b]of plan.boards.entries()){if(previewBoardIds&&!previewBoardIds.includes(b.templateId))continue;const image=path.join(directory,`source-${b.templateId}.jpg`);await fs.writeFile(image,`source-${b.templateId}`);boards.push({name:b.name,boardId:i+1,boardKey:'id:'+(i+1),sourceBoardId:b.templateId,box:b.box,crop:b.box,image});}
+  return {boards,partial:!!previewBoardIds,boardReuse:boards.map(b=>({boardId:b.sourceBoardId,key:'reuse-'+b.sourceBoardId})),output,fingerprint:await hashFile(output),format:'AI'};
+ }};
+ let operate=createArtboardOperations(deps);const input={source:{path:'source.ai',fingerprint:'original'},plan,artboards,action:'preview'},task={id:'source-output',outputDirectory:dir};
+ const assertMissing=async()=>{const before=runs;await assert.rejects(operate({...input,boardId:1},task),/未找到/);await assert.rejects(operate({...input,boardKey:'id:1'},task),/未找到/);await assert.rejects(operate({...input,boardName:'Same'},task),/不唯一/);assert.equal(runs,before,'invalid source must fail before native work');};
+ await assertMissing();
+ let r=await operate({...input,boardId:2},task);assert.equal(r.visuals[0].sourceBoardId,2);assert.equal(r.visuals[0].boardId,1);assert.equal(r.visuals[0].bytes,'source-2');await assertMissing();
+ r=await operate({...input,boardKey:'id:3'},task);assert.equal(r.visuals[0].sourceBoardId,3);assert.equal(r.visuals[0].boardId,2);await assertMissing();
+ const exported=await operate({...input,action:'export'},task);assert.deepEqual(exported.boards.map(b=>[b.sourceBoardId,b.boardId]),[[2,1],[3,2]]);
+ for(let restored=0;restored<2;restored++){
+  if(restored){const snapshot=JSON.parse(JSON.stringify(operate.capture(task.id)));operate=createArtboardOperations(deps);operate.restore(snapshot);}
+  await assertMissing();
+  const outputPreview=await operate({...input,boardScope:'output',boardId:1},task);assert.equal(outputPreview.visuals[0].sourceBoardId,2);
+  const collision=await operate({...input,boardScope:'output',boardId:2},task);assert.equal(collision.visuals[0].sourceBoardId,3);
+  await assertMissing();
+  for(const source of [2,3]){const preview=await operate({...input,boardId:source},task);assert.equal(preview.visuals[0].sourceBoardId,source);assert.equal(preview.visuals[0].bytes,'source-'+source);const v=await operate({...input,action:'visual',boardId:source-1},task);assert.equal(v.sourceBoardId,source);assert.equal(v.image,exported.boards[source-2].image);assert.equal(v.bytes,'source-'+source);}
+  await assert.rejects(operate({...input,action:'visual',boardName:'Same'},task),/不唯一/);
+  await assert.rejects(operate({...input,action:'visual',boardScope:'source',boardId:2},task),/输出画板身份/);
+ }
+});

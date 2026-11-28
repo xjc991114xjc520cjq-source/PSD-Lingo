@@ -41,6 +41,6 @@ test('representative preview and remaining work distinguish identical product na
  const input={action:'preview',source:{path:'source',fingerprint:'unchanged'},plan,artboards:boards.map(b=>({id:b.templateId,box:b.box}))};
  const first=await operate(input,{id:'same-products'});assert.deepEqual(selected,[2]);assert.equal(first.boards.length,1);assert.equal(first.remainingBoards.length,2);assert.equal(first.visuals[0].boardId,102);
  const second=await operate({...input,boardKey:'id:5',boardId:5},{id:'same-products'});assert.deepEqual(selected,[5]);assert.equal(second.visuals[0].boardId,105);
- const returnedKey=await operate({...input,boardKey:'id:105',boardId:105},{id:'same-products'});assert.equal(returnedKey.visuals[0].boardId,105);
+ const returnedKey=await operate({...input,boardScope:'output',boardKey:'id:105',boardId:105},{id:'same-products'});assert.equal(returnedKey.visuals[0].boardId,105);
  assert.throws(()=>require('../services/agent-artboards.cjs').selectPreviewBoards({boards:boards.map(b=>({...b,id:b.templateId}))},{boardName:'Same'}),/不唯一/);
 });

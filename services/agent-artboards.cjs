@@ -22,12 +22,22 @@ function createArtboardOperations({run,directory,requireOutput,visual=artboardVi
   const explicit=!!input.boardKey||input.boardId!=null||!!input.boardName||input.crop!==undefined;
   const plannedBoards=input.plan.boards?.map(b=>({...b,boardId:b.templateId,boardKey:'id:'+String(b.templateId),box:b.box||input.artboards?.find(a=>a.id===b.templateId)?.box}));
   const previewPlan=sampling?{boards:explicit?plannedBoards:plannedBoards.filter(b=>representativeIds.has(b.templateId))}:null;
-  let requested=[];if(sampling){let query=input;if(explicit&&(input.boardKey||input.boardId!=null)&&entry){try{selectPreviewBoards(previewPlan,input);}catch(e){const cached=selectBoard(entry.boards,input),id=sourceId(cached);query={...input,boardKey:'id:'+String(id),boardId:id};}}requested=selectPreviewBoards(previewPlan,query).map(b=>b.templateId);}
+  // Template previews default to source workspace identities, never cache-dependent fallback.
+  // Returned output IDs require an explicit scope; action:'visual' already addresses output.
+  if(input.boardScope!==undefined&&!['source','output'].includes(input.boardScope))throw Error('boardScope 只能为 source 或 output');
+  let previewQuery=input;
+  if(sampling&&input.boardScope==='output'){
+   if(!entry||!input.boardKey&&input.boardId==null)throw Error('输出画板预览需要已有缓存，并明确指定 boardKey 或 boardId');
+   const id=sourceId(selectBoard(entry.boards,input));
+   if(id==null)throw Error('输出画板缺少唯一的源画板身份');
+   previewQuery={boardKey:'id:'+String(id),boardId:id};
+  }
+  const requested=sampling?selectPreviewBoards(previewPlan,previewQuery).map(b=>b.templateId):[];
   if(sampling&&(!entry||entry.partial&&requested.some(id=>!entry.boardReuse?.some(b=>b.boardId===id)))){
    entry=undefined;previewBoardIds=explicit?requested:representatives;
   }
   if(input.action==='export'&&entry?.partial)entry=undefined;
-  if(input.action==='visual'){if(!entry)throw Error('画板预览已失效，请重新preview');return visual(deliveredVisuals.get(key)||entry,input);}
+  if(input.action==='visual'){if(input.boardScope==='source')throw Error('visual 使用输出画板身份；查看源画板请调用 preview');if(!entry)throw Error('画板预览已失效，请重新preview');return visual(deliveredVisuals.get(key)||entry,input);}
   if(input.action==='verify'&&!entry)throw Error('画板成果缓存已失效，请重新导出');
   if(input.action==='verify'&&!delivered.has(key))throw Error('画板尚未导出');
   if(input.action==='export')await requireOutput(task.outputDirectory);

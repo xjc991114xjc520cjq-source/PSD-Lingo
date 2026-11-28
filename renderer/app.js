@@ -121,6 +121,7 @@ async function parseImported(item) {
   return {backend:item.metadata?.backend||item.backend||'adobe',engine:item.metadata?.engine||item.engine,sourceAttachmentIdentity:item.sourceAttachmentIdentity,documentCanvas:item.metadata?.documentCanvas||item.documentCanvas,typographySettings:item.typographySettings,typographyAdjustments:item.typographyAdjustments,nativeTextScanId:item.metadata?.nativeTextScanId||item.nativeTextScanId,productCopyScanId:item.metadata?.productCopyScanId||item.productCopyScanId,artboardPlan:item.artboardPlan,mixedTextEdits,artworkObjects,artworkHides,name:item.name,path:item.path,fingerprint:item.fingerprint,width:psd.width,height:psd.height,layers,containers,extractedContainers,containerEdits,learningSource,artboards:sourceBoards||item.metadata?.artboards||[],format:item.format||'PSD',preview:item.preview||psd.canvas.toDataURL('image/png')};
 }
 function render() {
+  document.dispatchEvent(new Event('sparkit-workspace-change'));
   containerSplit?.update();
   if(contextProperties?.isOpen()&&!containerEditor?.getSelection?.()&&!layoutEditor?.getSelection?.())contextProperties.clear();
   $('clearOriginals').disabled=!state.files.length||!!state.batchPreviewId;$('clearDocument').disabled=!(state.records.length||state.docName)||!!state.batchPreviewId;

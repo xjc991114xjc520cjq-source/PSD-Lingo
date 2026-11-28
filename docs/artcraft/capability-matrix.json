@@ -1193,5 +1193,16 @@
     "pending": ["native-composition", "price-reflow", "gifts", "multi-template-routing", "native-delivery-and-reopen", "main-renderer-task-project-workflow"],
     "adobe": "retained;not-invoked",
     "externalModel": false
+  },
+  "photoTemplateComposition": {
+    "status": "bounded-native-provider-verified;main-UI-template-route-pending",
+    "evidence": ["work/evidence/template-inventory-1795825392341/verified.json", "work/evidence/template-price-1795825329564/verified.json"],
+    "formats": ["PSD", "PSB"],
+    "verified": ["plain-group-cross-document-native-copy", "all-character-styles-and-shapes-preserved-during-copy", "same-name-boards-independent-approved-values", "approved-old-footer-and-clipping-closure-removal", "explicit-native-board-deletion", "skip-board-source-PNG-identical", "missing-price-and-obsolete-operator-removal", "live-price-reflow-and-valid-operator-position", "explicit-layout-and-faux-italic", "half-scale-approved-placement", "persistent-identity-full-snapshot-reopen", "full-board-PNG-reopen-equality", "final-JPEG-delivery", "mid-preparation-cancel-without-delivery", "source-and-template-hashes-unchanged"],
+    "node": {"passed": 1187, "failed": 0, "log": "work/craft-template-compose-full-node.log"},
+    "pending": ["main-renderer-task-project-workflow", "embedded-smart-template", "document-root", "gifts-and-image-notes", "multiple-file-template-routing", "cross-resolution-and-locked-template", "all-mask-effect-combinations", "Vector-template-workflow"],
+    "adobe": "retained;not-invoked",
+    "externalModel": false,
+    "customerVisualAcceptance": false
   }
 }

@@ -199,3 +199,6 @@ work/evidence/vector-artboard-native-1795820103890、vector-artboard-native-1795
 ### PhotoCraft 模板目录与共享计划中间里程碑
 
 已接通真实PSD/PSB模板目录读取、采用画板过滤、稳定ID及嵌入式智能对象实际剪切/平移坐标，参考JPG有已知颜色/哈希/实际看图验证，共享模板计划生成和重建校验通过。分组范围读取原生layer.list，标明stored-content，不宣称为最终特效范围。独立读取器必须显式提供执行器，避免回落Adobe合成；默认Adobe路径及缓存ID算法保留。1182项Node通过，真实证据work/evidence/template-inventory-1795824646525/verified.json。本轮仅扫描/合同，模板合成、赠品、逐板成品及main/UI路由仍未接通，主目标继续active。详见practice-records/2026-11-28-craft-template-inventory/实施与验收.md。
+### PhotoCraft 模板原生制作与价格重排
+
+普通分组模板原生提供器已通过PSD/PSB的独立模板写入、跨文档复制完整样式/图形核对、旧区域替换、同名双板分别159/259、明确删除画板/skip不变、缺失价格及失效运算符清理、实时价格重排/有效符号居中、完整手动布局/伪斜体/0.5等比放置、全快照及整板PNG保存重开、逐板JPG交付。制作中取消无交付目录，原稿/模板哈希保持。1187 Node通过；work/evidence/template-inventory-1795825392341及template-price-1795825329564。本轮仍是原生提供器，main/renderer模板路由、赠品及嵌套模板/所有组合未完成；不标记全部SKU流程通过，未调用Adobe/外部模型/客户稿或发布。详见practice-records/2026-11-28-craft-template-compose/实施与验收.md。

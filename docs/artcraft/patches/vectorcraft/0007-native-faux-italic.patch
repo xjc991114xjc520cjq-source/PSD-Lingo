@@ -86,6 +86,44 @@ index 2e7f9f4..7092593 100644
          if let Some(v) = self.rotation {
              st.rotation = (v + 180.0).rem_euclid(360.0) - 180.0;
          }
+diff --git a/crates/engine/src/cmd/textstyles.rs b/crates/engine/src/cmd/textstyles.rs
+index d30e69d..ef51934 100644
+--- a/crates/engine/src/cmd/textstyles.rs
++++ b/crates/engine/src/cmd/textstyles.rs
+@@ -191,6 +191,7 @@ pub fn char_attrs(v: &CharStyle) -> Map<String, Value> {
+     // A chosen glyph belongs to one character, not to a reusable character style.
+     m.remove("glyphAlternate");
+     for (k, x) in [
++        ("faux_italic", json!(v.faux_italic)),
+         ("font_version", json!(v.font_version)),
+         ("fontAxes", json!(v.font_axes)),
+         ("leading", json!(v.leading)),
+diff --git a/crates/engine/src/cmd/textstyles/tests.rs b/crates/engine/src/cmd/textstyles/tests.rs
+index 87bca29..07cfe9a 100644
+--- a/crates/engine/src/cmd/textstyles/tests.rs
++++ b/crates/engine/src/cmd/textstyles/tests.rs
+@@ -1729,3 +1729,21 @@ fn paragraph_style_attributes_are_checked_before_a_definition_changes() {
+         assert!(error.contains(&format!("`{key}`")), "{attrs}: {error}");
+     }
+ }
++
++#[test]
++fn captured_faux_italic_explicitly_resets_linked_text() {
++    let (mut s, source) = session_with_text("Source");
++    let linked = s.execute("text.create", &json!({"x": 10, "y": 90, "text": "Linked"})).unwrap()["id"].as_u64().unwrap();
++    s.execute("text.setRangeStyle", &json!({"id": source, "fauxItalic": true})).unwrap();
++    s.execute("charStyle.new", &json!({"name": "Slant", "id": source})).unwrap();
++    s.execute("charStyle.apply", &json!({"name": "Slant", "ids": [source, linked]})).unwrap();
++    assert!(runs(&s, linked)[0].style.faux_italic);
++    s.execute("text.setRangeStyle", &json!({"id": source, "fauxItalic": false})).unwrap();
++    s.execute("charStyle.redefine", &json!({"name": "Slant", "id": source})).unwrap();
++    assert!(!runs(&s, linked)[0].style.faux_italic);
++    assert_eq!(s.doc().unwrap().doc.char_styles[0].attrs["faux_italic"], json!(false));
++    s.execute("edit.undo", &json!({})).unwrap();
++    assert!(runs(&s, linked)[0].style.faux_italic);
++    s.execute("edit.redo", &json!({})).unwrap();
++    assert!(!runs(&s, linked)[0].style.faux_italic);
++}
 diff --git a/crates/engine/src/tests/textedit.rs b/crates/engine/src/tests/textedit.rs
 index 9eea9cf..e451d96 100644
 --- a/crates/engine/src/tests/textedit.rs

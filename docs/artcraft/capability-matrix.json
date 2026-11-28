@@ -225,10 +225,14 @@
     },
     {
       "id": "set_text_presence",
-      "photocraft": "not-verified",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "photocraft": "bounded-real-PSD-PSB-UI-hide-restore-clear-undo-recovery-main-native-delivery-verified",
+      "vectorcraft": "bounded-real-AI-UI-hide-restore-clear-undo-recovery-main-native-delivery-verified",
+      "productWorkflow": "two-same-name-boards-pure-actions-no-copy-jobs;restricted-and-complex-combinations-pending",
+      "evidence": [
+        "work/evidence/presence-ui-ai-1795853104057/verified.json",
+        "work/evidence/presence-ui-psd-1795853108545/verified.json",
+        "work/evidence/presence-ui-psb-1795853112840/verified.json"
+      ]
     },
     {
       "id": "read_batch",
@@ -268,11 +272,12 @@
     {
       "id": "workspace",
       "photocraft": "bounded-PSD-PSB-group-template-real-renderer-native-workflow-verified",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "Photo-group-template-workflow-only;other-combinations-pending",
+      "vectorcraft": "bounded-real-installAgent-renderer-main-native-demand-typography-recovery-delivery-verified",
+      "productWorkflow": "Photo-group-template-workflow-only;other-combinations-pending;Vector-bounded-demand-typography-combination-verified",
       "evidence": [
         "work/evidence/template-ui-psd-1795828611007/verified.json",
-        "work/evidence/template-ui-psb-1795828646276/verified.json"
+        "work/evidence/template-ui-psb-1795828646276/verified.json",
+        "work/evidence/vector-request-typography-1795852665695/request-flow/verified.json"
       ]
     },
     {
@@ -299,11 +304,12 @@
     {
       "id": "import_source",
       "photocraft": "bounded-PSD-PSB-group-template-real-renderer-native-workflow-verified",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "Photo-group-template-workflow-only;other-combinations-pending",
+      "vectorcraft": "bounded-real-installAgent-renderer-main-native-demand-typography-recovery-delivery-verified",
+      "productWorkflow": "Photo-group-template-workflow-only;other-combinations-pending;Vector-bounded-demand-typography-combination-verified",
       "evidence": [
         "work/evidence/template-ui-psd-1795828611007/verified.json",
-        "work/evidence/template-ui-psb-1795828646276/verified.json"
+        "work/evidence/template-ui-psb-1795828646276/verified.json",
+        "work/evidence/vector-request-typography-1795852665695/request-flow/verified.json"
       ]
     },
     {
@@ -316,9 +322,11 @@
     {
       "id": "bind_copy",
       "photocraft": "not-verified",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "vectorcraft": "bounded-real-installAgent-renderer-main-native-demand-typography-recovery-delivery-verified",
+      "productWorkflow": "not-connected;Vector-bounded-demand-typography-combination-verified",
+      "evidence": [
+        "work/evidence/vector-request-typography-1795852665695/request-flow/verified.json"
+      ]
     },
     {
       "id": "auto_bind",

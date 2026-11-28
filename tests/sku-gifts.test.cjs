@@ -99,13 +99,17 @@ test('native character checks tolerate one 16-bit RGB conversion step only, reta
  assert.equal(c.compatible('FontA','FontB','.textStyle.fontPostScriptName'),false);
 });
 
-test('multi-gift template replaces original independent text/image slots and retains plus and decorations',()=>{
+function multiGiftFixture(){
  const f=fixture('蓝键帽 价值99元+鼠标垫 价值69元');
  f.objects[2].box=[20,20,65,33];
  const obj=(id,kind,original,box)=>({id,kind,original,box,steps:[{path:id.split('.').map(Number)}],nativePath:id.split('.').map(Number)});
  f.objects.push(obj('0.0.1','smart',null,[100,10,71,59]),obj('0.0.2','text','+',[200,30,13,13]),obj('0.0.3','smart',null,[350,10,66,56]),obj('0.0.4','text','旧鼠标垫',[260,40,76,13]),obj('0.0.5','text','价值69元\r',[260,20,66,18]));
  // Use actual paragraph separators, not literal backslash characters.
  f.objects.at(-1).original='价值69元\r'.replace('\\r','\r');
+ return f;
+}
+test('multi-gift template replaces original independent text/image slots and retains plus and decorations',()=>{
+ const f=multiGiftFixture();
  const a=giftAction(f);assert.equal(a.templateSlots.length,2);
  assert.deepEqual(a.templateSlots.map(s=>s.imagePath),[[0,0,1],[0,0,3]]);
  assert.deepEqual(a.templateSlots[0].imageBox,[100,10,71,59]);
@@ -142,4 +146,25 @@ test('gift alignment reference is a retained own-group object, not deleted gift 
 
 test('whole gift reading group displacement requires retained objects, preserving backgrounds and prototype identity',()=>{
  const f=fixture();f.objects.push({id:'0.0.1',kind:'pixel',nativePath:[0,0,1],steps:[{path:[0,0,1]}]});f.config.contentObjectIds=['0.0.0'];f.config.readingObjectIds=['0.0.1'];f.config.readingOffset=[0,6];const a=giftAction(f);assert.deepEqual(a.readingPaths,[[0,0,1]]);assert.deepEqual(a.readingOffset,[0,6]);assert.equal(a.prototypePath.join('.'),'0.0.0');f.config.readingObjectIds=['0.0.0'];assert.throws(()=>giftAction(f),/阅读组/);f.config.readingObjectIds=[];assert.throws(()=>giftAction(f),/整组视觉位移/);
+});
+
+
+test('nested gift slots keep local cells images text ownership and separators under outer affine transforms',()=>{
+ const baseline=giftAction(multiGiftFixture()).templateSlots;
+ assert.deepEqual(baseline.map(s=>s.cell),[[0,0,200,100],[213,0,187,100]]);
+ for(const matrix of [[1,0,0,1,520,60],[2,0,0,.5,520,60],[-1,0,0,1,900,60],[0,2,-.5,0,520,60],[.7,.7,-.4,.4,520,60]]){
+  const f=multiGiftFixture();for(const o of f.objects){o.steps=[{path:[4],name:'Outer'},{path:[2],name:'Inner'},...o.steps];if(!o.box)continue;o.localBox=[...o.box];const [a,b,c,d,tx,ty]=matrix,[x,y,w,h]=o.box,points=[[x,y],[x+w,y],[x,y+h],[x+w,y+h]].map(([x,y])=>[a*x+c*y+tx,b*x+d*y+ty]);const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);o.box=[Math.min(...xs),Math.min(...ys),Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)];}
+  const before=JSON.stringify(f),action=giftAction(f);assert.deepEqual(action.templateSlots,baseline);assert.equal(JSON.stringify(f),before,'do not rewrite source geometry');assert.ok(action.templateSlots.every(s=>s.cell[2]>0));
+ }
+ const mixed=multiGiftFixture();for(const o of mixed.objects)if(o.box)o.localBox=[...o.box];delete mixed.objects[2].localBox;assert.deepEqual(giftAction(mixed).templateSlots,baseline,'legacy box fallback and local geometry may coexist');
+});
+
+
+test('three nested gifts sort local images and separator cuts independently of catalog and outer order',()=>{
+ const f=multiGiftFixture(),obj=(n,kind,original,box)=>({id:'0.0.'+n,kind,original,box,nativePath:[0,0,n],steps:[{path:[0,0,n]}]});
+ f.config.frame[2]=600;f.approved.fields[0].value+='+红键帽 价值89元';f.catalog.assets.push({name:'红键帽',path:'/red.png',fingerprint:'red'});
+ f.objects.push(obj(6,'text','+',[400,30,13,13]),obj(7,'smart',undefined,[550,10,40,50]),obj(8,'text','旧红键帽',[460,40,60,15]),obj(9,'text','价值59元',[460,20,60,15]));f.objects.reverse();
+ const baseline=giftAction(f).templateSlots;assert.deepEqual(baseline.map(s=>s.cell),[[0,0,200,100],[213,0,187,100],[413,0,187,100]]);
+ for(const o of f.objects){o.steps=[{path:[2]},...o.steps];if(o.box){o.localBox=[...o.box];const [x,y,w,h]=o.box;o.box=[1000-x-w,800-y-h,w,h];}}
+ assert.deepEqual(giftAction(f).templateSlots,baseline);assert.deepEqual(baseline.map(s=>s.imagePath),[[0,0,1],[0,0,3],[0,0,7]]);
 });

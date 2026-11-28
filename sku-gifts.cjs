@@ -42,7 +42,9 @@ function singleGiftParts(parts){
 // Preserve supplied multi-gift slots, including their original separator objects.
 function templateGiftSlots(container,objects,gifts,frame){
  if(gifts.length<2)return null;
- const direct=objects.filter(o=>o.steps.length===container.steps.length&&o.nativePath.length===container.nativePath.length+1&&container.nativePath.every((v,i)=>o.nativePath[i]===v)&&o.steps.slice(0,-1).every((s,i)=>JSON.stringify(s.path)===JSON.stringify(container.steps[i].path)));
+ // The action frame lives in the object's document, not its outer placement.
+ // Normalize before every sort, cut, ownership test and emitted image rectangle.
+ const direct=objects.filter(o=>o.steps.length===container.steps.length&&o.nativePath.length===container.nativePath.length+1&&container.nativePath.every((v,i)=>o.nativePath[i]===v)&&o.steps.slice(0,-1).every((s,i)=>JSON.stringify(s.path)===JSON.stringify(container.steps[i].path))).map(o=>({...o,box:o.localBox||o.box}));
  const images=direct.filter(o=>['smart','pixel'].includes(o.kind)&&o.box?.[2]>0&&o.box?.[3]>0).sort((a,b)=>a.box[0]-b.box[0]);
  const separators=direct.filter(o=>o.kind==='text'&&/^[+＋]$/.test(o.original?.trim()));
  if(images.length!==gifts.length||separators.length!==gifts.length-1)return null;

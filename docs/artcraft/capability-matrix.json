@@ -1589,5 +1589,31 @@
       "cached-preview-stale-second-template-rejected",
       "source-and-all-template-hashes-unchanged"
     ]
+  },
+  "photoVectorSourcePadding": {
+    "status": "source-fix-tested;full-corpus-running-not-passed",
+    "sourceGates": {
+      "clippy": "passed",
+      "ioPassed": 1281,
+      "layers": "30-passed",
+      "format": "passed",
+      "patchReplay": "passed",
+      "ioIgnored": 12,
+      "wasm": "23-plus-heif-passed",
+      "corpus": "running-not-passed"
+    },
+    "beforeFailure": "work/photo-embed-uuid-corpus.log",
+    "syntheticBeforeFailure": "work/photo-vector-padding-before.log",
+    "engineSource": "1fae83482e39d5f10d7129a4e51eb7059f137f1a",
+    "pending": [
+      "new-source-final-full-corpus",
+      "remaining-entire-goal"
+    ],
+    "cliSha256": "0920CC31D89538F8B368476B84D2F07644E5550A3C469172C201049B26B36185",
+    "adobe": "retained;not-invoked",
+    "evidence": [
+      "work/evidence/template-ui-psb-slots-embedded-nested1-document-1795835977701/verified.json",
+      "work/evidence/template-ui-psd-slots-embedded-multi-roots-1795835977881/verified.json"
+    ]
   }
 }

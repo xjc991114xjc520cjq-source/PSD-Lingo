@@ -1,0 +1,57 @@
+From 1fae83482e39d5f10d7129a4e51eb7059f137f1a Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Sat, 28 Nov 2026 11:17:56 +0800
+Subject: [PATCH] fix: retain quantized vector source bytes for exact live
+ geometry
+
+---
+ crates/io/src/vector_map.rs | 26 +++++++++++++++++++++++++-
+ 1 file changed, 25 insertions(+), 1 deletion(-)
+
+diff --git a/crates/io/src/vector_map.rs b/crates/io/src/vector_map.rs
+index 15dc322..f5584ae 100644
+--- a/crates/io/src/vector_map.rs
++++ b/crates/io/src/vector_map.rs
+@@ -549,7 +549,11 @@ pub fn shape_blocks(sh: &ShapeLayer, raw: &mut Vec<([u8; 4], Vec<u8>)>, w: u32,
+     // Path.
+     let pos = find(raw, b"vsms").or_else(|| find(raw, b"vmsk"));
+     let from_raw = |d: &[u8]| path_from_vmsk(d, w, h).map(|(p, _)| p);
+-    let keep = |d: &[u8]| from_raw(d).as_ref() == Some(&sh.path);
++    // Import can recover exact live geometry from origination. The stored path is
++    // quantized to PSD precision; retain its complete bytes when writing the model
++    // would decode to that same path, including Photoshop's original padding.
++    let encoded_path = from_raw(&vmsk_bytes(&sh.path, 0, w, h));
++    let keep = |d: &[u8]| from_raw(d).is_some_and(|p| p == sh.path || encoded_path.as_ref() == Some(&p));
+     match pos {
+         Some(i) if keep(&raw[i].1) => {}
+         _ => {
+@@ -610,6 +614,26 @@ mod tests {
+     use super::*;
+     use photocraft_color::Color;
+ 
++    #[test]
++    fn exact_live_geometry_keeps_padded_vector_bytes_until_edited() {
++        let (w, h, dpi) = (503, 337, 72.0);
++        let live = LiveShape::Rect { rect: [10.1, 20.2, 37.3, 42.4], radii: [0.0; 4] };
++        let exact = photocraft_vector::shapes::live_path(&live);
++        let mut mask = vmsk_bytes(&exact, 0, w, h);
++        mask.extend([0, 0]);
++        let mut raw = vec![(*b"vsms", mask.clone()), (*b"vogk", vogk_bytes(&live, dpi).unwrap())];
++        let mut shape = ShapeLayer::default();
++        shape_from_blocks(&mut shape, &|key| raw.iter().find(|(k, _)| k == key).map(|(_, data)| data.clone()), w, h, dpi);
++        assert_eq!(shape.path, exact);
++        shape_blocks(&shape, &mut raw, w, h, dpi);
++        assert_eq!(raw.iter().find(|(key, _)| key == b"vsms").unwrap().1, mask, "unchanged exact geometry retains the complete original block");
++        shape.path.subpaths[0].knots[0].anchor.x += 2.0;
++        shape_blocks(&shape, &mut raw, w, h, dpi);
++        let edited = &raw.iter().find(|(key, _)| key == b"vsms").unwrap().1;
++        assert_ne!(*edited, mask);
++        assert_eq!(path_from_vmsk(edited, w, h), path_from_vmsk(&vmsk_bytes(&shape.path, 0, w, h), w, h));
++    }
++
+     fn sample_path() -> Path {
+         let mut p = Path::new(vec![
+             Subpath {
+-- 
+2.56.0.windows.4
+

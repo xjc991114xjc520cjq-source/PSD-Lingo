@@ -2,6 +2,7 @@
 const fs=require('node:fs/promises'),path=require('node:path'),crypto=require('node:crypto');
 const {hashFile}=require('../../photoshop-file-io.cjs'),{snapshot,assertSnapshot}=require('./snapshot.cjs');
 const {boardFields}=require('../../board-identity.cjs');
+const {spansFor}=require('./source-spans.cjs');
 class ArtcraftBulk{
  constructor({workflow}){this.workflow=workflow;this.scans=new Map();this.active=null;}
  w(){return typeof this.workflow==='function'?this.workflow():this.workflow;}
@@ -23,7 +24,7 @@ class ArtcraftBulk{
   return this.action(input,async(doc,metadata,active)=>{
    if(doc.sourceHash!==fingerprint)throw Error('原稿已变化，请重新导入');
    const issues=metadata.engineUnsupported.map(o=>({path:o.name,reason:o.reason}));
-   const items=metadata.layers.map(l=>{const boards=metadata.artboards.filter(b=>b.id!=null?(doc.kind==='vectorcraft'?b.id===l.boardId:l.enginePath.includes(b.id)):b.boardKey==='canvas'),board=boards.length===1?boards[0]:null,flags=[...l.issues,...(l.previewIssues||[])];if(!board)flags.push('无法证明唯一所属画板');if(new Set(l.engineRuns.map(r=>JSON.stringify(r.style))).size>1)flags.push('混合字符样式尚未接通批量替换');return {key:doc.kind+':'+l.enginePath.join('/'),layerId:l.id,name:l.name,original:l.original,font:l.font,box:l.box,board:board?{id:board.id??'canvas',name:board.name,box:board.box,...boardFields(board)}:{id:'unknown',name:'归属不明',box:[0,0,metadata.width,metadata.height]},depth:0,source:l.group?l.group+' / '+l.name:l.name,issues:flags};});
+   const items=metadata.layers.map(l=>{const boards=metadata.artboards.filter(b=>b.id!=null?(doc.kind==='vectorcraft'?b.id===l.boardId:l.enginePath.includes(b.id)):b.boardKey==='canvas'),board=boards.length===1?boards[0]:null,flags=[...l.issues,...(l.previewIssues||[])];if(!board)flags.push('无法证明唯一所属画板');if(doc.kind==='vectorcraft'&&l.issues.includes(require('../../mixed-text.cjs').mixedIssue)){try{require('./mixed-text.cjs').validate([{layerId:l.id,original:l.original,target:l.original,spans:[{text:l.original,sourceStart:0}],anchor:'left',scale:1,reason:'Preserve native source character styles during bulk replacement'}],metadata);flags.splice(flags.indexOf(require('../../mixed-text.cjs').mixedIssue),1);}catch(e){flags.push(e.message);}}return {key:doc.kind+':'+l.enginePath.join('/'),layerId:l.id,name:l.name,original:l.original,font:l.font,box:l.box,board:board?{id:board.id??'canvas',name:board.name,box:board.box,...boardFields(board)}:{id:'unknown',name:'归属不明',box:[0,0,metadata.width,metadata.height]},depth:0,source:l.group?l.group+' / '+l.name:l.name,issues:flags};});
    const visual=await this.visual(doc,metadata);await doc.verifySource();this.check(active);const scanId=crypto.randomUUID(),result={width:visual.width,height:visual.height,preview:visual.image,items,boards:Object.fromEntries(metadata.artboards.map(b=>[b.id??'canvas',b])),issues,dependencies:[],objectCount:metadata.engineUnsupported.length,engine:doc.kind,scanId};this.scans.set(scanId,{input,fingerprint,items,metadata,baseline:snapshot(metadata),dependencies:[]});while(this.scans.size>24)this.scans.delete(this.scans.keys().next().value);return result;
   });
  }
@@ -36,8 +37,8 @@ class ArtcraftBulk{
   if(output){if(!jobs.length)throw Error('没有待导出修改');if(/\.ai$/i.test(scan.input)?!/^\.ai$/i.test(path.extname(output)):!/^\.(psd|psb)$/i.test(path.extname(output)))throw Error('输出格式与制作引擎不匹配');try{await fs.access(output);throw Error('输出文件已存在，未覆盖');}catch(e){if(e.code!=='ENOENT')throw e;}}
   return this.action(scan.input,async(doc,before,active)=>{
    assertSnapshot(scan.baseline,snapshot(before),'批量扫描原稿');if(output&&before.engineUnsupported.length)throw Error('嵌套智能对象批量制作保留尚未完成验收');
-   for(const job of jobs){this.check(active);await doc.replace(job.layerId,{original:job.original,target:job.target});await doc.session.execute('layer.setProps',doc.kind==='photocraft'?{layer:job.layerId,name:job.name}:{id:job.layerId,name:job.name});}
-   const expected=await doc.inspect();this.warnings(doc);const visual=await this.visual(doc,expected);await this.validate(scanId,edits);this.check(active);
+   for(const job of jobs){this.check(active);const original=before.layers.find(l=>l.id===job.layerId);await doc.replace(job.layerId,{original:job.original,target:job.target,spans:job.original?spansFor(job.original,job.target.replace(/\r\n?/g,'\n')):undefined,preserveTransform:true});const written=(await doc.inspect()).layers.find(l=>l.id===job.layerId);assertSnapshot(original.transform,written?.transform,'批量修改保留原文字变换');if(doc.kind==='photocraft')await doc.session.execute('layer.setProps',{layer:job.layerId,name:job.name});}
+   const expected=await doc.inspect();require('./product-copy.cjs').assertEditScope(before,expected,jobs.map(j=>j.layerId));this.warnings(doc);const visual=await this.visual(doc,expected);await this.validate(scanId,edits);this.check(active);
    if(!output)return {width:visual.width,height:visual.height,preview:visual.image,applied:jobs.length};
    const staged=path.join(doc.directory,'bulk'+path.extname(output));await doc.save(staged);this.warnings(doc);let reopened;
    try{

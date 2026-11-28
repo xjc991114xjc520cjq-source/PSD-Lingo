@@ -999,7 +999,7 @@
     "nodeLog": "work/craft-canvas-final-node.log"
   },
   "bulkReplacement": {
-    "scope": "bounded-ordinary-single-character-style-text;8bit-RGB",
+    "scope": "bounded-ordinary-and-mixed-character-style-native-text;8bit-RGB",
     "photocraft": "real-PSD-and-PSB-provider-and-renderer-save-open-export-passed",
     "vectorcraft": "source-CLI-real-AI-provider-and-renderer-save-open-export-passed;empty-native-object-and-refill-verified",
     "evidence": [
@@ -1009,7 +1009,10 @@
       "work/evidence/craft-bulk-ai-1795818233892/verified.json",
       "work/evidence/craft-bulk-ai-1795818233892/empty-target-failed.json",
       "work/evidence/craft-bulk-ai-1795819327317/verified.json",
-      "work/evidence/vector-empty-1795819291407/verified.json"
+      "work/evidence/vector-empty-1795819291407/verified.json",
+      "work/evidence/craft-bulk-psd-1795855248419/verified.json",
+      "work/evidence/craft-bulk-psb-1795855402098/verified.json",
+      "work/evidence/craft-bulk-ai-1795855402093/verified.json"
     ],
     "verified": [
       "same-name-board-ID-ownership",
@@ -1020,18 +1023,22 @@
       "all-board-JPEG-receipts",
       "live-engine-cancellation-and-recovery",
       "source-backend-routing-and-pinned-scan-owner",
-      "shared-conflicting-edit-guard-retained"
+      "shared-conflicting-edit-guard-retained",
+      "mixed-source-character-correspondence-and-per-character-native-style-check",
+      "original-text-transform-preserved",
+      "partial-edit-other-same-name-board-pixel-identical",
+      "complete-unedited-object-scope-check",
+      "native-Vector-name-preserved-without-copying-generic-display-name"
     ],
     "pending": [
-      "mixed-character-styles",
       "nested-smart-objects",
       "multilingual-template-batch",
       "full-main-licensing-settings-task-authorization",
       "customer-visual-and-performance",
       "whitespace-only-threaded-text"
     ],
-    "nodeRegression": 1170,
-    "nodeLog": "work/craft-empty-final2-node.log",
+    "nodeRegression": 1221,
+    "nodeLog": "work/craft-bulk-mixed-all-node-final.log",
     "adobe": "original-provider-retained"
   },
   "vectorcraftSourceBuild": {

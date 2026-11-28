@@ -241,3 +241,7 @@ PhotoCraft已支持批准@document的PSD/PSB模板：批准编辑后原生一次
 ## PhotoCraft 多图改字页面
 
 新增独立 SKU 后端，PSD/PSB 两同名板、嵌套混合文字、空目标、相关写法批准、隐藏层、锁定拒绝、暂停/恢复/取消与实际页面→main工厂→原生重开/JPG通过。1220 Node及既有深层文字/共享SKU界面回归通过。视觉识别用真实JPG及确定性服务，完整main授权/外部模型/全部复杂组合未验收；AI不属于此PSD/PSB页面支持范围，Adobe工厂保留而未调用。证据与边界：practice-records/2026-11-28-craft-sku/实施与验收.md；整体目标未完成。
+
+## 混合字符批量替换
+
+PhotoCraft PSD/PSB 与 VectorCraft AI 已通过混合字号/颜色/字距/基线的实际查找替换页面、试改/应用/撤销重做/项目恢复、保存重开/JPG。逐字符样式和原变换核对、另一同名板像素保持、完整未修改对象范围核对均通过；修正Vector通用显示名误写入原生名称。1221 Node通过；嵌套/线程/复杂变换及完整main启动等仍未完成。记录practice-records/2026-11-28-craft-bulk-mixed/实施与验收.md。

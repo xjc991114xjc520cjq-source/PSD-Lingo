@@ -2,9 +2,7 @@
 const fs=require('node:fs/promises'),path=require('node:path'),crypto=require('node:crypto');
 const {SkuWorkflow}=require('../../sku-workflow.cjs'),{hashFile}=require('../../photoshop-file-io.cjs');
 const {catalogue,persistent,assertChanges}=require('./native-text.cjs'),{flatten}=require('./document.cjs'),{assertSnapshot}=require('./snapshot.cjs');
-// This is the same repository-owned ES3 mapping executed by the Adobe scripts.
-const characterMap=require('node:vm').runInNewContext(require('../../text-style-map.cjs').styleMapNative+'\ncharacterMap');
-function spansFor(original,target){const map=characterMap(original,target),spans=[];for(let i=0;i<target.length;i++){const from=map[i];const last=spans.at(-1);if(last?.sourceStart===from)last.text+=target[i];else spans.push({text:target[i],sourceStart:from});}return spans;}
+const {spansFor}=require('./source-spans.cjs');
 function rewrite(text,rule){let out='',at=0;const rows=rule.rules||[rule];while(at<text.length){let best=-1,chosen;for(const r of rows){const n=text.indexOf(r.needle,at);if(n>=0&&(best<0||n<best)){best=n;chosen=r;}}if(best<0){out+=text.slice(at);break;}for(const r of rows)if(r!==chosen){const n=text.indexOf(r.needle,best+1);if(n>=0&&n<best+chosen.needle.length)throw Error('同一文字层中存在交叉重叠的替换项，请拆开执行');}out+=text.slice(at,best)+chosen.target;at=best+chosen.needle.length;}return out;}
 function normalize(s){return String(s).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[\s\u3000]/g,'').replace(/double[\s_-]*(eleven|11)/gi,'双11').replace(/双十一/g,'双11').replace(/11[.·-]11/g,'双11');}
 function proposal(text,rule){const exact=rewrite(text,rule);let target=exact;const related=[];if(rule.detectVariants!==false)for(const [i,r]of (rule.rules||[rule]).entries())if(normalize(text.split(r.needle).join('')).includes(normalize(r.needle))){related.push(i);let a=0,z=0;while(a<r.needle.length&&r.needle[a]===r.target[a])a++;while(z<r.needle.length-a&&r.needle.at(-1-z)===r.target.at(-1-z))z++;const old=r.needle.slice(a,r.needle.length-z);if(old&&target.includes(old))target=target.split(old).join(r.target.slice(a,r.target.length-z));}return {exact,target,related};}

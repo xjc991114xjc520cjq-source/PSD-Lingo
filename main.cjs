@@ -408,17 +408,17 @@ ipcMain.handle('choose-language-folder',safeOperation('choose-language-folder',a
 }));
 let referenceLanguageFlow,craftReferenceLanguageFlow;const referencePlanOwners=new Map();
 function languageReference(source){if((source?importedMetadata.get(source)?.metadata?.backend||backendSelection:backendSelection)==='artcraft')return craftReferenceLanguageFlow||(craftReferenceLanguageFlow=new(require('./services/artcraft/language-reference.cjs').CraftLanguageReference)(path.join(app.getPath('userData'),'artcraft-language-reference'),{workflow:craft,onProgress:p=>win?.webContents.send('language-reference-progress',p)}));return referenceLanguageFlow||(referenceLanguageFlow=new (require('./language-reference.cjs').LanguageReferenceWorkflow)(path.join(app.getPath('userData'),'language-reference'),{onProgress:p=>win?.webContents.send('language-reference-progress',p)}));}
-let recipeLanguageFlow;
-function languageRecipe(){if(backendSelection==='artcraft')throw Error('ArtCraft 关系排版方案流程尚未接通验收');return recipeLanguageFlow||(recipeLanguageFlow=new (require('./language-recipe.cjs').LanguageRecipeWorkflow)(path.join(app.getPath('userData'),'language-recipes'),{onProgress:p=>win?.webContents.send('language-reference-progress',p)}));}
-ipcMain.handle('list-language-recipes',safeOperation('list-language-recipes',async()=>languageRecipe().list()));
+let recipeLanguageFlow;let craftRecipeLanguageFlow;const recipePlanOwners=new Map();
+function languageRecipe(source,selected){if((selected||(source?importedMetadata.get(source)?.metadata?.backend:undefined)||backendSelection)==='artcraft')return craftRecipeLanguageFlow||(craftRecipeLanguageFlow=new(require('./services/artcraft/language-recipe.cjs').CraftLanguageRecipe)(path.join(app.getPath('userData'),'artcraft-language-recipes'),{workflow:craft,onProgress:p=>win?.webContents.send('language-reference-progress',p)}));return recipeLanguageFlow||(recipeLanguageFlow=new (require('./language-recipe.cjs').LanguageRecipeWorkflow)(path.join(app.getPath('userData'),'language-recipes'),{onProgress:p=>win?.webContents.send('language-reference-progress',p)}));}
+ipcMain.handle('list-language-recipes',safeOperation('list-language-recipes',async()=>{const lists=await Promise.all([languageRecipe(null,'adobe').list(),languageRecipe(null,'artcraft').list()]);return [...new Map(lists.flat().map(r=>[r.id,r])).values()];}));
 ipcMain.handle('load-language-recipe',safeOperation('load-language-recipe',request=>bulkTask(async()=>{
- if(!request?.source||!imported.has(request.source))throw Error('请先导入 AI 原稿');
- let file;if(request.savedId)file=languageRecipe().savedPath(request.savedId);else{const choice=await dialog.showOpenDialog(win,{title:'选择本机已学习的多语言排版方案',properties:['openFile'],filters:[{name:'排版方案',extensions:['json']}]});if(choice.canceled)return null;file=choice.filePaths[0];}
- return languageRecipe().load(request.source,file);
+ if(!request?.source||!imported.has(request.source))throw Error('请先导入 AI 原稿');const flow=languageRecipe(request.source);
+ let file;if(request.savedId){file=flow.savedPath(request.savedId);try{await fs.access(file);}catch(e){if(e.code!=='ENOENT')throw e;const other=flow===recipeLanguageFlow?languageRecipe(null,'artcraft'):languageRecipe(null,'adobe');file=other.savedPath(request.savedId);}}else{const choice=await dialog.showOpenDialog(win,{title:'选择本机已学习的多语言排版方案',properties:['openFile'],filters:[{name:'排版方案',extensions:['json']}]});if(choice.canceled)return null;file=choice.filePaths[0];}
+ const plan=await flow.load(request.source,file);recipePlanOwners.set(plan.id,flow);return plan;
 })));
 ipcMain.handle('run-language-recipe',safeOperation('run-language-recipe',request=>bulkTask(async()=>{
- protectedAction('psd-export');const choice=await dialog.showOpenDialog(win,{title:'选择新文件夹，保存关系排版AI副本和JPG',properties:['openDirectory','createDirectory']});if(choice.canceled)return null;
- return languageRecipe().run(request.planId,choice.filePaths[0],{exportJpg:request.exportJpg!==false});
+ protectedAction('psd-export');const flow=recipePlanOwners.get(request.planId);if(!flow)throw Error('关系排版方案尚未恢复，请重新载入方案');const choice=await dialog.showOpenDialog(win,{title:'选择新文件夹，保存关系排版AI副本和JPG',properties:['openDirectory','createDirectory']});if(choice.canceled)return null;
+ return flow.run(request.planId,choice.filePaths[0],{exportJpg:request.exportJpg!==false});
 })));
 ipcMain.handle('analyze-language-reference',safeOperation('analyze-language-reference',request=>bulkTask(async()=>{
  if(!request?.source||!imported.has(request.source))throw Error('请先导入 AI 原稿');

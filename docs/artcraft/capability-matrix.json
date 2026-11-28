@@ -1882,5 +1882,21 @@
     "productionAppRenderer": true,
     "authorizationFixture": true,
     "sharedFix": "f4e4c92"
+  },
+  "vectorLanguageRecipe": {
+    "status": "bounded-five-relations-native-and-production-renderer-load-run-library-verified",
+    "evidence": "work/evidence/vector-language-recipe-1795858339067/verified.json",
+    "uiEvidence": "work/evidence/vector-language-recipe-1795858339067/ui-verified.json",
+    "legacySchema": true,
+    "ordinaryProjectRecovery": "shared-fix-awaiting-integration",
+    "workRecordRecovery": "shared-fix-awaiting-integration",
+    "gradientTextExternalEditingData": "failed-outline-warning-refused-no-output",
+    "gradientHighlight": "not-implemented-explicitly-refused",
+    "fullMainStartup": false,
+    "authorizationFixture": true,
+    "externalModel": false,
+    "adobeExecuted": false,
+    "nodePassed": 1227,
+    "entireGoalComplete": false
   }
 }

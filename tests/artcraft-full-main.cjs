@@ -33,7 +33,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
   const p=await js('(()=>{const r=document.querySelector('+JSON.stringify(selector)+').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
   for(const type of ['dragEnter','dragOver','drop'])await evaluate(wc+'.debugger.sendCommand("Input.dispatchDragEvent",'+JSON.stringify({type,...p,data:{items:[],files,dragOperationsMask:1}})+')');
  };
- await drag('#importPsd',sources);await wait(()=>js("document.getElementById('fileCount').textContent.startsWith('"+sources.length+" ') && !document.getElementById('importPsd').disabled"),'real native imports',120000);console.log('Three formats imported');
+ await drag('#importPsd',sources);await wait(()=>js("document.getElementById('fileCount').textContent.startsWith('"+sources.length+" ') && !document.getElementById('importPsd').disabled"),'real native imports',120000);console.log(sources.length+' generated sources imported');
  let imported;await wait(async()=>{const records=await js('desktop.workRecordList({limit:50})');assert(records.ok,records.error);imported=records.value.items.find(r=>r.action==='importPsd'&&r.status==='completed');return !!imported;},'actual import record settled');
  const record=await js('desktop.workRecordRead({id:'+JSON.stringify(imported.id)+'})');assert(record.ok,record.error);const project=record.value.after.project;assert.equal(project.files.length,sources.length);assert(project.files.every(f=>f.backend==='artcraft'));await fs.writeFile(out+'/project.json',JSON.stringify(project));
  const formats=[];for(const f of project.files){const r=await js('desktop.previewBackground('+JSON.stringify({path:f.path,fingerprint:f.fingerprint,ids:[]})+')');assert(r.ok,r.error);assert(r.value);formats.push({format:f.format,backend:f.backend,engine:f.engine});}
@@ -50,11 +50,13 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
  assert(auth.enabled&&auth.active,'Real authorization must be enabled and active: '+auth.message);assert(auth.features.includes('psd-export'));
  let nativeDialogs;if(process.env.SPARKIT_MAIN_DIALOGS==='1')nativeDialogs=await require('./helpers/artcraft-full-main-dialogs.cjs')({out,project,js,wait,drag,evaluate});
  let nativeAgent;if(process.env.SPARKIT_MAIN_AGENT==='1')nativeAgent=await require('./helpers/artcraft-full-main-agent.cjs')({out,project,js,wait,evaluate});
+ let nativeAudit;if(process.env.SPARKIT_MAIN_AUDIT_IMAGES)nativeAudit=await require('./helpers/artcraft-full-main-audit.cjs')({out,js,wait});
  const sourceHashes=[];for(const f of project.files){const actual=await require('../photoshop-file-io.cjs').hashFile(f.path);assert.equal(actual,f.fingerprint,'source must remain unchanged');sourceHashes.push({format:f.format,path:f.path,before:f.fingerprint,after:actual});}await fs.writeFile(out+'/source-hashes.json',JSON.stringify(sourceHashes,null,2));
  await fs.writeFile(out+'/page.png',Buffer.from(await evaluate(wc+'.capturePage().then(i=>i.toPNG().toString("base64"))'),'base64'));
  const evidence={passed:true,fullSourceMain:true,packaged:false,actualRendererPreloadIpc:true,authorizationFixture:false,authorizationActive:auth.active,authorizationEnabled:auth.enabled,authorizationMessage:auth.message,backendDefaultAdobe:true,switchCraft:true,importViaRealChromiumDrag:true,actualWorkRecordPersistence:true,actualWorkRecordUiNativeRestore:true,projectFromActualWorkRecord:true,projectLoadViaRealChromiumDrag:true,defaultAdobeDoesNotChangeImportedOwner:true,realNativePreview:true,formats,externalModel:false,adobeInvoked:false,saveDialogTested:false,exportTested:false,entireGoalComplete:false};
  if(nativeDialogs)Object.assign(evidence,{saveDialogTested:true,exportTested:true,nativeDialogs});
  if(nativeAgent)Object.assign(evidence,{externalModel:true,nativeAgent});
+ if(nativeAudit)Object.assign(evidence,{externalModel:true,nativeAudit});
  await fs.writeFile(out+'/verified.json',JSON.stringify(evidence,null,2));
  const exited=new Promise((r,j)=>{const t=setTimeout(()=>j(Error('Full main close timeout')),15000);child.once('exit',c=>{clearTimeout(t);c===0?r():j(Error('Close exit '+c));});});await evaluate('setTimeout(()=>'+wc+'.getOwnerBrowserWindow().close(),100);true');socket.close();socket=null;await exited;evidence.closedNormally=true;await fs.writeFile(out+'/verified.json',JSON.stringify(evidence,null,2));console.log('PASS full main',out);
  }catch(e){await fs.writeFile(out+'/error.txt',e.stack);throw e;}finally{socket?.close();await fs.writeFile(out+'/launch.log',logs.join(''));if(child&&child.exitCode===null)child.kill();}

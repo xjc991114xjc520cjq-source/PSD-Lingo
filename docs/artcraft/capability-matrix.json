@@ -30,10 +30,10 @@
     },
     {
       "id": "audit_images",
-      "photocraft": "not-verified",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "not-connected",
-      "evidence": []
+      "photocraft": "bounded-actual-PSD-PSB-output-JPG-real-local-model-advanced-audit-verified",
+      "vectorcraft": "bounded-actual-two-board-AI-output-JPG-real-local-model-advanced-audit-verified",
+      "productWorkflow": "four-output-images-production-main-actual-authorization-local-model-readonly-hashes-and-distinct-attachment-reports-verified",
+      "evidence": ["work/evidence/craft-full-main-1795862308237/audit-verified.json"]
     },
     {
       "id": "prepare_text_replacements",
@@ -44,7 +44,11 @@
         "work/evidence/craft-native-text-1795823459155/psd/request-flow/verified.json",
         "work/evidence/craft-native-text-1795823459155/psb/request-flow/verified.json",
         "work/evidence/vector-request-1795823899034/request-flow/verified.json"
-      ]
+      ],
+      "realModelEvidence": {
+        "vectorcraft": "work/evidence/craft-full-main-1795861389042/agent-state.json",
+        "photocraft": "work/evidence/craft-full-main-1795861748916/agent-state.json"
+      }
     },
     {
       "id": "inspect_product_gifts",
@@ -146,7 +150,10 @@
       "evidence": [
         "work/evidence/craft-native-text-1795823004173/psd/ui-verified.json",
         "work/evidence/craft-native-text-1795823004173/psb/ui-verified.json"
-      ]
+      ],
+      "realModelEvidence": {
+        "photocraft": "work/evidence/craft-full-main-1795861748916/agent-state.json"
+      }
     },
     {
       "id": "configure_native_text",
@@ -156,7 +163,10 @@
       "evidence": [
         "work/evidence/craft-native-text-1795823004173/psd/ui-verified.json",
         "work/evidence/craft-native-text-1795823004173/psb/ui-verified.json"
-      ]
+      ],
+      "realModelEvidence": {
+        "photocraft": "work/evidence/craft-full-main-1795861748916/agent-state.json"
+      }
     },
     {
       "id": "inspect_artboards",
@@ -170,7 +180,10 @@
         "work/evidence/craft-artboard-canvas-complex-psb-1795817055307/ui-verified.json",
         "work/evidence/vector-artboard-native-1795820103890/ui-verified.json",
         "work/evidence/vector-artboard-native-1795820184144/ui-verified.json"
-      ]
+      ],
+      "realModelEvidence": {
+        "vectorcraft": "work/evidence/craft-full-main-1795861389042/agent-state.json"
+      }
     },
     {
       "id": "arrange_artboards",
@@ -310,7 +323,11 @@
         "work/evidence/template-ui-psd-1795828611007/verified.json",
         "work/evidence/template-ui-psb-1795828646276/verified.json",
         "work/evidence/vector-request-typography-1795852665695/request-flow/verified.json"
-      ]
+      ],
+      "realModelEvidence": {
+        "vectorcraft": "work/evidence/craft-full-main-1795861389042/agent-state.json",
+        "photocraft": "work/evidence/craft-full-main-1795861748916/agent-state.json"
+      }
     },
     {
       "id": "import_document",
@@ -326,7 +343,10 @@
       "productWorkflow": "not-connected;Vector-bounded-demand-typography-combination-verified",
       "evidence": [
         "work/evidence/vector-request-typography-1795852665695/request-flow/verified.json"
-      ]
+      ],
+      "realModelEvidence": {
+        "vectorcraft": "work/evidence/craft-full-main-1795861389042/agent-state.json"
+      }
     },
     {
       "id": "auto_bind",
@@ -374,7 +394,11 @@
         "work/evidence/template-ui-psd-1795828611007/verified.json",
         "work/evidence/template-ui-psb-1795828646276/verified.json",
         "work/evidence/vector-template-ui-1795838220078/verified.json"
-      ]
+      ],
+      "realModelEvidence": {
+        "vectorcraft": "work/evidence/craft-full-main-1795861389042/agent-state.json",
+        "photocraft": "work/evidence/craft-full-main-1795861748916/agent-state.json"
+      }
     },
     {
       "id": "export_files",
@@ -385,7 +409,11 @@
         "work/evidence/assistant-photocraft-0d853e3775d347309b07d2dfcab3a44c/verified.json",
         "work/evidence/assistant-vectorcraft-0a0650b7d7ee40a7b64e35a04630e79b/verified.json",
         "work/evidence/vector-template-ui-1795838220078/verified.json"
-      ]
+      ],
+      "realModelEvidence": {
+        "vectorcraft": "work/evidence/craft-full-main-1795861389042/agent-state.json",
+        "photocraft": "work/evidence/craft-full-main-1795861748916/agent-state.json"
+      }
     }
   ],
   "sharedBoundaries": [
@@ -1921,6 +1949,20 @@
     "photoDeepReopenEvidence": "work/evidence/craft-full-main-1795861748916/agent-deep-verified.json",
     "photoDeliveredJpgBytes": "equal-reviewed-native-receipts",
     "adobeExecuted": false,
+    "entireGoalComplete": false
+  },
+  "fullSourceMainAdvancedAudit": {
+    "status": "bounded-four-Craft-output-images-real-local-model-readonly-report-verified",
+    "evidence": "work/evidence/craft-full-main-1795862308237/audit-verified.json",
+    "taskEvidence": "work/evidence/craft-full-main-1795862308237/audit-state.json",
+    "authorizationFixture": false,
+    "externalModel": true,
+    "sameNameAttachmentsDistinct": true,
+    "originalImageHashesUnchanged": true,
+    "reusedTrustedTestProject": true,
+    "freshRootRegistrationFailure": "work/evidence/craft-full-main-1795862165559/error.txt",
+    "reportUiSeparatelyVerified": false,
+    "adobe": false,
     "entireGoalComplete": false
   },
   "vectorLanguageRecipe": {

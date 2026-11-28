@@ -210,3 +210,7 @@ PSD/PSB单赠品带说明/无说明、双赠品、空赠品共8条真实原生�
 ### PhotoCraft 普通分组模板界面闭环
 
 已接通main inspect/configure/report/run与项目恢复。真实PSD/PSB两块同名板经renderer/preload/IPC、实际main函数、产品批准及附件解析完成配置、撤销重做、预览、保存打开、最终JPG传递和逐板实际赠品/背景像素验证；独立价格159/259、说明不跨产品、变更表格拒绝通过。源码0014修复有证明的精确形状导入；适配层补偿归组已发生的跨板平移。初版弱断言误报已在记录明确作废。有效证据work/evidence/template-ui-psd-1795828611007及template-ui-psb-1795828646276，详见practice-records/2026-11-28-craft-template-ui/实施与验收.md。完整启动/AgentIntegration、复杂模板、Vector模板、SKU/多语言与最终门禁仍待验收，原PS/AI保留，主目标active，不发布。
+
+### PhotoCraft 原位赠品槽位及组合切换
+
+原位普通像素槽位模板已通过PSD/PSB各6种赠品组合（共12条），包括双赠品、指定第一/第二赠品说明、同模板单赠品紧凑切换与空赠品清理；保留分隔符、原位文字及原图层名。两种格式的第二槽位取消、第二素材改写、说明溢出均拒绝且无交付目录。真实两块同名板renderer/preload/IPC及main函数、保存恢复和逐板两种赠品/背景实际像素、最终JPG原字节审验传输通过。证据template-slots-1795830359024、template-ui-psd-slots-1795829977790、template-ui-psb-slots-1795830128396；1190 Node通过。详见practice-records/2026-11-28-craft-template-slots/实施与验收.md。含智能对象原稿/模板、完整启动/助手、复杂组合、Vector模板及全部SKU/多语言仍未验收，原PS/AI路径保留，不发布。

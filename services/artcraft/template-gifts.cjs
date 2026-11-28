@@ -8,11 +8,12 @@ function prepare(metadata,a){
  let noteGap=a.imageNote?.gap;
  if(note!==null&&noteGap===undefined){const nb=all.find(n=>n.id===note).bounds,nearest=images.toSorted((a,b)=>Math.abs(nb[0]+nb[2]/2-a.bounds[0]-a.bounds[2]/2)-Math.abs(nb[0]+nb[2]/2-b.bounds[0]-b.bounds[2]/2))[0];if(!nearest)throw Error('赠品说明原型缺少同组图片参照');noteGap=Math.max(0,nb[1]-nearest.bounds[1]-nearest.bounds[3]);}
  const centers=images.map(n=>n.bounds[1]+n.bounds[3]/2).sort((a,b)=>a-b);
- return {action:a,container,prototype:at(a.prototypePath),old:require('./template-compose.cjs').removalClosure(metadata,old),supporting:(a.supportingPaths||[]).map(at).sort((a,b)=>all.find(n=>n.id===a).bounds[1]-all.find(n=>n.id===b).bounds[1]),reading:(a.readingPaths||[]).map(at),alignment:a.alignmentReferencePath?at(a.alignmentReferencePath):null,alignmentCenter:centers.length?centers[Math.floor(centers.length/2)]:null,note,noteGap};
+ const slots=a.templateSlots?.map(s=>{const image=at(s.imagePath),n=all.find(n=>n.id===image);return {image,parent:n.ancestors.at(-1)?.id,dependants:require('./template-compose.cjs').removalClosure(metadata,[image]).filter(id=>id!==image),texts:s.texts.map(t=>{const id=at(t.path);return {id,name:all.find(n=>n.id===id).name,change:t};}),cell:s.cell||a.frame};});
+ return {action:a,container,prototype:at(a.prototypePath),old:require('./template-compose.cjs').removalClosure(metadata,old),supporting:(a.supportingPaths||[]).map(at).sort((a,b)=>all.find(n=>n.id===a).bounds[1]-all.find(n=>n.id===b).bounds[1]),reading:(a.readingPaths||[]).map(at),alignment:a.alignmentReferencePath?at(a.alignmentReferencePath):null,alignmentCenter:centers.length?centers[Math.floor(centers.length/2)]:null,note,noteGap,slots,noteRemoval:note===null?[]:require('./template-compose.cjs').removalClosure(metadata,[note])};
 }
 function compact(cell,text,image){const gap=Math.min(cell[3]*.12,Math.max(text[3]*.24,cell[3]*.04)),available=cell[2]-text[2]-gap;if(available<=0||text[3]>cell[3]+.5)throw Error('赠品图文放不下，不能缩字或遗漏说明');const scale=Math.min(1,available/image[2],cell[3]/image[3]);if(!(scale>0))throw Error('赠品图片没有可见内容');const x=cell[0]+(cell[2]-text[2]-gap-image[2]*scale)/2;return {scale,text:[x,cell[1]+(cell[3]-text[3])/2],image:[x+text[2]+gap,cell[1]+(cell[3]-image[3]*scale)/2]};}
 async function apply(doc,p,{signal,onProgress=()=>{}}={}){
- const a=p.action;if(a.templateSlots)throw Error('赠品原位多槽位制作尚未接通验收');
+ const a=p.action;
  const measure=async id=>{const b=(await doc.session.execute('layer.list',{flat:true})).layers.find(n=>n.id===id)?.bounds;if(!b||b[2]<=0||b[3]<=0)throw Error('赠品对象没有实际可见内容');return b;};
  const move=async(id,dx,dy)=>{if(dx||dy)doc.addWarnings(await doc.session.execute('edit.transform',{layer:id,matrix:[1,0,0,1,dx,dy]}));};
  const position=async(id,x,y)=>{const b=await measure(id);await move(id,x-b[0],y-b[1]);};
@@ -20,7 +21,12 @@ async function apply(doc,p,{signal,onProgress=()=>{}}={}){
  const duplicate=async(id,parent,name)=>{const r=await doc.session.execute('layer.duplicate',{layer:id,inPlace:true,name});await into(r.layer,parent);return r.layer;};
  const group=async(parent,name)=>{const r=await doc.session.execute('layer.new.group',{name});await into(r.layer,parent);return r.layer;};
  const scale=async(id,factor)=>{if(factor!==1){const b=await measure(id);doc.addWarnings(await doc.session.execute('edit.transform',{layer:id,matrix:[factor,0,0,factor,b[0]*(1-factor),b[1]*(1-factor)]}));}};
+ const place=async(gift,parent)=>{
+  if(await hashFile(gift.asset.path)!==gift.asset.fingerprint)throw Error('赠品PNG已变化');const staged=path.join(doc.directory,'gift-'+crypto.randomUUID()+'.png');await fs.copyFile(gift.asset.path,staged,require('node:fs').constants.COPYFILE_EXCL);if(await hashFile(staged)!==gift.asset.fingerprint)throw Error('赠品PNG复制期间变化');
+  const imported=await doc.session.request('doc.place',{path:staged,fit:false,scale:100,smartObject:true,frame:false});doc.addWarnings(imported);const image=imported.layer;if(!Number.isInteger(image))throw Error('赠品图片未返回原生层身份');await into(image,parent);doc.addWarnings(await doc.session.execute('layer.setProps',{layer:image,name:gift.asset.name}));return image;
+ };
  const offset=a.readingOffset||[0,0];for(const id of p.reading)await move(id,...offset);
+ if(p.slots)return require('./template-gift-slots.cjs').apply(doc,p,{measure,move,position,into,duplicate,group,scale,place,signal,onProgress,compact});
  if(!a.gifts.length){if(a.contentPaths)for(const id of p.old)await doc.session.execute('layer.delete',{layer:id});else await doc.session.execute('layer.delete',{layer:p.container});return;}
  const units=[];let alignment=p.alignment?await measure(p.alignment):p.alignmentCenter===null?null:[0,p.alignmentCenter+offset[1],0,0];
  for(const [i,gift]of a.gifts.entries()){
@@ -30,8 +36,7 @@ async function apply(doc,p,{signal,onProgress=()=>{}}={}){
   if(count===1&&alignment){const center=alignment[1]+alignment[3]/2;if(center>cell[1]&&center<cell[1]+cell[3]){const half=Math.min(center-cell[1],cell[1]+cell[3]-center);cell[1]=center-half;cell[3]=half*2;}}
   const axis=a.axis==='vertical'?1:0;cell[axis]+=i*cell[axis+2]/count;cell[axis+2]/=count;
   const unit=await group(p.container,'Gift '+(i+1)+' '+gift.name);
-  if(await hashFile(gift.asset.path)!==gift.asset.fingerprint)throw Error('赠品PNG已变化');const staged=path.join(doc.directory,'gift-'+crypto.randomUUID()+'.png');await fs.copyFile(gift.asset.path,staged,require('node:fs').constants.COPYFILE_EXCL);if(await hashFile(staged)!==gift.asset.fingerprint)throw Error('赠品PNG复制期间变化');
-  const imported=await doc.session.request('doc.place',{path:staged,fit:false,scale:100,smartObject:true,frame:false});doc.addWarnings(imported);const image=imported.layer;if(!Number.isInteger(image))throw Error('赠品图片未返回原生层身份');await into(image,unit);doc.addWarnings(await doc.session.execute('layer.setProps',{layer:image,name:gift.asset.name}));
+  const image=await place(gift,unit);
   const ib=await measure(image),imageFrame=[cell[0]+a.imageFrame[0]*cell[2],cell[1]+a.imageFrame[1]*cell[3],a.imageFrame[2]*cell[2],a.imageFrame[3]*cell[3]];await scale(image,Math.min(imageFrame[2]/ib[2],imageFrame[3]/ib[3]));let b=await measure(image);await position(image,imageFrame[0]+(imageFrame[2]-b[2])/2,imageFrame[1]+(imageFrame[3]-b[3])/2);
   const text=await duplicate(p.prototype,unit,gift.name+' value '+gift.value),target=gift.spans.map(s=>s.text).join('');for(const run of (await doc.text(text)).runs)await doc.resolveFont(run.style.postscript_name||run.style.font_family);await doc.replace(text,{original:a.original,target,spans:gift.spans,anchor:'left'});
   if(count===1)for(const run of (await doc.text(text)).runs)doc.addWarnings(await doc.session.execute('type.setStyle',{layer:text,range:[run.start,run.end],leading:run.style.size_pt*1.15}));

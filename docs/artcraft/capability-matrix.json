@@ -1260,5 +1260,54 @@
     "externalModel": false,
     "customerVisualAcceptance": false,
     "adobe": "retained;not-invoked"
+  },
+  "photoTemplateSlots": {
+    "status": "bounded-pixel-slot-template-native-and-renderer-workflow-verified",
+    "formats": [
+      "PSD",
+      "PSB"
+    ],
+    "evidence": [
+      "work/evidence/template-slots-1795830359024/verified.json",
+      "work/evidence/template-ui-psd-slots-1795829977790/verified.json",
+      "work/evidence/template-ui-psb-slots-1795830128396/verified.json"
+    ],
+    "verified": [
+      "approved-native-slot-identities-before-insertion",
+      "in-place-name-value-and-original-layer-names",
+      "actual-image-pixels-in-each-slot",
+      "original-separator-position",
+      "first-or-second-gift-caption-only",
+      "single-gift-compact-fallback",
+      "empty-gift-cleanup",
+      "second-slot-cancel-no-delivery",
+      "second-asset-tamper-no-delivery",
+      "caption-overflow-rejected-no-delivery",
+      "same-name-independent-prices",
+      "undo-redo-disk-project-recovery",
+      "final-JPEG-exact-review-transport",
+      "stale-workbook-rejected"
+    ],
+    "node": {
+      "passed": 1190,
+      "failed": 0,
+      "log": "work/craft-template-slots-node.log"
+    },
+    "nativeCases": 12,
+    "guardRecords": 4,
+    "engineSource": "452a7c04c732318cd2c5a7ae8a8b39d67971318c",
+    "pending": [
+      "full-main-AgentIntegration-startup",
+      "smart-source-documents-and-embedded-templates",
+      "document-root",
+      "multiple-file-template-routing",
+      "all-masks-effects-locks-resolutions",
+      "Vector-templates",
+      "full-SKU-multilingual",
+      "final-source-corpus-and-Adobe-compatibility"
+    ],
+    "externalModel": false,
+    "customerVisualAcceptance": false,
+    "adobe": "retained;not-invoked"
   }
 }

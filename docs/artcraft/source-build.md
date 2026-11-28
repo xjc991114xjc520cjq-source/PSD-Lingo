@@ -63,3 +63,7 @@ PhotoCraft后续追加（2026-11-28，赠品）：b27dc6b5c5391b8fa47a08f3fcca5b
 ### PhotoCraft 0014 精确形状导入
 
 源码452a7c04c732318cd2c5a7ae8a8b39d67971318c只在完整PSD路径证明vogk几何时恢复精确形状，修跨画布重建的边缘偏移。独立索引重放树682c82bfe9b84ed5d2b10dd42fe6f2ce4e9341d2匹配。CLI SHA256 4623450077F93732F8C6DEF478692EE801EA5AD299E8EF4AE60B918A7312E40F；io 686通过/2忽略、io全目标严格Clippy及修改文件rustfmt通过。模板界面逐板实际像素与原生PSD/PSB流程见practice-records/2026-11-28-craft-template-ui/实施与验收.md。完整最终语料/整合门禁待验收，不替换正式安装版。
+
+### PhotoCraft 嵌入对象保留与历史源 UUID 冲突修复
+
+0015 / 26646aa3bfd0860021603bb9516288173bea3d73 修复新嵌入源 UUID 命中另一分配器生命周期的历史全局记录，导致同字节不同名素材保存重开使用旧名称。最小Rust专项修复前失败、修复后通过，覆盖PSD/PSB、保留/已删除旧对象、共享新实例及连续占用UUID。CPU试验CLI SHA256 D9F0FF23F766D8BF784354F757C4ABA9DB6DFDC3131390EC21F1F0EBE95D83A7（--no-default-features）；独立索引重放树8e32674aff100163da3305e71bfc5e2fbe031942。io1280通过/12忽略、严格Clippy/格式/30层级/23Wasm+HEIF通过；新源码release语料仍运行，work/photo-embed-uuid-corpus.log。旧0014语料编译因处理此已确认缺陷主动终止，未运行完测试，不算通过。完整限定验收与失败证据见practice-records/2026-11-28-craft-template-embedded/实施与验收.md。正式安装版未替换。

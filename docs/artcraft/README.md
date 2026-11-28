@@ -214,3 +214,7 @@ PSD/PSB单赠品带说明/无说明、双赠品、空赠品共8条真实原生�
 ### PhotoCraft 原位赠品槽位及组合切换
 
 原位普通像素槽位模板已通过PSD/PSB各6种赠品组合（共12条），包括双赠品、指定第一/第二赠品说明、同模板单赠品紧凑切换与空赠品清理；保留分隔符、原位文字及原图层名。两种格式的第二槽位取消、第二素材改写、说明溢出均拒绝且无交付目录。真实两块同名板renderer/preload/IPC及main函数、保存恢复和逐板两种赠品/背景实际像素、最终JPG原字节审验传输通过。证据template-slots-1795830359024、template-ui-psd-slots-1795829977790、template-ui-psb-slots-1795830128396；1190 Node通过。详见practice-records/2026-11-28-craft-template-slots/实施与验收.md。含智能对象原稿/模板、完整启动/助手、复杂组合、Vector模板及全部SKU/多语言仍未验收，原PS/AI路径保留，不发布。
+
+### PhotoCraft 普通分组模板保留嵌入对象
+
+原稿产品图、模板品牌及智能对象原赠品槽位已接通严格嵌入证明与保留：真实PSD/PSB各6组原生组合、取消/素材篡改/溢出防线，以及同名双板renderer/preload/IPC配置、撤销重做、项目恢复、逐板实际JPG通过。原稿顶部PNG像素、源字节BLAKE3/长度/名称、共享实例拓扑及独立对象身份均核对。引擎0015修复新源UUID与旧素材记录碰撞，最小复现先失败后通过；1193 Node及io1280通过，12忽略，完整语料尚在运行。最终证据template-slots-embedded-1795831974259、template-ui-psd-slots-embedded-1795832028134、template-ui-psb-slots-embedded-1795832059544。详见practice-records/2026-11-28-craft-template-embedded/实施与验收.md。此项只支持普通分组内未修改嵌入对象及已接通的槽位替换；嵌套模板编辑、整文档根、全部SKU/多语言、Vector模板及完整main/助手启动仍待完成，原Adobe保留，未发布。

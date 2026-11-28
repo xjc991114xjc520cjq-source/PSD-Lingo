@@ -28,8 +28,7 @@ function createTemplateComposer({workflow}){
   for(const r of requests)if(r.actions.some(a=>!['text','layout','remove','appearance','price-reflow','gift-replace'].includes(a.mode)||a.steps?.length!==1)||r.root.kind!=='group'||r.root.document||r.root.steps?.length!==1)throw Error('当前模板原生制作尚未接通该嵌套操作');
   const doc=await w().document('photocraft',source.path);let reopened;
   try{
-   signal?.throwIfAborted();const before=await doc.open(source.path);if(doc.sourceHash!==source.fingerprint)throw Error('模板原稿已变化');check(doc);
-   if(before.engineUnsupported.length)throw Error('模板原稿智能对象保留尚未完成验收');
+   signal?.throwIfAborted();const before=await require('./embedded-identity.cjs').capture(doc,await doc.open(source.path),{requireAll:true});if(doc.sourceHash!==source.fingerprint)throw Error('模板原稿已变化');check(doc);
    const ids=persistent(before),boards=before.artboards.map(b=>({...b,id:ids.get(b.id),nativePath:[before.raw.layers.findIndex(n=>n.id===b.id)]}));
    require('../../photoshop-artboard-plan.cjs').validateArtboardPlan(plan,{...before,layers:[],artboards:boards});
    for(const l of before.layers.filter(l=>l.visible))for(const r of l.engineRuns)await doc.resolveFont(r.style.postscript_name||r.style.font_family);
@@ -43,7 +42,7 @@ function createTemplateComposer({workflow}){
     onProgress({label:'在 PhotoCraft 副本中制作模板 '+(written.length+1)+'/'+jobs.length,indeterminate:true});
     const template=await w().document('photocraft',entry.template.path);
     try{
-     const tm=await template.open(entry.template.path);check(template);if(tm.engineUnsupported.length)throw Error('嵌入式模板制作尚未接通验收');
+     const tm=await require('./embedded-identity.cjs').capture(template,await template.open(entry.template.path),{requireAll:true});check(template);
      if(tm.resolution!==before.resolution)throw Error('模板与原稿分辨率不同，字号换算尚未接通验收');
      const root=locate(tm,r.root),catalog=await require('./template-inventory.cjs').inventory(template),actions=r.actions.map(a=>{const object=catalog.objects.find(o=>o.id===a.objectId);if(!object)throw Error('模板操作对象失效');const n=locate(tm,object);if(n.id!==root.id&&!flatten(root.children).some(x=>x.id===n.id))throw Error('模板操作超出批准根组');return {...a,id:n.id};});
      // Resolve deletes first; later edits may change typed names and bounds.
@@ -54,13 +53,13 @@ function createTemplateComposer({workflow}){
      for(const id of deletion)await template.session.execute('layer.delete',{layer:id});
      for(const action of reflows)await require('./template-price.cjs').apply(template,action);
      for(const gift of gifts)await require('./template-gifts.cjs').apply(template,gift,{signal,onProgress});
-     const templateExt=tm.format.toLowerCase();check(template);const edited=await require('./embedded-identity.cjs').capture(template,await template.inspect());await template.save(template.directory+'/prepared.'+templateExt);check(template);await template.verifySource();
+     const templateExt=tm.format.toLowerCase();check(template);const edited=await require('./embedded-identity.cjs').capture(template,await template.inspect(),{requireAll:true});await template.save(template.directory+'/prepared.'+templateExt);check(template);await template.verifySource();
      const staged=path.join(doc.directory,'template-'+written.length+'.'+templateExt);await fs.copyFile(template.directory+'/prepared.'+templateExt,staged,require('node:fs').constants.COPYFILE_EXCL);
      doc.addWarnings(await doc.session.request('doc.open',{path:staged}));
      try{
-      const imported=await require('./embedded-identity.cjs').capture(doc,await doc.inspect()),identity=require('./roundtrip-identity.cjs').verifyRoundtripIdentity(edited,imported),rootId=identity.actualId(root.id);
+      const imported=await require('./embedded-identity.cjs').capture(doc,await doc.inspect(),{requireAll:true}),identity=require('./roundtrip-identity.cjs').verifyRoundtripIdentity(edited,imported),rootId=identity.actualId(root.id);
       const result=await doc.session.execute('layer.copyToDocument',{source:1,document:0,layers:[rootId],offset:[0,0]});if(result.layers?.length!==1)throw Error('模板跨文档复制未返回唯一根组');
-      const copy=result.layers[0],copied=await require('./embedded-identity.cjs').capture(doc,await doc.inspect()),node=flatten(copied.raw.layers).find(n=>n.id===copy);
+      const copy=result.layers[0],copied=await require('./embedded-identity.cjs').capture(doc,await doc.inspect(),{requireAll:true}),node=flatten(copied.raw.layers).find(n=>n.id===copy);
       const canonical=n=>{const {id,psdId,selected,ancestors,...rest}=n;return {...rest,children:(n.children||[]).map(canonical)};};
       const importedRoot=flatten(imported.raw.layers).find(n=>n.id===rootId);assertSnapshot(canonical(require('./embedded-identity.cjs').canonicalTree([importedRoot])[0]),canonical(require('./embedded-identity.cjs').canonicalTree([node])[0]),'跨文档模板完整保留');
       const copiedIds=new Map();function pair(a,b){copiedIds.set(a.id,b.id);for(let i=0;i<(a.children||[]).length;i++)pair(a.children[i],b.children[i]);}pair(importedRoot,node);
@@ -83,10 +82,10 @@ function createTemplateComposer({workflow}){
     }finally{template.close();}
    }
    for(const id of subtreeIds(before,deleted))removed.add(id);for(const id of deleted)await doc.session.execute('layer.delete',{layer:id});
-   signal?.throwIfAborted();const expected=await require('./embedded-identity.cjs').capture(doc,await doc.inspect());check(doc);sourcePreserved(before,expected,removed,inserted);
+   signal?.throwIfAborted();const expected=await require('./embedded-identity.cjs').capture(doc,await doc.inspect(),{requireAll:true});check(doc);sourcePreserved(before,expected,removed,inserted);
    const stationary=await doc.exportBoards(doc.directory+'/composed-png',{format:'png'}),format=plan.outputFormat==='auto'?before.format:plan.outputFormat;if(!['PSD','PSB'].includes(format))throw Error('PhotoCraft 模板输出格式无效');
    await doc.save(doc.directory+'/edited.'+format.toLowerCase());check(doc);
-   reopened=await w().document('photocraft',doc.directory+'/edited.'+format.toLowerCase());const after=await require('./embedded-identity.cjs').capture(reopened,await reopened.open(doc.directory+'/edited.'+format.toLowerCase())),identity=require('./roundtrip-identity.cjs').verifyRoundtripIdentity(expected,after);check(reopened);
+   reopened=await w().document('photocraft',doc.directory+'/edited.'+format.toLowerCase());const after=await require('./embedded-identity.cjs').capture(reopened,await reopened.open(doc.directory+'/edited.'+format.toLowerCase()),{requireAll:true}),identity=require('./roundtrip-identity.cjs').verifyRoundtripIdentity(expected,after);check(reopened);
    const opened=await reopened.exportBoards(reopened.directory+'/reopened-png',{format:'png'});
    require('./raster-warnings.cjs').assertRasterWarnings([...doc.exportWarnings,...reopened.exportWarnings],'png');
    const pixels=async file=>w().nativeImage.createFromBuffer(await fs.readFile(file)).toBitmap();

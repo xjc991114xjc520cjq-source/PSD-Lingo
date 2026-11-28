@@ -101,6 +101,7 @@ contextBridge.exposeInMainWorld('desktop', {
   listLanguageRecipes: ()=>ipcRenderer.invoke('list-language-recipes'),
   loadLanguageRecipe: value=>ipcRenderer.invoke('load-language-recipe',value),
   runLanguageRecipe: value=>ipcRenderer.invoke('run-language-recipe',value),
+  restoreLanguageReference: value=>ipcRenderer.invoke('restore-language-reference',value),
   analyzeLanguageReference: value=>ipcRenderer.invoke('analyze-language-reference',value),
   runLanguageReference: value=>ipcRenderer.invoke('run-language-reference',value),
   addWorkbookLanguage: value => ipcRenderer.invoke('add-workbook-language',value),

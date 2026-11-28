@@ -3,7 +3,7 @@ const code=require('esbuild').buildSync({entryPoints:[path.join(__dirname,'../re
 function fixture({makePlan=async()=>({}),call=async()=>null}={}){
  const elements=new Map(),errors=[];
  const $=id=>{if(!elements.has(id))elements.set(id,{value:id==='batchFit'?'adapt':id==='batchMinimum'?'60':'',disabled:false,checked:false,textContent:'',classList:{add(){},remove(){}},listeners:{},addEventListener(name,handler){this.listeners[name]=handler;},replaceChildren(){},append(){},before(){},after(){},closest(){return this;},showModal(){},close(){}});return elements.get(id);};
- const sandbox={module:{exports:{}},exports:{},window:{desktop:{onBatchProgress(){}}},document:{createElement:()=>({append(){},prepend(){},setAttribute(){},addEventListener(){},replaceChildren(){}})}};sandbox.exports=sandbox.module.exports;vm.runInNewContext(code,sandbox);
+ const sandbox={module:{exports:{}},exports:{},window:{desktop:{onBatchProgress(){}}},document:{addEventListener(){},createElement:()=>({append(){},prepend(){},setAttribute(){},addEventListener(){},replaceChildren(){}})}};sandbox.exports=sandbox.module.exports;vm.runInNewContext(code,sandbox);
  sandbox.module.exports.installBatch({$,call,toast:message=>errors.push(message),state:{files:[]},makePlan});
  return {$,errors};
 }

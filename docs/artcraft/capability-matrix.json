@@ -1782,7 +1782,8 @@
       "currentCandidate": {
         "patch": "0007-native-faux-italic.patch",
         "sourceIndexTree": "64d68018862c03858ec761a85615a1ce420cf49a",
-        "status": "full-CI-running-after-style-capture-fix;targeted-style-test-passed",
+        "status": "all-13-CI-steps-passed;18271-tests-passed-20-ignored;AI-external-editing-data-still-failed",
+        "receipt": "work/vector-faux-source-ci-final-verified.json",
         "log": "work/vector-faux-source-ci-capture-final.log",
         "targetedLog": "work/vector-faux-style-capture.log",
         "installedEngineReplaced": false
@@ -1882,6 +1883,22 @@
     "productionAppRenderer": true,
     "authorizationFixture": true,
     "sharedFix": "f4e4c92"
+  },
+  "fullSourceMain": {
+    "status": "bounded-actual-authorization-three-format-import-preview-project-load-and-work-record-UI-restore-verified",
+    "evidence": "work/evidence/craft-full-main-1795860072321/verified.json",
+    "sourceHashes": "work/evidence/craft-full-main-1795860072321/source-hashes.json",
+    "productionMainUnmodified": true,
+    "authorizationFixture": false,
+    "authorizationActive": true,
+    "adobeDefaultAndCraftSwitch": true,
+    "importedOwnerAfterDefaultAdobe": "preserved",
+    "packaged": false,
+    "ordinaryProjectSaveDialog": "not-tested;JSON-captured-from-actual-work-record",
+    "export": "not-tested-in-full-main",
+    "externalModel": false,
+    "adobeExecuted": false,
+    "entireGoalComplete": false
   },
   "vectorLanguageRecipe": {
     "status": "bounded-five-relations-production-renderer-private-project-and-work-record-recovery-native-delivery-verified",

@@ -54,21 +54,23 @@
     {
       "id": "inspect_product_template",
       "photocraft": "bounded-PSD-PSB-group-template-real-renderer-native-workflow-verified",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "same-name-two-product-group-template-with-gift-caption;full-startup-and-complex-combinations-pending",
+      "vectorcraft": "bounded-same-name-two-board-AI-group-template-real-renderer-preload-main-functions-native-delivery-verified",
+      "productWorkflow": "same-name-two-product-group-template-with-gift-caption;full-startup-and-complex-combinations-pending;Vector-group-template-without-gifts-verified;full-scope-incomplete",
       "evidence": [
         "work/evidence/template-ui-psd-1795828611007/verified.json",
-        "work/evidence/template-ui-psb-1795828646276/verified.json"
+        "work/evidence/template-ui-psb-1795828646276/verified.json",
+        "work/evidence/vector-template-ui-1795838220078/verified.json"
       ]
     },
     {
       "id": "configure_product_template",
       "photocraft": "bounded-PSD-PSB-group-template-real-renderer-native-workflow-verified",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "same-name-two-product-group-template-with-gift-caption;full-startup-and-complex-combinations-pending",
+      "vectorcraft": "bounded-same-name-two-board-AI-group-template-real-renderer-preload-main-functions-native-delivery-verified",
+      "productWorkflow": "same-name-two-product-group-template-with-gift-caption;full-startup-and-complex-combinations-pending;Vector-group-template-without-gifts-verified;full-scope-incomplete",
       "evidence": [
         "work/evidence/template-ui-psd-1795828611007/verified.json",
-        "work/evidence/template-ui-psb-1795828646276/verified.json"
+        "work/evidence/template-ui-psb-1795828646276/verified.json",
+        "work/evidence/vector-template-ui-1795838220078/verified.json"
       ]
     },
     {
@@ -84,11 +86,12 @@
     {
       "id": "import_product_mapping",
       "photocraft": "bounded-approved-native-board-product-copy-verified",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "bounded-copy-history-recovery-delivery;templates-gifts-pending",
+      "vectorcraft": "bounded-same-name-two-board-AI-group-template-real-renderer-preload-main-functions-native-delivery-verified",
+      "productWorkflow": "bounded-copy-history-recovery-delivery;templates-gifts-pending;Vector-group-template-without-gifts-verified;full-scope-incomplete",
       "evidence": [
         "work/evidence/craft-product-copy-1795816495726/psd/ui-verified.json",
-        "work/evidence/craft-product-copy-1795816495726/psd/duplicate-ui/ui-verified.json"
+        "work/evidence/craft-product-copy-1795816495726/psd/duplicate-ui/ui-verified.json",
+        "work/evidence/vector-template-ui-1795838220078/verified.json"
       ]
     },
     {
@@ -344,21 +347,23 @@
     {
       "id": "preview",
       "photocraft": "bounded-PSD-PSB-group-template-real-renderer-native-workflow-verified",
-      "vectorcraft": "not-verified",
-      "productWorkflow": "Photo-group-template-workflow-only;other-combinations-pending",
+      "vectorcraft": "bounded-same-name-two-board-AI-group-template-real-renderer-preload-main-functions-native-delivery-verified",
+      "productWorkflow": "Photo-group-template-workflow-only;other-combinations-pending;Vector-group-template-without-gifts-verified;full-scope-incomplete",
       "evidence": [
         "work/evidence/template-ui-psd-1795828611007/verified.json",
-        "work/evidence/template-ui-psb-1795828646276/verified.json"
+        "work/evidence/template-ui-psb-1795828646276/verified.json",
+        "work/evidence/vector-template-ui-1795838220078/verified.json"
       ]
     },
     {
       "id": "export_files",
       "photocraft": "single-canvas-synthetic-sidebar-pass",
-      "vectorcraft": "two-distinct-name-board-synthetic-sidebar-pass",
-      "productWorkflow": "partially-connected-full-scope-incomplete",
+      "vectorcraft": "bounded-same-name-two-board-AI-group-template-real-renderer-preload-main-functions-native-delivery-verified",
+      "productWorkflow": "partially-connected-full-scope-incomplete;Vector-group-template-without-gifts-verified;full-scope-incomplete",
       "evidence": [
         "work/evidence/assistant-photocraft-0d853e3775d347309b07d2dfcab3a44c/verified.json",
-        "work/evidence/assistant-vectorcraft-0a0650b7d7ee40a7b64e35a04630e79b/verified.json"
+        "work/evidence/assistant-vectorcraft-0a0650b7d7ee40a7b64e35a04630e79b/verified.json",
+        "work/evidence/vector-template-ui-1795838220078/verified.json"
       ]
     }
   ],
@@ -1615,5 +1620,33 @@
       "work/evidence/template-ui-psb-slots-embedded-nested1-document-1795835977701/verified.json",
       "work/evidence/template-ui-psd-slots-embedded-multi-roots-1795835977881/verified.json"
     ]
+  },
+  "vectorProductTemplate": {
+    "status": "bounded-real-UI-and-native-AI-group-template-verified;full-goal-incomplete",
+    "evidence": [
+      "work/evidence/vector-template-ui-1795838220078/verified.json",
+      "work/evidence/vector-template-native-1795837621465/verified.json"
+    ],
+    "gates": {
+      "nodePassed": 1203,
+      "sourceProductPreviews": "two-stable-IDs-and-real-cache",
+      "projectRecovery": "passed;workbook-drift-rejected",
+      "agentCapability": "trusted-callback-only;forged-tool-provider-rejected",
+      "fullMainStartup": "not-verified",
+      "review": "deterministic-transport-not-customer-visual-acceptance"
+    },
+    "pending": [
+      "gifts",
+      "appearance",
+      "document-and-layer-roots",
+      "board-deletion",
+      "multiple-template-combinations",
+      "layout-and-price-reflow-native-specials",
+      "full-SKU-multilingual",
+      "shared-home-file-list-refresh",
+      "full-main-agent-model-adobe-regression",
+      "entire-goal"
+    ],
+    "adobe": "retained;not-invoked"
   }
 }

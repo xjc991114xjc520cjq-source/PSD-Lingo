@@ -2,6 +2,11 @@
 const fs=require('node:fs/promises'),path=require('node:path'),crypto=require('node:crypto');
 const digest=value=>crypto.createHash('sha256').update(value).digest('hex');
 function boardIdentity(metadata,sourceBoards,id){
+ if(metadata.engine==='vectorcraft'){
+  const native=require('./vector-artboards.cjs').vectorNativeMetadata(metadata).artboards;
+  if(native.length!==sourceBoards.length||sourceBoards.some(b=>!native.some(n=>n.id===b.id&&n.name===b.name&&JSON.stringify(n.box)===JSON.stringify(b.box))))throw Error('Vector产品完整画板身份与批准不一致');
+  const source=sourceBoards.find(b=>String(b.id)===String(id));if(!source)throw Error('当前记录中没有这个Vector画板');return {source,native:native.find(b=>b.id===source.id)};
+ }
  const nodes=[];const visit=list=>{for(const n of list||[]){nodes.push(n);visit(n.children);}};visit(metadata.raw.layers);
  if(metadata.engine!=='photocraft'||metadata.artboards.length!==sourceBoards.length)throw Error('产品画板目录与原稿不一致');
  const pairs=sourceBoards.map(source=>{
@@ -20,7 +25,7 @@ function createProductBoardPreview({directory,readMapping,workflow,nativeImage,i
  const decode=(bytes,board)=>{if(bytes[0]!==255||bytes[1]!==216)throw invalid('产品画板预览不是JPEG');const image=nativeImage.createFromBuffer(bytes),size=image.getSize();if(image.isEmpty()||size.width!==board.box[2]||size.height!==board.box[3])throw invalid('产品完整画板实际尺寸不符');};
  return async function preview({id,boardId}){
   const mapping=await readMapping(id),board=mapping.source.boards.find(b=>String(b.id)===String(boardId));if(!board)throw Error('当前记录中没有这个画板，请重新打开核对页');
-  if(!/\.(psd|psb)$/i.test(mapping.source.path))throw Error('产品对应当前仅支持PSD/PSB原稿');
+  const vector=/\.ai$/i.test(mapping.source.path);if(vector&&mapping.source.indexProvider?.engine!=='vectorcraft'||!vector&&!/\.(psd|psb)$/i.test(mapping.source.path))throw Error('产品对应原稿缺少当前引擎的可信索引');
   const key=digest(JSON.stringify([mapping.source.path,mapping.source.structureDigest,mapping.source.snapshot,board])),base=typeof directory==='function'?directory():directory;
   if(pending.has(key))return pending.get(key);
   const run=(async()=>{
@@ -30,10 +35,11 @@ function createProductBoardPreview({directory,readMapping,workflow,nativeImage,i
     if(isBusy())throw Error('软件正在处理文件，请等当前步骤结束后再查看画板');
     const release=reserve();let doc;
     try{
-     await fs.mkdir(folder,{recursive:true});const w=typeof workflow==='function'?workflow():workflow;doc=await w.document('photocraft',mapping.source.path);const metadata=await doc.open(mapping.source.path),match=boardIdentity(metadata,mapping.source.boards,board.id);
+     await fs.mkdir(folder,{recursive:true});const w=typeof workflow==='function'?workflow():workflow;doc=await w.document(vector?'vectorcraft':'photocraft',mapping.source.path);const metadata=await doc.open(mapping.source.path),match=boardIdentity(metadata,mapping.source.boards,board.id);
      if(doc.warnings.length)throw Error('产品画板原稿存在格式差异：'+doc.warnings.join('；'));
      const exportDirectory=path.join(doc.directory,'product-preview');await fs.mkdir(exportDirectory,{recursive:true});
-     const output=await doc.session.request('doc.exportArtboards',{dir:exportDirectory,format:'jpg',artboards:[match.native.id]});
+     const exports=vector?await doc.exportBoards(exportDirectory,{format:'jpg'}):undefined;
+     const output=vector?{files:exports.filter(b=>b.id===match.native.id).map(b=>b.path),warnings:doc.exportWarnings}:await doc.session.request('doc.exportArtboards',{dir:exportDirectory,format:'jpg',artboards:[match.native.id]});
      require('./raster-warnings.cjs').assertRasterWarnings(output.warnings,'jpg');
      if(output.files?.length!==1||path.dirname(path.resolve(output.files[0]))!==path.resolve(exportDirectory))throw Error('产品画板导出身份或路径无效');
      bytes=await fs.readFile(output.files[0]);decode(bytes,board);await doc.verifySource();await readMapping(id);

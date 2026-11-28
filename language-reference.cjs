@@ -43,6 +43,13 @@ class LanguageReferenceWorkflow{
   if(!/\.ai$/i.test(sourcePath)||! /\.ai$/i.test(referencePath)||path.resolve(sourcePath)===path.resolve(referencePath))throw Error('请选择不同的 AI 原稿与已确认的参考成稿');
   const source=await this.inspect(sourcePath,'原稿'),reference=await this.inspect(referencePath,'参考成稿'),id=randomUUID(),plan={id,source,reference,createdAt:new Date().toISOString()};plan.mappings=proposeBoardMappings(source,reference);this.plans.set(id,plan);await fs.mkdir(this.directory,{recursive:true});await fs.writeFile(path.join(this.directory,id+'.json'),JSON.stringify(plan,null,2));return plan;
  }
+ async restorePlan(id,sourcePath){
+  if(typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))throw Error('参考成稿计划编号无效，请重新核对');
+  const plan=this.plans.get(id)||JSON.parse(await fs.readFile(path.join(this.directory,id+'.json'),'utf8'));
+  if(plan.id!==id||typeof sourcePath!=='string'||path.resolve(sourcePath)!==path.resolve(plan.source?.path||'')||!Array.isArray(plan.source?.boards)||!Array.isArray(plan.reference?.boards)||!Array.isArray(plan.source?.frames)||!Array.isArray(plan.reference?.frames))throw Error('参考成稿计划与当前原稿不一致，请重新核对');
+  for(const doc of [plan.source,plan.reference])if(await hashFile(doc.path)!==doc.fingerprint)throw Error('原稿或参考已变化，请重新核对');
+  this.plans.set(id,plan);return structuredClone(plan);
+ }
  async verifyAndExport(data,{auditNative=''}={}){
   const directory=path.join(this.directory,randomUUID()),result=path.join(directory,'result.json'),copy=path.join(path.dirname(data.output),'.psd-lingo-verify-'+randomUUID()+'.ai'),fingerprint=await hashFile(data.output),jpgDirectory=path.join(path.dirname(data.output),'JPG');
   await fs.mkdir(jpgDirectory,{recursive:true});await fs.copyFile(data.output,copy,require('node:fs').constants.COPYFILE_EXCL);

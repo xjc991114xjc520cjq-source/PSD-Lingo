@@ -381,6 +381,10 @@ ipcMain.handle('analyze-language-reference',safeOperation('analyze-language-refe
  const choice=await dialog.showOpenDialog(win,{title:'选择用户已确认的目标语言 AI 成稿（文字与排版依据）',properties:['openFile'],filters:[{name:'Illustrator',extensions:['ai']}]});if(choice.canceled)return null;
  return languageReference().analyze(request.source,choice.filePaths[0]);
 })));
+ipcMain.handle('restore-language-reference',safeOperation('restore-language-reference',request=>bulkTask(async()=>{
+ if(!request?.source||!imported.has(request.source))throw Error('请先导入 AI 原稿');
+ return languageReference().restorePlan(request.planId,request.source);
+})));
 ipcMain.handle('run-language-reference',safeOperation('run-language-reference',request=>bulkTask(async()=>{
  protectedAction('psd-export');const choice=await dialog.showOpenDialog(win,{title:'另存多语言工作副本到新文件夹',properties:['openDirectory','createDirectory']});if(choice.canceled)return null;
  const data=await languageReference().run(request.planId,request.mappings,choice.filePaths[0],{overrides:request.overrides||[],adjustments:request.adjustments||[]});if(request.exportJpg){const verification=await languageReference().verifyAndExport(data);data.jpgFiles=verification.files;data.reopenVerified=verification.reopenVerified;}return data;

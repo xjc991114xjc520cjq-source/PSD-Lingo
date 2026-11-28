@@ -398,3 +398,11 @@ dialog>select:not([multiple]){width:100%;margin:6px 0 14px;font-size:12px;min-he
 .product-board-viewport{min-height:0;flex:1;overflow:auto;background:#1b1c22;padding:16px;scrollbar-color:#777883 #1b1c22}
 .product-board-viewport img{display:block;max-width:none;max-height:none;margin:auto;object-fit:contain}
 @media(max-width:640px){.product-board-viewer{width:calc(100vw - 16px);height:calc(100vh - 16px)}.product-board-viewer header{padding:12px}.product-board-viewer-tools{padding:10px 12px 0;gap:6px}.product-board-viewer>p{margin:8px 12px}}
+/* Reference mapping uses explicit board identity, including duplicate names. */
+.language-reference-board-choice { display:grid; gap:8px; margin-block:12px; min-width:0; }
+.language-reference-board-choice select { width:100%; min-width:0; max-width:100%; }
+#languageReferenceBoards > details > summary > span { overflow-wrap:anywhere; }
+#languageReferenceBoards .language-reference-adjustment { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-block:12px; }
+#languageReferenceBoards .language-reference-adjustment .language-reference-text { flex-basis:calc(100% - 40px); }
+#languageReferenceBoards .language-reference-adjustment input[type="color"] { width:56px; min-width:56px; height:34px; padding:4px; }
+#languageReferenceBoards .language-reference-adjustment input[type="number"] { width:100px; }

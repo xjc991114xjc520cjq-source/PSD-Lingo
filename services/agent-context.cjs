@@ -12,6 +12,7 @@ function taskData(task,start=0){return {originalRequest:task.request,typographyS
 const imageId=image=>crypto.createHash('sha256').update(image).digest('hex');
 function recordMetrics(task,m){
  if(!task)return;const p=task.performance||={calls:0,failedCalls:0,inputTokens:0,cachedInputTokens:0,outputTokens:0,usageReportedCalls:0,promptBytes:0,imageCount:0,durationMs:0,resumedTurns:0,reusedOperations:0,phases:{}};
+ for(const key of ['calls','failedCalls','inputTokens','cachedInputTokens','outputTokens','usageReportedCalls','promptBytes','imageCount','durationMs','resumedTurns','reusedOperations'])p[key]??=0;p.phases||={};
  if(m.nativeTurn){p.nativeTurns=(p.nativeTurns||0)+1;p.promptBytes+=m.promptBytes||0;return;}
  if(m.toolBytes!==undefined){p.toolResultBytes=(p.toolResultBytes||0)+m.toolBytes;p.imageCount+=m.toolImages||0;p.nativeToolCalls=(p.nativeToolCalls||0)+1;return;}
  if(m.reused){p.reusedOperations++;return;}

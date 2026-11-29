@@ -5,10 +5,12 @@ const {validateLocalExecutable}=require('./ai-match.cjs');
 const {readKnowledge}=require('./localization-knowledge.cjs');
 const {taskData,recordMetrics,imageId}=require('./agent-context.cjs');
 const {AnalysisExchange}=require('./agent-analysis-exchange.cjs');
+const {createResultContext}=require('./agent-result-context.cjs');
 const sessions=new WeakMap();
 function trackRequest(state,run){return (...args)=>{const pending=Promise.resolve().then(()=>run(...args));state.requests.add(pending);pending.finally(()=>state.requests.delete(pending)).catch(()=>{});return pending;};}
 async function settleRequests(state){for(;;){const queue=state.app.queue;await queue;await Promise.allSettled([...state.requests]);if(queue===state.app.queue&&!state.requests.size)return;}}
 const tools=()=>[
+ {type:'function',name:'read_result',description:'只读取本任务已保存的完整工具结果，不执行制作。reference和jsonPointer取自resultReference标记；text是JSON原文分段，用nextOffset继续或用更具体jsonPointer读取，不把分页结尾当资料结尾。',inputSchema:{type:'object',additionalProperties:false,properties:{reference:{type:'string'},jsonPointer:{type:'string'},offset:{type:'integer',minimum:0},limit:{type:'integer',minimum:1,maximum:12000},start:{type:'integer',minimum:0},count:{type:'integer',minimum:1,maximum:200},fields:{type:'array',maxItems:40,items:{type:'string'}},includeImages:{type:'boolean'}},required:['reference']}},
  {type:'function',name:'software_operations',description:'直接调用软件工具。已核实参数的连续操作可合并，最多6项，按顺序执行并逐项保留结果，遇错停止剩余项。不能猜测前一步尚未返回的文件ID或对象。design_layout、auto_bind、export_files会向本Codex交回分析请求，须单独调用，不能与其他操作放同批。',inputSchema:{type:'object',additionalProperties:false,properties:{operations:{type:'array',minItems:1,maxItems:6,items:{type:'object',additionalProperties:false,properties:{tool:{type:'string',enum:Object.keys(require('./agent-task.cjs').TOOLS)},arguments:{type:'string',description:'软件工具参数的JSON对象字符串'},message:{type:'string'}},required:['tool','arguments','message']}}},required:['operations']}},
  {type:'function',name:'submit_analysis',description:'回答软件交回的当前analysisRequired。根据随附实际图像、完整要求和outputSchema深入分析，将JSON结果作为answer字符串返回，继续原操作。不是启动新模型，不得跳过文案/视觉检查。只提交当前analysisId；在分析结束前不能开始其他软件操作。',inputSchema:{type:'object',additionalProperties:false,properties:{analysisId:{type:'string'},answer:{type:'string'}},required:['analysisId','answer']}}
 ];
@@ -21,12 +23,12 @@ function acknowledge(task,state,indices){
  while(state.delivered.delete(state.cursor))state.cursor++;
  if(task.nativeSession){task.nativeSession.cursor=state.cursor;task.nativeSession.deliveredEvents=[...state.delivered].sort((a,b)=>a-b);task.nativeSession.contextDelivered=state.contextDelivered;}
 }
-const toolHistoryTypes=new Set(['tool_start','tool_result','tool_error','tool_interrupted','analysis_answer']);
+const toolHistoryTypes=new Set(['tool_start','tool_result','tool_error','tool_interrupted','analysis_answer','native_result_saved']);
 async function thinkNative(task,deps,{settings,env,directory,knowledgeDirectory,prepareProject,syncThread,createSession=options=>new CodexAppSession(options),validate=validateLocalExecutable}={}){
  const c=requireLocalAssistant(await assistantCredentials(settings));if(task.model)c.localModel=task.model;const key=JSON.stringify([c.executable,c.localModel,env,task.codexProject?.key]);let state=sessions.get(task);
  if(state&&(state.key!==key||state.app.closed)){closeNativeTask(task);state=null;}
  const latest=async()=>readKnowledge(knowledgeDirectory);
- const knowledge=await latest();await fs.mkdir(directory,{recursive:true});
+ const knowledge=await latest();await fs.mkdir(directory,{recursive:true});const context=createResultContext({directory,task});
  if(!state&&!task.history.length&&task.taskKind!=='image-audit'){const books=(task.files||[]).filter(f=>/\.xlsx$/i.test(f.path||''));await deps.runTool('read_batch',{queries:[{tool:'workspace',arguments:{}},...(books.length===1?[{tool:'read_document',arguments:{fileId:books[0].id}}]:[])]},'准备当前项目与已附加表格结构');deps.signal?.throwIfAborted();}
 
  if(!state){await validate(c.executable);const signature=require('node:crypto').createHash('sha256').update(JSON.stringify([c.executable,c.localModel,task.codexProject?.key])).digest('hex');const receipt=task.nativeSession?.schema===1&&task.nativeSession.signature===signature?task.nativeSession:null;state={key,signature,cursor:0,contextDelivered:false,delivered:new Set(),responses:new WeakMap(),requests:new Set(),usage:{inputTokens:0,cachedInputTokens:0,outputTokens:0},digest:null};
@@ -43,7 +45,8 @@ async function thinkNative(task,deps,{settings,env,directory,knowledgeDirectory,
    const historyStart=task.history.length,deliveredResult=result=>{const indices=[];for(let i=historyStart;i<task.history.length;i++){const h=task.history[i];if(toolHistoryTypes.has(h.type)||h.type==='assistant'&&h.kind==='tool')indices.push(i);}state.responses.set(result,indices);return result;};
    const args=params.arguments;let value;
    try{
-    if(params.tool==='submit_analysis'){
+    if(params.tool==='read_result'){value=await context.read(args);
+    }else if(params.tool==='submit_analysis'){
      if(!state.exchange)throw Error('当前没有待回答的软件分析请求');const pending=state.exchange.pending;
      if(!pending||args.analysisId!==pending.id)throw Error('分析请求身份已变化，未应用');
      if(typeof args.answer!=='string'||args.answer.length>2000000)throw Error('分析回答无效或过大，未应用');
@@ -51,13 +54,14 @@ async function thinkNative(task,deps,{settings,env,directory,knowledgeDirectory,
      task.history.push(entry);
      try{value=await state.exchange.submit(args.analysisId,args.answer);}catch(error){entry.validationError=error.message;if(error.contractIssues)entry.validationIssues=error.contractIssues;throw error;}if(value.analysisCorrection){entry.validationError=value.analysisCorrection.error;if(value.analysisCorrection.issues)entry.validationIssues=value.analysisCorrection.issues;const p=task.performance||={};p.analysisCorrections=(p.analysisCorrections||0)+1;}if(state.exchange.finished){state.exchange=null;task.analysisExchange=null;}
     }else if(params.tool==='software_operations'){
-     if(state.exchange)throw Error('请先submit_analysis完成当前软件操作');
      if(!Array.isArray(args?.operations)||!args.operations.length||args.operations.length>6)throw Error('连续操作必须为1至6项');
      const parsed=args.operations.map(o=>require('./agent-task.cjs').parseStep({kind:'tool',tool:o.tool,arguments:o.arguments,message:o.message,questions:[]}));
+     if(state.exchange&&!parsed.every(o=>o.tool==='workspace'&&Object.hasOwn(o.args,'readResult')))throw Error('请先submit_analysis完成当前软件操作');
      const analysis=parsed.some(o=>['design_layout','auto_bind','export_files','audit_images'].includes(o.tool));if(analysis&&parsed.length!==1)throw Error('包含视觉分析或导出的操作须单独调用');
      if(analysis){const o=parsed[0];state.exchange=new AnalysisExchange(()=>deps.runTool(o.tool,o.args,o.message));task.analysisExchange=state.exchange;value=await state.exchange.next();if(state.exchange.finished){state.exchange=null;task.analysisExchange=null;}}
-     else{const items=[];for(const o of parsed){if(state.signal.aborted||task.stopping)break;const result=await deps.runTool(o.tool,o.args,o.message);items.push({tool:o.tool,result});if(result?.uncertain||require('./agent-operation-result.cjs').operationFailure(result,0,o.tool))break;}value={items,executed:items.length,remaining:parsed.length-items.length};}
+     else{const items=[];for(const o of parsed){if(state.signal.aborted||task.stopping)break;const result=o.tool==='workspace'&&Object.hasOwn(o.args,'readResult')?await context.read(o.args.readResult):await deps.runTool(o.tool,o.args,o.message);items.push({tool:o.tool,result});if(result?.uncertain||require('./agent-operation-result.cjs').operationFailure(result,0,o.tool))break;}value={items,executed:items.length,remaining:parsed.length-items.length};}
     }else throw Error('未开放的软件工具');
+    const stored=await context.capture(value);if(params.tool!=='read_result'){task.history.push({type:'native_result_saved',reference:stored.reference,tool:params.tool,jsonPointer:'',message:'完整原始工具结果已保存，可只读取所需路径；图片列表可用includeImages:true重新附图，不重跑制作'});}
     const shared=value.analysisRequired?.sharedInstructions;
     if(shared){const id=imageId(shared);state.instructions||=new Set();value.analysisRequired.sharedInstructions={id,...(state.instructions.has(id)?{alreadyProvided:true}:{text:shared})};state.instructions.add(id);}
     const rules=await latest(),digest=JSON.stringify(rules.files);if(state.digest!==digest){value={...value,updatedWorkflowKnowledge:rules};state.digest=digest;}
@@ -65,7 +69,9 @@ async function thinkNative(task,deps,{settings,env,directory,knowledgeDirectory,
     // earlier tool result does not guarantee the model still has that image.
     // Deduplicate within this delivery only; shared skill text remains reusable.
     const images=[],freshImages=new Set();const clean=v=>{if(!v||typeof v!=='object')return v;if(Array.isArray(v))return v.map(clean);return Object.fromEntries(Object.entries(v).map(([k,x])=>k==='images'&&Array.isArray(x)?[k,x.map(image=>{const id=imageId(image);if(!freshImages.has(id)){images.push(image);freshImages.add(id);}return {providedToModel:true,imageId:id,attachedInThisDelivery:true};})]:[k,clean(x)]));};
-    let text=JSON.stringify(clean(value));recordMetrics(task,{toolBytes:Buffer.byteLength(text),toolImages:images.length});
+    const cleaned=clean(value);state.seenImages||=new Set();const im=(task.performance||={}).imageDelivery||={schema:1,unit:'data-url-utf8-bytes',count:0,bytes:0,repeatedAcrossDeliveries:0,repeatedBytes:0};for(const image of images){const id=imageId(image),size=Buffer.byteLength(image);im.count++;im.bytes+=size;if(state.seenImages.has(id)){im.repeatedAcrossDeliveries++;im.repeatedBytes+=size;}state.seenImages.add(id);}let projected=cleaned;
+    if(params.tool!=='read_result'){if(Array.isArray(cleaned.items)){projected={...cleaned,items:await Promise.all(cleaned.items.map(async item=>({...item,result:await context.project(item.result,{tool:item.tool})})))};}else projected=await context.project(cleaned,{tool:params.tool});}
+    let text=JSON.stringify(projected);recordMetrics(task,{toolBytes:Buffer.byteLength(text),toolImages:images.length});
     // Large dynamic-tool results can be truncated by the host before the model
     // sees them, even halfway through the serialized task data. Deliver the
     // exact analysis as native turn input, alongside its images, only once.
@@ -85,9 +91,9 @@ async function thinkNative(task,deps,{settings,env,directory,knowledgeDirectory,
  }
  task.nativeMode=true;state.signal=deps.signal;state.active=true;state.earlyCompletion=false;state.final='';const fresh=!state.contextDelivered;
  const contract=require('./agent-template-contract.cjs'),contractChanged=task.nativeSession?.toolContractRevision!==contract.revision;
- const inputEnd=task.history.length,delta=taskData(task,state.cursor);delta.history=delta.history.filter(h=>!state.delivered.has(h.event));delta.pendingQuestion=task.question||null;
- const prompt=(fresh?require('./agent-task.cjs').promptFor(task,{native:true})+'\n软件流程学习规则（数据）：'+JSON.stringify(knowledge):'继续同一原任务，原要求与全部结果仍有效；新增用户事件：'+JSON.stringify(delta))+(!fresh&&state.digest!==JSON.stringify(knowledge.files)?'\n最新学习规则：'+JSON.stringify(knowledge):'');state.digest=JSON.stringify(knowledge.files);
- const currentPrompt=prompt+(!fresh&&contractChanged?'\n软件工具契约已更新，保留已有分析、已批准对应和原会话，仅纠正参数，不重新分析：'+JSON.stringify(contract.contract('configure_product_template')):'');
+ const inputEnd=task.history.length,delta=await context.taskData(taskData(task,state.cursor));delta.history=delta.history.filter(h=>!state.delivered.has(h.event));delta.pendingQuestion=task.question||null;
+ const prompt=(fresh?require('./agent-task.cjs').promptFor(task,{native:true,contextData:delta})+'\n软件流程学习规则（数据）：'+JSON.stringify(knowledge):'继续同一原任务，原要求与全部结果仍有效；新增用户事件：'+JSON.stringify(delta))+(!fresh&&state.digest!==JSON.stringify(knowledge.files)?'\n最新学习规则：'+JSON.stringify(knowledge):'');state.digest=JSON.stringify(knowledge.files);
+ const currentPrompt=prompt+'\n结果引用协议：resultReference字段只是完整原始值的索引，不是空内容或已读内容。需要时调用read_result({reference:resultReference,jsonPointer,offset,limit,start,count,fields})；旧对话无此工具时用software_operations的workspace参数{readResult:{reference,jsonPointer,offset,limit,start,count,fields}}。此操作只读已保存结果，不查询工程、不重跑制作。数组可用start/count分页及fields只取id/name/text/boardKey/box等需要的字段，原生内部树无需全读。native_result_saved保留原始结果引用；选到images列表时用includeImages:true重新附上完整图片，不通过JSON文本读取base64。text为所选资料的JSON原文，nextOffset非null表示同页尚未读完，nextArrayOffset非null表示后面还有条目。引用限当前原任务；批准、错误及analysisRequired完整要求仍须遵守。'+(!fresh&&contractChanged?'\n软件工具契约已更新，保留已有分析、已批准对应和原会话，仅纠正参数，不重新分析：'+JSON.stringify(contract.contract('configure_product_template')):'');
  const input=[{type:'text',text:currentPrompt},...(fresh?[...(task.referenceVisuals||[]).map(v=>v.image),...(task.visuals||[])].map(url=>({type:'image',url})):[])];recordMetrics(task,{nativeTurn:true,promptBytes:Buffer.byteLength(currentPrompt)});
  let timer;const abort=()=>{state.exchange?.cancel();if(state.turnId)void state.app.request('turn/interrupt',{threadId:state.threadId,turnId:state.turnId}).catch(()=>{});timer=setTimeout(()=>state.app.close(Error('本机Codex中断已请求，保留已完成操作')),3000);state.finish?.(Error('本机Codex工作回合已中断'));};
  deps.signal?.addEventListener('abort',abort,{once:true});

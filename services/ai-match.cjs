@@ -130,7 +130,7 @@ async function runStructuredTask(request,credentials,{signal,fetch=globalThis.fe
       raw=result.finalResponse;usage=result.usage;
       // Current native CLI reports thread totals on exec resume (verified against
       // total_token_usage and last_token_usage). Count each completed turn once.
-      if(localSession&&usage){const previous=localSession.totalUsage;localSession.totalUsage={...usage};if(sessionReused&&previous&&['input_tokens','cached_input_tokens','output_tokens'].every(k=>Number.isFinite(usage[k])&&Number.isFinite(previous[k])&&usage[k]>=previous[k]))usage=Object.fromEntries(['input_tokens','cached_input_tokens','output_tokens'].map(k=>[k,usage[k]-previous[k]]));}
+      if(localSession&&usage){const measured=require('./native-usage.cjs').usageDelta(sessionReused?localSession.totalUsage:null,{...usage,cached_input_tokens:usage.cached_input_tokens??0},['input_tokens','cached_input_tokens','output_tokens']);if(measured){localSession.totalUsage=measured.next;usage=measured.delta;}else{localSession.usageWarning='原生累计用量无效，本次未计入显示总数';usage=undefined;}}
 
     }catch(e){if(signal?.aborted)throw new Error('文案对应已取消或超时。');throw localFailure(e,credentials,env);}
   }else throw new Error('请选择 API 或本机 Codex 连接方式。');

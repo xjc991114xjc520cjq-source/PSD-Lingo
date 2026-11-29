@@ -7,6 +7,13 @@ const {createExportCache}=require('../services/agent-export-cache.cjs');
 const {hashFile}=require('../photoshop-file-io.cjs');
 const step=(tool,args={})=>({kind:tool?'tool':'complete',message:'Checked',tool:tool||'',arguments:JSON.stringify(args),questions:[]});
 async function temp(t){const d=await fs.mkdtemp(path.join(os.tmpdir(),'perf-'));t.after(()=>fs.rm(d,{recursive:true,force:true}));return d;}
+
+test('SDK cumulative usage ignores regressed and duplicate totals on the same resumed thread',async()=>{
+ const values=[100,50,100,150],metrics=[],localSession={};let i=0;
+ class Codex{startThread(){return {run:async()=>({finalResponse:'{}',usage:{input_tokens:values[i++],cached_input_tokens:0,output_tokens:10}})};}}
+ for(let n=0;n<4;n++)await runStructuredTask({}, {mode:'local',executable:'C:/codex.exe'}, {localSession,workingDirectory:'C:/empty',env:{},validateExecutable:async()=>{},loadSdk:async()=>({Codex}),buildPrompt:()=> 'Same task',parseOutput:JSON.parse,onUsage:m=>metrics.push(m)});
+ assert.deepEqual(metrics.map(m=>m.usage.input_tokens),[100,0,0,50]);assert.equal(localSession.totalUsage.input_tokens,150);
+});
 test('final native cache validates every JPG and preserves same-state write reuse',async t=>{
  const dir=await temp(t),source=path.join(dir,'source.ai'),output=path.join(dir,'final.ai'),jpg=path.join(dir,'board.jpg');await fs.writeFile(source,'original');let writes=0;
  const run=createExportCache(async()=>{writes++;await fs.writeFile(output,'AI-'+writes);await fs.writeFile(jpg,'JPG-'+writes);return {saved:1,failed:0,results:[{output,delivery:{verified:true,boards:[{path:jpg}]}}]};}),task={},plan={files:[{path:source,fingerprint:await hashFile(source)}]};

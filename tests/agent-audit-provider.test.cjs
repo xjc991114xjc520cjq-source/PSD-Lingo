@@ -36,3 +36,14 @@ test('non-audit analyses, empty evidence and over-six-page requests never open a
 });
 
 test('explicit fresh review bypasses exact private verdict cache without dropping original scope',async t=>{const f=await fixture(t);await f.provider.run(f.task,request());await f.provider.run(f.task,request(),{forceReview:true});assert.equal(f.starts.length,2);assert.equal(f.task.performance.inputTokens,200);});
+
+test('audit connection failures retain exact lifecycle stage and always close only their own session',async t=>{
+ for(const phase of ['config-read','project-prepare','thread-start','audit-turn']){
+  const f=await fixture(t),original=f.options.createSession;let closed=0;
+  f.options.createSession=o=>{const app=original(o),request=app.request,close=app.close;app.close=function(){closed++;return close.call(this);};app.request=async(m,p)=>{if(m===({'config-read':'config/read','thread-start':'thread/start','audit-turn':'turn/start'}[phase]))throw Object.assign(Error('connection closed'),{code:'CODEX_PROCESS_EXIT'});return request(m,p);};return app;};
+  if(phase==='project-prepare')f.options.prepareProject=async()=>{throw Object.assign(Error('connection closed'),{code:'CODEX_PROCESS_EXIT'});};
+  const p=createAuditProvider(f.options);await assert.rejects(p.run(f.task,request()),e=>e.nativePhase==='audit-'+phase&&e.code==='CODEX_PROCESS_EXIT');
+  assert.equal(closed,1);assert(f.apps.every(a=>a.closed));assert.equal(f.task.nativeSession.threadId,'maker-thread');assert.equal(f.task.nativeSession.usage.inputTokens,800);assert.equal(f.task.performance.isolatedAudit.batches[0].failurePhase,phase);
+  const details=require('../services/operation-error.cjs').errorDetails({nativePhase:'audit-'+phase,code:'CODEX_PROCESS_EXIT'});assert.equal(details.nativePhase,'audit-'+phase);assert.equal(details.errorCode,'CODEX_PROCESS_EXIT');
+ }
+});

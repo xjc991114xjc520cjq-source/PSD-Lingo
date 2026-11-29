@@ -37,7 +37,7 @@ function createAuditProvider({directory,settings,env=async()=>process.env,prepar
   const wireSchema=require('./agent-analysis-delivery.cjs').compactSchema(payload.outputSchema);
   const row={key,taskName:request.taskName,pages,model:c.localModel||'',status:'running',promptBytes:Buffer.byteLength(payload.prompt),rulesBytes:Buffer.byteLength(JSON.stringify(payload.sharedInstructions)),rawSchemaBytes:Buffer.byteLength(JSON.stringify(payload.outputSchema)),schemaBytes:Buffer.byteLength(JSON.stringify(wireSchema)),imageDataUrlBytes:payload.images.reduce((n,i)=>n+Buffer.byteLength(i),0),inputTokens:0,cachedInputTokens:0,outputTokens:0,usageEvents:0,usageRegressions:0,invalidUsageEvents:0};
   const p=task.performance||={};p.isolatedAudit||={schema:1,batches:[],cacheHits:0};p.isolatedAudit.batches.push(row);
-  let threadId,turnId,finish,answer='',usage={},closing=false,app,violation,idleTimer,progressAt=0;const started=Date.now();
+  let threadId,turnId,finish,answer='',usage={},closing=false,app,violation,idleTimer,progressAt=0,phase='initialize';const started=Date.now();
   const activity=()=>{clearTimeout(idleTimer);idleTimer=setTimeout(()=>{const error=Error('独立审验长时间没有协议进度，未采用不完整结论；制作成果保留');finish?.(error);app?.close(error);},30*60*1000);idleTimer.unref?.();};
   const abort=()=>{finish?.(signal?.reason||Error('独立审验已中断'));app?.close();};
   const connectionOptions={executable:c.executable,env:localEnv,onRequest:async()=>{const e=violation=Error('独立审验没有制作、文件读取、授权或提问工具');finish?.(e);throw e;},onEvent:(method,params)=>{
@@ -59,24 +59,24 @@ function createAuditProvider({directory,settings,env=async()=>process.env,prepar
    const connectingController=new AbortController(),connecting={close:error=>connectingController.abort(error)};active.add(connecting);
    try{const connected=await require('./codex-session-start.cjs').startCodexSession(connectionOptions,{createSession,validate,signal:signal?AbortSignal.any([signal,connectingController.signal]):connectingController.signal});app=connected.app;row.connectionRecovered=connected.recovered;}
    finally{active.delete(connecting);}
-   active.add(app);check();const config=await app.request('config/read',{includeLayers:false});
+   active.add(app);check();phase='config-read';const config=await app.request('config/read',{includeLayers:false});
    const isolated={'features.shell_tool':false,'features.multi_agent':false,'features.apps':false,'web_search':'disabled'};
    for(const name of Object.keys(config.config?.mcp_servers||{})){if(!/^[a-zA-Z0-9_-]+$/.test(name))throw Error('无法安全隔离审验外部工具');isolated['mcp_servers.'+name+'.enabled']=false;}
    if(!task.codexProject||!prepareProject)throw Error('独立审验需要已确认的本机Codex项目');
-   const project=await prepareProject(app,task.codexProject,{env:localEnv,signal});check();
-   const result=await app.request('thread/start',{model:c.localModel||null,cwd:project.directory,projectId:project.projectId,approvalPolicy:'never',sandbox:'read-only',baseInstructions:instructions,developerInstructions:instructions,environments:[],selectedCapabilityRoots:[],allowProviderModelFallback:false,config:isolated,dynamicTools:[]});
+   phase='project-prepare';const project=await prepareProject(app,task.codexProject,{env:localEnv,signal});check();
+   phase='thread-start';const result=await app.request('thread/start',{model:c.localModel||null,cwd:project.directory,projectId:project.projectId,approvalPolicy:'never',sandbox:'read-only',baseInstructions:instructions,developerInstructions:instructions,environments:[],selectedCapabilityRoots:[],allowProviderModelFallback:false,config:isolated,dynamicTools:[]});
    threadId=result.thread.id;if(result.thread.projectId!==project.projectId)throw Error('独立审验对话项目归属未确认');row.threadId=threadId;
    const input=[{type:'text',text:JSON.stringify({taskName:payload.taskName,prompt:payload.prompt,sharedInstructions:payload.sharedInstructions})},...payload.images.map(url=>({type:'image',url}))];
    // Corrections remain bounded to this batch; original images/rules stay in
    // the audit-only thread. No second independent verdict is synthesized.
    for(let attempt=0;attempt<2;attempt++){
     check();answer='';turnId=null;const completed=new Promise((resolve,reject)=>finish=e=>e?reject(e):resolve());completed.catch(()=>{});
-    const r=await app.request('turn/start',{threadId,input:attempt?[{type:'text',text:'仅修正上一次回答的格式或校验问题，沿用本批全部原始规则和图片，不改变结论标准：'+row.validationError}]:input,model:c.localModel||null,effort:'high',outputSchema:wireSchema});turnId=r.turn.id;
+    phase='audit-turn';const r=await app.request('turn/start',{threadId,input:attempt?[{type:'text',text:'仅修正上一次回答的格式或校验问题，沿用本批全部原始规则和图片，不改变结论标准：'+row.validationError}]:input,model:c.localModel||null,effort:'high',outputSchema:wireSchema});turnId=r.turn.id;
     activity();await completed;await app.queue;check();if(violation)throw violation;
-    try{await accept(answer);break;}catch(e){if(attempt||signal?.aborted||task.revision!==revision)throw e;row.validationError=e.message;row.corrections=1;}
+    phase='audit-validation';try{await accept(answer);break;}catch(e){if(attempt||signal?.aborted||task.revision!==revision)throw e;row.validationError=e.message;row.corrections=1;}
    }
    row.status='completed';row.wallMs=Date.now()-started;await write({key,status:'completed',request:payload,answer,row});check();return answer;
-  }catch(e){row.status=signal?.aborted?'interrupted':'failed';row.wallMs=Date.now()-started;await write({key,status:row.status,request:payload,row}).catch(()=>{});throw e;}
+  }catch(e){row.failurePhase=phase;row.errorCode=typeof e.code==='string'||typeof e.code==='number'?String(e.code).slice(0,100):'';if(!e.nativePhase)e.nativePhase='audit-'+phase;row.status=signal?.aborted?'interrupted':'failed';row.wallMs=Date.now()-started;await write({key,status:row.status,request:payload,row}).catch(()=>{});throw e;}
   finally{closing=true;clearTimeout(idleTimer);signal?.removeEventListener('abort',abort);active.delete(app);app?.close();onProgress(task,{stage:'isolated-audit-settled',pages,status:row.status});}
  }
  return {run,close(){for(const app of active)app.close(Error('软件关闭，独立审验已停止'));active.clear();}};

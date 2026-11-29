@@ -18,5 +18,16 @@ function createDiagnosticCloud({directory,version,enabled=true,ready=()=>false,u
  }
  return {record:input=>serial(()=>record(input)),view,status:()=>serial(async()=>{await load();return view();}),flush:()=>serial(flush),start(){if(timer||!enabled)return;timer=setInterval(()=>void serial(flush).catch(()=>{}),60000);timer.unref?.();scheduleSoon();},close(){closed=true;clearInterval(timer);clearTimeout(soon);return tail;}};
 }
-function createAgentDiagnostics(record){const seen=new Map();return state=>{const history=state.history||[],start=seen.get(state.id)||0;if(seen.size>32)seen.delete(seen.keys().next().value);seen.set(state.id,history.length);for(const event of history.slice(start))if(event.type==='tool_error')void record({kind:'assistant-tool',operation:event.tool||'assistant',error:Error(String(event.error||'软件操作失败')),taskId:state.id,phase:state.phase,steps:history.filter(h=>h.tool).slice(-8).map(h=>({tool:h.tool,status:h.type}))}).catch(()=>{});};}
+function createAgentDiagnostics(record){
+ const seen=new Map();return state=>{
+  if(!state?.id)return;const history=state.history||[],previous=seen.get(state.id)||0,start=previous<=history.length?previous:0;
+  if(seen.size>32)seen.delete(seen.keys().next().value);seen.set(state.id,history.length);
+  for(const event of history.slice(start))if(event.type==='tool_error'||event.type==='assistant_error'){
+   // Explicit error events only: failed summaries, user cancellation and pause
+   // are not new crashes. No task arguments, prompts or arbitrary error fields.
+   const input={kind:event.type==='assistant_error'?'assistant-runtime':'assistant-tool',operation:event.tool||'assistant',error:Error(String(event.error||'软件操作失败')),code:event.code,nativePhase:event.nativePhase,uncertain:event.uncertain===true,taskId:state.id,phase:event.phase||state.phase,steps:history.filter(h=>h.tool).slice(-8).map(h=>({tool:h.tool,status:h.type}))};
+   void Promise.resolve().then(()=>record(input)).catch(()=>{});
+  }
+ };
+}
 module.exports={createDiagnosticCloud,createAgentDiagnostics};

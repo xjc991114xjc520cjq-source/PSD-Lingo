@@ -5,7 +5,8 @@ const tick=()=>new Promise(r=>setImmediate(r));
 const complete={kind:'complete',message:'Fixture checked',tool:'',arguments:'{}',questions:[]};
 async function fixture(t,script,execute,nativeOptions={}){const directory=await fs.mkdtemp(path.join(os.tmpdir(),'native-task-'));let session,starts=0,resumes=0,tools=0,steers=0;
  const a=new AgentTask({directory,execute:execute||(async()=>({checked:true})),think:(task,deps)=>thinkNative(task,deps,{directory:directory+'/context',settings:{get:async()=>({mode:'local',executable:'C:/codex.exe',localModel:'selected-local'})},env:{Path:'test',OPENAI_API_KEY:'must-not-use'},validate:async()=>{},createSession:options=>{starts++;let threadId='thread-'+starts;session={closed:false,queue:Promise.resolve(),initialize:async()=>{},close(){this.closed=true;options.onEvent('transport/closed',{error:Error('closed')});},request:async(method,params)=>{if(method==='config/read')return {config:{mcp_servers:{unrelated:{}}}};if(method==='thread/start'){assert.equal(params.model,task.model||'selected-local');assert.equal(params.config['mcp_servers.unrelated.enabled'],false);assert.equal(params.allowProviderModelFallback,false);assert.equal(params.dynamicTools.length,3);return {thread:{id:threadId}};}if(method==='thread/resume'){resumes++;if(nativeOptions.resumeError)throw Error(nativeOptions.resumeError);threadId=params.threadId;return {thread:{id:threadId}};}if(method==='turn/start'){assert.equal(params.effort,'high');queueMicrotask(async()=>{try{const call=async(tool,args)=>{tools++;const p={threadId,turnId:'turn',tool,arguments:args},r=await options.onRequest('item/tool/call',p);options.onResponse?.('item/tool/call',p,r);return r;};await script({call,task,deps,params,options});if(!session.closed){options.onEvent('thread/tokenUsage/updated',{threadId,tokenUsage:{total:{inputTokens:100,cachedInputTokens:60,outputTokens:10}}});options.onEvent('item/completed',{threadId,item:{type:'agentMessage',text:JSON.stringify(complete)}});options.onEvent('turn/completed',{threadId,turn:{id:'turn',status:'completed'}});}}catch(error){options.onEvent('transport/closed',{error});}});return {turn:{id:'turn'}};}if(method==='turn/steer'){steers++;assert.equal(params.expectedTurnId,'turn');assert.ok(params.input.some(i=>i.type==='image')||params.input[0].text.startsWith('软件分析完整资料'));session.lastText=params.input[0].text;session.lastImages=params.input.filter(i=>i.type==='image').map(i=>i.url);return {turnId:'turn'};}if(method==='turn/interrupt')return {};throw Error(method);}};return session;},...nativeOptions})});
- t.after(async()=>{closeNativeTask(a.current);await a.pending;await fs.rm(directory,{recursive:true,force:true});});return {a,get sessionClosed(){return session?.closed;},get starts(){return starts;},get resumes(){return resumes;},get tools(){return tools;},get steers(){return steers;},get lastText(){return session.lastText;},get lastImages(){return session.lastImages;}};}
+ t.after(async()=>{closeNativeTask(a.current);await a.pending;await fs.rm(directory,{recursive:true,force:true});});return {a,directory,get sessionClosed(){return session?.closed;},get starts(){return starts;},get resumes(){return resumes;},get tools(){return tools;},get steers(){return steers;},get lastText(){return session.lastText;},get lastImages(){return session.lastImages;}};}
+
 const ops=(tool,args={})=>({operations:[{tool,arguments:JSON.stringify(args),message:tool}]});
 
 test('native cumulative usage stays monotonic across regressed events and real thread resume',async t=>{
@@ -333,4 +334,15 @@ test('resume excludes historical turns and a closed resume never starts fallback
  }});
  f.a.start({request:'Preserve original task'});await f.a.runPromise;closeNativeTask(f.a.current);f.a.followUp('Continue');await f.a.runPromise;
  assert.equal(calls,1);assert.equal(f.a.current.status,'failed');assert.match(f.a.current.error,/oversized resume frame/);assert.equal(f.a.current.history.some(h=>h.type==='native_session_fallback'),false);
+});
+
+test('reading saved result pages does not save new copies of each page or rerun the source tool',async t=>{
+ let calls=0;const f=await fixture(t,async({call,task})=>{
+  await call('software_operations',ops('workspace'));const saved=task.history.find(h=>h.type==='native_result_saved');
+  const files=async()=>{const entries=await fs.readdir(path.join(f.directory,'result-context'),{recursive:true});return entries.filter(n=>n.endsWith('.json')).sort();};
+  const before=await files();
+  for(let offset=0;offset<5;offset++){const result=await call('read_result',{reference:saved.reference,jsonPointer:'/items/0/result/text',offset:offset*100,limit:100});assert.equal(result.success,true);assert.equal(JSON.parse(result.contentItems[0].text).text.length,100);}
+  assert.deepEqual(await files(),before);
+ },async()=>{calls++;return {text:'Exact complete data '.repeat(1000)};});
+ f.a.start({request:'Read existing exact data'});f.a.current.history.push({type:'fixture'});await f.a.runPromise;assert.equal(f.a.current.status,'completed',f.a.current.error);assert.equal(calls,1);
 });

@@ -1,13 +1,31 @@
 Option Explicit
-Dim sh, fso, ps, root, command, item, argument, exitCode
+Dim sh, fso, ps, root, command, item, argument, exitCode, candidates, logFile
 Set sh = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 root = fso.GetParentFolderName(WScript.ScriptFullName)
-ps = "C:\Program Files\PowerShell\7\pwsh.exe"
-If Not fso.FileExists(ps) Then
-  MsgBox "PowerShell 7 was not found at: " & ps & vbCrLf & "Install PowerShell 7 before running this tool.", 16, "Sparkit diagnostics"
+candidates = Array("C:\Program Files\PowerShell\7\pwsh.exe", sh.ExpandEnvironmentStrings("%ProgramFiles%\PowerShell\7\pwsh.exe"), sh.ExpandEnvironmentStrings("%LOCALAPPDATA%\Microsoft\PowerShell\7\pwsh.exe"), sh.ExpandEnvironmentStrings("%LOCALAPPDATA%\Programs\PowerShell\7\pwsh.exe"))
+ps = FindInPaths(candidates)
+If ps = "" Then ps = FindInRegistry()
+If ps = "" Then
+  For Each item In Split(sh.ExpandEnvironmentStrings("%PATH%"), ";")
+    If Len(item) > 0 Then
+      ps = FindInPaths(Array(Replace(item, Chr(34), "") & "\pwsh.exe"))
+      If ps <> "" Then Exit For
+    End If
+  Next
+End If
+If ps = "" Then
+  ps = InputBox("Automatic discovery did not locate PowerShell 7. Paste the full path of your existing pwsh.exe. No reinstall is required.", "Select installed PowerShell 7")
+  If ps = "" Then WScript.Quit 2
+  ps = FindInPaths(Array(Replace(ps, Chr(34), "")))
+End If
+If ps = "" Then
+  MsgBox "The selected file is not a readable PowerShell 7 executable. Please select your installed pwsh.exe.", 16, "Sparkit diagnostics"
   WScript.Quit 2
 End If
+Set logFile = fso.CreateTextFile(root & "\powershell-location.txt", True, True)
+logFile.WriteLine ps
+logFile.Close
 item = root & "\Collect-CodexRootCause.ps1"
 If Not fso.FileExists(item) Then
   MsgBox "Please extract the whole ZIP first. Missing: " & item, 16, "Sparkit diagnostics"
@@ -21,3 +39,46 @@ Next
 exitCode = sh.Run(command, 0, True)
 If exitCode <> 0 Then MsgBox "Collection failed. See collector-error.txt beside this launcher.", 16, "Sparkit diagnostics"
 WScript.Quit exitCode
+
+Function FindInPaths(paths)
+  Dim candidate, version
+  FindInPaths = ""
+  On Error Resume Next
+  For Each candidate In paths
+    Err.Clear
+    If fso.FileExists(candidate) Then
+      version = fso.GetFileVersion(candidate)
+      If Err.Number = 0 And Left(version, 2) = "7." Then
+        FindInPaths = candidate
+        Exit Function
+      End If
+    End If
+  Next
+  On Error GoTo 0
+End Function
+
+Function FindInRegistry()
+  Dim registry, hive, key, subkeys, subkey, location, found
+  FindInRegistry = ""
+  On Error Resume Next
+  Set registry = GetObject("winmgmts:{impersonationLevel=impersonate}!\\.\root\default:StdRegProv")
+  For Each hive In Array(&H80000002, &H80000001)
+    key = "SOFTWARE\Microsoft\PowerShellCore\InstalledVersions"
+    subkeys = Null
+    registry.EnumKey hive, key, subkeys
+    If IsArray(subkeys) Then
+      For Each subkey In subkeys
+        location = ""
+        registry.GetStringValue hive, key & "\" & subkey, "InstallLocation", location
+        If VarType(location) = 8 And Len(location) > 0 Then
+          found = FindInPaths(Array(location & "\pwsh.exe"))
+          If found <> "" Then
+            FindInRegistry = found
+            Exit Function
+          End If
+        End If
+      Next
+    End If
+  Next
+  On Error GoTo 0
+End Function

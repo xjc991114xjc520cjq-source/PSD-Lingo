@@ -1,5 +1,7 @@
 # 灵搭 Sparkit 软件开发
 
+- 持续要求（2026-11-29）：ArtCraft 集成分支发现的所有缺陷、漏洞和流程问题，必须向主开发交接；本分支逐项核对正式版相应实现。存在等价问题时同步修复及验证；仅限 Craft 的字段/引擎差异明确记录不适用及依据，不直接移植 Craft 合同。每项保留复现、具体提交、正式版适用性、验证证据与未完成边界；不能以测试版通过代替正式版落地或客户成品验收。跟踪入口：practice-records/2026-11-29-integration-parity/正式版适用性.md。
+
 - 2026-11-27：字体面板透明预览补丁a95fd58独立交付ArtCraft分支，前后共用透明背景选择，保留原图/JPG及裁切alpha。14项字体Node、真实Electron透明黑/白字截图像素与原字体面板、正式包启动关闭重开通过；准备Windows0.3.113，公开状态以work/releases/0.3.113/public-verified.json为准。未调用Adobe或模型，不代表Craft引擎完整验收。
 
 - 2026-11-27：准备0.3.112，SKU主表与独立赠品表支持本任务说明列，模板独立imageNote原型按图片下方居中合组，空白清理、不跨产品继承、多赠品明确归属及可用槽位保护。1061项Node、真实Electron列设置/记录恢复/助手交接与后台PS单赠品有/无说明、双赠品保存重开/JPG通过；学习rev18，未重新生成55张客户整批。见practice-records/2026-11-27-gift-image-note/实施与验收.md；公开状态以work/releases/0.3.112/public-verified.json为准。

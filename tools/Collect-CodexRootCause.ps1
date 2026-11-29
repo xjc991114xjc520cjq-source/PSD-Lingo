@@ -1,5 +1,9 @@
 param([string]$PackageRoot,[switch]$NoDialog)
 $ErrorActionPreference = 'Stop'
+trap {
+    $_ | Out-String | Set-Content -LiteralPath (Join-Path $PSScriptRoot 'collector-error.txt') -Encoding utf8
+    exit 1
+}
 if ($PSVersionTable.PSVersion.Major -lt 7) { throw '请使用 PowerShell 7 运行。' }
 if (-not $PackageRoot) {
     Add-Type -AssemblyName System.Windows.Forms

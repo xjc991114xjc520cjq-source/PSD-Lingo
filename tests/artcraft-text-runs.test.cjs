@@ -30,3 +30,20 @@ test('empty Vector range reads its proven native insertion style and rejects abs
   else await assert.rejects(ArtcraftDocument.prototype.text.call(doc,7),/缺少原生插入样式/);
  }
 });
+
+test('long mixed Unicode mapping serializes each style once without dropping runs or characters',()=>{
+ const normal={font_family:'Arial',size:20,features:[{tag:'liga',value:0}]},bold={font_family:'Arial',font_style:'Bold',size:40};
+ const original='😀'.repeat(1000)+'12345',target='😀'.repeat(1000)+'99999',runs=[{text:'😀'.repeat(1000),style:normal},{text:'12345',style:bold}];
+ const stringify=JSON.stringify;let serializations=0;JSON.stringify=function(value,...args){if(value===normal||value===bold)serializations++;return stringify(value,...args);};
+ let mapped;try{mapped=mapRuns('vectorcraft',original,target,runs);}finally{JSON.stringify=stringify;}
+ assert.equal(serializations,2);assert.equal(mapped.map(r=>r.text).join(''),target);assert.deepEqual(mapped.map(r=>[r.start,r.end,r.style]),[[0,1000,normal],[1000,1005,bold]]);
+});
+test('replace uses one original text/style snapshot and retains independent post-write validation',async()=>{
+ const {ArtcraftDocument}=require('../services/artcraft/document.cjs');
+ for(const invalid of [false,true]){let reads=0,written=false;const calls=[],style={font_family:'Arial',size:20};
+  const doc={kind:'vectorcraft',text:async()=>{reads++;return {text:written?(invalid?'wrong':'New 😀'):'Old 😀',runs:[{text:written?'New 😀':'Old 😀',style}]};},addWarnings(){},session:{execute:async(command,args)=>{calls.push([command,args]);written=true;return {};}}};
+  const run=ArtcraftDocument.prototype.replace.call(doc,1,{original:'Old 😀',target:'New 😀'});
+  if(invalid)await assert.rejects(run,/写入后文字核对失败/);else await run;
+  assert.equal(reads,2);assert.equal(calls.length,1);assert.equal(calls[0][0],'text.editRange');
+ }
+});

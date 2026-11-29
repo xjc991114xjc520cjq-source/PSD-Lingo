@@ -19,11 +19,14 @@ function mapRuns(kind,original,target,runs,spans){
   let suffix=0;while(suffix<src.length-prefix&&suffix<dst.length-prefix&&src[src.length-1-suffix]===dst[dst.length-1-suffix])suffix++;
   mapping=dst.map((_,i)=>i<prefix?i:i>=dst.length-suffix?src.length-(dst.length-i):Math.min(prefix,src.length-1));
  }
- const mapped=[];
+ const mapped=[],styleKeys=new WeakMap();
  for(let i=0;i<dst.length;i++){
   const style=src.length===0?source[0]?.style:source.find(r=>mapping[i]>=r.start&&mapping[i]<r.end)?.style;
   if(!style)throw Error('无法定位完整原字符样式');
-  const key=JSON.stringify(style),last=mapped.at(-1);
+  // Styles are immutable during this mapping. Long strings commonly reuse one
+  // complete style for thousands of characters; serialize it only once here.
+  if(!styleKeys.has(style))styleKeys.set(style,JSON.stringify(style));
+  const key=styleKeys.get(style),last=mapped.at(-1);
   if(last?.key===key){last.end=i+1;last.text+=dst[i];}else mapped.push({start:i,end:i+1,text:dst[i],style,key});
  }
  return mapped;

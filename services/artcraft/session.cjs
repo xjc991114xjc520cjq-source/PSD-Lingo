@@ -16,6 +16,7 @@ class EngineSession {
   // A GUI control port inherited from the caller must not replace JSONL stdio.
   delete env.PHOTOCRAFT_CONTROL_PORT;delete env.VECTORCRAFT_CONTROL_PORT;
   this.child=spawnProcess(executable,args,{windowsHide:true,cwd:writeRoot,stdio:['pipe','pipe','pipe'],env});
+  this.exited=new Promise(resolve=>this.child.once('close',resolve));
   const lines=readline.createInterface({input:this.child.stdout});
   lines.on('line',line=>{
    let message;try{message=JSON.parse(line);}catch{this.fail(Error('引擎返回无效 JSON'));this.child.kill();return;}
@@ -60,6 +61,11 @@ class EngineSession {
  async execute(command,params={}){await this.ready;return this.kind==='photocraft'?this.request('engine.execute',{command,params}):this.tool('command_run',{id:command,params});}
  async inspect(){await this.ready;return this.kind==='photocraft'?this.request('doc.inspect'):this.tool('doc_inspect');}
  fail(error){this.closed=true;for(const p of this.pending.values()){clearTimeout(p.timer);p.reject(error);}this.pending.clear();}
- close(){this.fail(Error('引擎会话已关闭'));this.child.stdin.end();this.child.kill();}
+ close(){if(this.closeRequested)return;this.closeRequested=true;this.fail(Error('引擎会话已关闭'));this.child.stdin.end();this.child.kill();}
+ async closeAndWait(){
+  this.close();let timer;
+  try{await Promise.race([this.exited,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('原引擎进程尚未退出，未同时打开另一份大文档')),5000);})]);}
+  finally{clearTimeout(timer);}
+ }
 }
 module.exports={EngineSession};

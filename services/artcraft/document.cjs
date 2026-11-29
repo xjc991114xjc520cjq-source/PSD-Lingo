@@ -59,11 +59,11 @@ class ArtcraftDocument {
   return result;
  }
  async replace(id,{original,target,spans,scale=1,anchor='left',preserveTransform=false}){
-  const current=normalizeText((await this.text(id)).text);
+  const sourceText=await this.text(id),current=normalizeText(sourceText.text);
   if(current!==normalizeText(original))throw Error('原文已变化，不能继续写入');
   if(typeof target!=='string')throw Error('缺少目标文案');
   const rendered=normalizeText(target);
-  const sourceRuns=(await this.text(id)).runs;
+  const sourceRuns=sourceText.runs;
   let mapped=require('./text-runs.cjs').mapRuns(this.kind,current,rendered,sourceRuns,spans);
   if(spans&&(!['left','center','right'].includes(anchor)||this.kind==='photocraft'&&scale!==1))throw Error('混合文字原生类型或对齐无效');
   if(typeof preserveTransform!=='boolean')throw Error('原生变换保留参数无效');
@@ -78,7 +78,8 @@ class ArtcraftDocument {
   if(beforeInk){const after=await this.inkBounds(id),factor={left:0,center:.5,right:1}[anchor],dx=beforeInk[0]+beforeInk[2]*factor-after[0]-after[2]*factor;this.addWarnings(await this.session.execute(this.kind==='photocraft'?'type.edit':'object.move',this.kind==='photocraft'?{layer:id,move:[dx,0]}:{ids:[id],dx,dy:0}));const final=await this.inkBounds(id);if(Math.abs(final[0]+final[2]*factor-beforeInk[0]-beforeInk[2]*factor)>(this.kind==='photocraft'?1.01:.01))throw Error('混合文字实际字形对齐锚点核验失败');}
   const written=await this.text(id);if(normalizeText(written.text)!==rendered)throw Error('引擎写入后文字核对失败');
   const actualRuns=this.kind==='photocraft'?written.runs:require('./text-runs.cjs').vectorRuns(written.runs);
-  for(let index=0;index<[...rendered].length;index++){
+  const characterCount=[...rendered].length;
+  for(let index=0;index<characterCount;index++){
    const expected=mapped.find(r=>index>=r.start&&index<r.end)?.style,actual=actualRuns.find(r=>index>=r.start&&index<r.end)?.style;
    if(!expected||!actual)throw Error('引擎写入后字符样式覆盖不完整');
    require('./snapshot.cjs').assertSnapshot(expected,actual,'字符样式.'+index);
@@ -229,5 +230,6 @@ class ArtcraftDocument {
  }
  async verifySource(){if(this.source&&await hashFile(this.source)!==this.sourceHash)throw Error('原稿在处理期间发生变化');return true;}
  close(){this.session.close();}
+ async closeAndWait(){await this.session.closeAndWait();}
 }
 module.exports={ArtcraftDocument,flatten,normalizeText,characterOffset,byteOffset};

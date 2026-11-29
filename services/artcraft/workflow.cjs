@@ -140,6 +140,10 @@ class ArtcraftWorkflow{
     await doc.save(staged);await doc.verifySource();
     const target=path.join(destination,stem+path.extname(file.path)),jpg=path.join(destination,stem+'.jpg');
     await fs.copyFile(staged,target,require('node:fs').constants.COPYFILE_EXCL);output=target;
+    // All expected structure/style evidence is already captured above. Release
+    // the editing process before reopening the saved copy for full validation.
+    // Waiting for actual exit avoids retaining two large documents at once.
+    await doc.closeAndWait();
     const verification=await this.document(kind,output);let delivery;
     try{
      const after=await verification.open(output);

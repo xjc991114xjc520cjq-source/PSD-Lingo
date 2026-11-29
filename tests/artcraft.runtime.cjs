@@ -43,12 +43,19 @@ for(const kind of ['photocraft','vectorcraft'])test(`${kind}: 创建混排样本
   const background=await workflow.background(source,[parsed.layers[0].id],{fingerprint:imported.fingerprint});assert.ok(background.startsWith('data:image/png;base64,'));
   const {hash}=require('../core.cjs'),target='价格 ¥888.45',layer=parsed.layers[0];
   const plan={version:1,records:[{id:'r',target,digest:hash(target)}],files:[{...parsed,jobs:[{layerId:layer.id,original:layer.original,target,recordId:'r',font:layer.font,size:layer.size,minSize:layer.size,box:layer.box}]}]};
+  // The fixture intentionally has mixed sizes. VectorCraft must use its
+  // approved mixed-style route rather than weakening the ordinary-text guard.
+  if(kind==='vectorcraft'){
+   plan.files[0].jobs=[];
+   plan.files[0].mixedTextEdits=[{layerId:layer.id,original:layer.original,target,recordId:'r',sourceDigest:hash(target),part:'full',scale:1,anchor:'left',reason:'Independent mixed-style preservation fixture',spans:[{text:'价格 ¥',sourceStart:0},{text:'888',sourceStart:4},{text:'.45',sourceStart:7}]}];
+  }
   const result=await require('../native-runner.cjs').runNativePlan(plan,{isArtcraft:()=>true,artcraft:p=>workflow.run(p,path.join(directory,'product-output')),illustrator:()=>assert.fail('Craft must not invoke Adobe'),photoshop:()=>assert.fail('Craft must not invoke Adobe')});
   assert.equal(result.failed,0,JSON.stringify(result));assert.equal(result.saved,1);assert.equal(result.results[0].visualAcceptance,'pending');
   for(const mode of ['hidden','clear']){
    const actions={...parsed,jobs:[],textActions:[{layerId:layer.id,original:layer.original,font:layer.font,size:layer.size,box:layer.box,mode,reason:'独立合成小样验证'}]};
    const receipts=await workflow.run({version:1,records:[],files:[actions]},path.join(directory,'product-output'));
-   assert.ok(!receipts[0].error,JSON.stringify(receipts));
+   if(kind==='vectorcraft')assert.match(receipts[0].error,/文字对象来源已变化或不支持/);
+   else assert.ok(!receipts[0].error,JSON.stringify(receipts));
    await fs.writeFile(path.join(directory,mode+'-result.json'),JSON.stringify(receipts,null,2));
   }
   await fs.writeFile(path.join(directory,'workflow-result.json'),JSON.stringify({rendererImport:'passed',background:'generated-not-visually-verified',execution:result,sourceUnchanged:await require('../photoshop-file-io.cjs').hashFile(source)===imported.fingerprint},null,2));

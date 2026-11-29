@@ -3,7 +3,6 @@ const hash=s=>crypto.createHash('sha256').update(s).digest('hex');
 const bytes=v=>Buffer.byteLength(JSON.stringify(v)??'null');
 const protectedKey=k=>/approval|approved|decision|error|issue|prompt|schema|instruction|analysisRequired|analysisCorrection|sharedInstructions|images|records|recordSources/i.test(k);
 const populated=v=>v!==null&&v!==undefined&&v!==false&&v!==''&&(!Array.isArray(v)||v.length>0)&&(!(v&&typeof v==='object')||Object.keys(v).length>0);
-function protectedContent(v){return !!v&&typeof v==='object'&&Object.entries(v).some(([k,x])=>protectedKey(k)&&populated(x)||protectedContent(x));}
 const escapePointer=k=>k.replace(/~/g,'~0').replace(/\//g,'~1');
 // Content-addressed private storage. No caller-supplied filesystem path, no
 // production tool invocation, and no authority acquired from stored content.
@@ -16,20 +15,26 @@ function createResultContext({directory,task,threshold=12000,legacyDirectories=[
  function metric(tool,channel,field,raw,delivered){const p=task.performance||={},m=p.contextDelivery||={schema:1,unit:'utf8-bytes',rawBytes:0,deliveredBytes:0,byTool:{}};m.rawBytes+=raw;m.deliveredBytes+=delivered;const t=m.byTool[tool]||={rawBytes:0,deliveredBytes:0,fields:{}};t.rawBytes+=raw;t.deliveredBytes+=delivered;const f=t.fields[channel+':'+field]||={count:0,rawBytes:0,deliveredBytes:0};f.count++;f.rawBytes+=raw;f.deliveredBytes+=delivered;}
  async function project(value,{tool='context',channel='tool'}={}){
   const saved=await capture(value),fields=[];
+  // A projection is immutable while it is built. Size each object once in
+  // this call; keep no cross-call cache that could hide a later edit.
+  const sizes=new WeakMap(),protectedNodes=new WeakMap();
+  if(value&&typeof value==='object')sizes.set(value,Buffer.byteLength(saved.json));
+  const size=v=>{if(!v||typeof v!=='object')return bytes(v);if(!sizes.has(v))sizes.set(v,bytes(v));return sizes.get(v);};
+  const hasProtected=v=>{if(!v||typeof v!=='object')return false;if(!protectedNodes.has(v))protectedNodes.set(v,Object.entries(v).some(([k,x])=>protectedKey(k)&&populated(x)||hasProtected(x)));return protectedNodes.get(v);};
   function visit(v,pointer='',key=''){
    if(protectedKey(key))return v;
-   if(pointer&& !['items','result','operationResult'].includes(key)&&bytes(v)>threshold&&!protectedContent(v)){
-    const ref={resultReference:saved.reference,jsonPointer:pointer,type:Array.isArray(v)?'array':typeof v,rawBytes:bytes(v),...(Array.isArray(v)?{itemCount:v.length,...(v[0]&&typeof v[0]==='object'&&!Array.isArray(v[0])?{firstItemFields:Object.keys(v[0])}:{})}:{}),readWith:'read_result',notice:'完整原始值已保存；需要此字段时用read_result只读取所需路径或分页，不要重新执行制作'};
-    fields.push([pointer,bytes(v),bytes(ref)]);return ref;
+   if(pointer&& !['items','result','operationResult'].includes(key)&&size(v)>threshold&&!hasProtected(v)){
+    const ref={resultReference:saved.reference,jsonPointer:pointer,type:Array.isArray(v)?'array':typeof v,rawBytes:size(v),...(Array.isArray(v)?{itemCount:v.length,...(v[0]&&typeof v[0]==='object'&&!Array.isArray(v[0])?{firstItemFields:Object.keys(v[0])}:{})}:{}),readWith:'read_result',notice:'完整原始值已保存；需要此字段时用read_result只读取所需路径或分页，不要重新执行制作'};
+    fields.push([pointer,size(v),size(ref)]);return ref;
    }
    if(Array.isArray(v))return v.map((x,i)=>visit(x,pointer+'/'+i,String(i)));
    if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,visit(x,pointer+'/'+escapePointer(k),k)]));
    return v;
   }
-  const result=visit(value);metric(tool,channel,'$',bytes(value),bytes(result));
+  const result=visit(value);metric(tool,channel,'$',size(value),size(result));
   // Field counters are separate from total counters, so nesting is not added
   // twice to aggregate delivery totals.
-  const entry=task.performance.contextDelivery.byTool[tool];const measured=new Map(fields.map(f=>[f[0],f]));if(value&&typeof value==='object'&&!Array.isArray(value))for(const [key,v]of Object.entries(value)){const field='/'+escapePointer(key);measured.set(field,[field,bytes(v),bytes(result[key])]);}for(const [field,rawBytes,deliveredBytes]of measured.values()){const k=channel+':'+field,f=entry.fields[k]||={count:0,rawBytes:0,deliveredBytes:0};f.count++;f.rawBytes+=rawBytes;f.deliveredBytes+=deliveredBytes;}
+  const entry=task.performance.contextDelivery.byTool[tool];const measured=new Map(fields.map(f=>[f[0],f]));if(value&&typeof value==='object'&&!Array.isArray(value))for(const [key,v]of Object.entries(value)){const field='/'+escapePointer(key);measured.set(field,[field,size(v),size(result[key])]);}for(const [field,rawBytes,deliveredBytes]of measured.values()){const k=channel+':'+field,f=entry.fields[k]||={count:0,rawBytes:0,deliveredBytes:0};f.count++;f.rawBytes+=rawBytes;f.deliveredBytes+=deliveredBytes;}
   return result;
  }
  async function read({reference,jsonPointer='',offset=0,limit=12000,start,count,fields,includeImages=false}={}){

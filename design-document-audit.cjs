@@ -29,7 +29,7 @@ async function auditDesignFile({file,records,fitText,buildRequest,getVisual,call
  const {targets,hidden}=auditTargets(file,records);
  const groups=boardGroups(file,targets);if(!groups.length)return {passed:false,scope:'bound-artboards',boards:[],failures:['画板归属不明确，不能将总览视为整页验收']};
  const boards=[],failures=[];let reusedBoards=0,completed=0;
- const performance={pages:groups.length,imagePreparationMs:0,analysisMs:0,initialExchanges:0,detailExchanges:0,detailPages:0,cacheHits:0};
+ const performance={pages:groups.length,imagePreparationMs:0,analysisMs:0,initialExchanges:0,detailExchanges:0,detailPages:0,cacheHits:0,batches:[]};
  async function prepareJob(i){const started=Date.now();
   if(isCancelled())throw Error('任务已变化，整页审阅结果已丢弃');const g=groups[i];onProgress({label:`准备审验图片 ${i+1}/${groups.length} · 已审 ${completed}/${groups.length}`,current:completed,total:groups.length});
   const intersects=b=>b[0]<g.crop[0]+g.crop[2]&&b[0]+b[2]>g.crop[0]&&b[1]<g.crop[1]+g.crop[3]&&b[1]+b[3]>g.crop[1];
@@ -55,7 +55,7 @@ async function auditDesignFile({file,records,fitText,buildRequest,getVisual,call
   if(!visuals?.some(v=>v.stage==='current'))throw Error('整页审阅缺少实际当前画面');
   if(requireDelivery){const current=visuals.find(v=>v.stage==='current');if(current.deliveryEvidence?.boardKey&&current.deliveryEvidence.boardKey!==g.boardKey)throw Error('最终JPG画板身份不符');if(current.origin!=='exported-jpeg'||!current.deliveryEvidence?.reopened)throw Error('最终审验必须使用保存重开后的实际JPG');if(!Array.isArray(current.crop)||current.crop.length!==4||current.crop.some((n,i)=>!Number.isFinite(n)||Math.abs(n-g.crop[i])>.01))throw Error('最终审验缺少对应画板的完整JPG，不能用局部裁图替代整页');request.finalDelivery={jpegPath:current.deliveryEvidence.jpegPath||current.deliveryEvidence.imagePath,jpegHash:current.deliveryEvidence.jpegHash,board:g.name,...boardFields(g),reopened:true};request.compactAuditVersion=1;request.reviewProfile=require('./services/review-profile.cjs').normalize(reviewProfile);}
   request.visuals=visuals.filter(v=>requireDelivery?v.stage==='current':['source','current'].includes(v.stage)).slice(0,2);
-  const cacheKey=cache&&await auditDigest(JSON.stringify([cacheIdentity,file.fingerprint,request]));
+  let cacheKey;if(cache){if(requireDelivery)cacheKey=await require('./services/final-audit-cache.cjs').finalAuditKey({request,cacheIdentity,sourcePath:file.path||'',digest:auditDigest});if(!requireDelivery||cacheKey===undefined)cacheKey=await auditDigest(JSON.stringify([cacheIdentity,file.fingerprint,request]));}
   if(isCancelled())throw Error('任务已变化，整页审阅结果已丢弃');
   performance.imagePreparationMs+=Date.now()-started;return {g,layer,request,cacheKey};
  }
@@ -65,7 +65,7 @@ async function auditDesignFile({file,records,fitText,buildRequest,getVisual,call
    onProgress({label:('审验'+(detail?'细节':'整页'))+' · 已审 '+completed+'/'+groups.length+' · 本批 '+batch.length+' 张',current:completed,total:groups.length});
    const started=Date.now();
    const result=callBatch&&batch.length>1?await callBatch(batch.map(j=>j.request)):{pages:await Promise.all(batch.map(j=>call('suggestLayout',j.request)))};
-   performance.analysisMs+=Date.now()-started;performance[detail?'detailExchanges':'initialExchanges']+=callBatch&&batch.length>1?1:batch.length;
+   const analysisMs=Date.now()-started;performance.analysisMs+=analysisMs;performance.batches.push({boardKeys:batch.map(j=>j.g.boardKey),pages:batch.length,detail,analysisMs});performance[detail?'detailExchanges':'initialExchanges']+=callBatch&&batch.length>1?1:batch.length;
    if(!Array.isArray(result?.pages)||result.pages.length!==batch.length)throw Error('合并审验返回画板数量不一致');
    batch.forEach((job,k)=>{job.result=result.pages[k];job.audit=validateAudit(job.result.audit,{...job.request,repairGuidanceVersion:job.result.repairGuidanceVersion});});
   }

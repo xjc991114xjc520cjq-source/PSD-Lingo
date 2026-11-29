@@ -8,6 +8,11 @@ async function fixture(t,script,execute,nativeOptions={}){const directory=await 
  t.after(async()=>{closeNativeTask(a.current);await a.pending;await fs.rm(directory,{recursive:true,force:true});});return {a,get starts(){return starts;},get resumes(){return resumes;},get tools(){return tools;},get steers(){return steers;},get lastText(){return session.lastText;},get lastImages(){return session.lastImages;}};}
 const ops=(tool,args={})=>({operations:[{tool,arguments:JSON.stringify(args),message:tool}]});
 
+test('native cumulative usage stays monotonic across regressed events and real thread resume',async t=>{
+ let turns=0;const f=await fixture(t,async({task,options})=>{const emit=(i,c,o)=>options.onEvent('thread/tokenUsage/updated',{threadId:task.nativeSession.threadId,tokenUsage:{total:{inputTokens:i,cachedInputTokens:c,outputTokens:o}}});if(!turns++){emit(100,90,10);emit(50,40,5);emit(100,90,10);emit(150,130,15);}else{assert.equal(task.nativeSession.usage.inputTokens,150);emit(150,130,15);emit(200,180,20);}});
+ f.a.start({request:'Measure usage'});f.a.current.history.push({type:'fixture'});await f.a.runPromise;assert.equal(f.a.current.performance.inputTokens,150);closeNativeTask(f.a.current);f.a.followUp('Continue');await f.a.runPromise;assert.equal(f.a.current.status,'completed');assert.equal(f.a.current.performance.inputTokens,200);assert.equal(f.a.current.performance.cachedInputTokens,180);assert.equal(f.a.current.performance.outputTokens,20);assert.equal(f.a.current.nativeSession.usage.inputTokens,200);assert.equal(f.a.current.performance.nativeTurnTiming.turns,2);
+});
+
 test('structured native geometry errors keep actual approved boxes and do not authorize retries',async t=>{
  const geometryIssues=[{role:'gift-caption',coordinateSpace:'object-document',objectId:'caption',actualBox:[0,0,100,20],approvedBox:[0,0,90,20]}];
  const f=await fixture(t,async({call})=>{const r=await call('software_operations',ops('preview',{fileIndex:0}));assert.equal(r.success,false);const data=JSON.parse(r.contentItems[0].text).items[0].result;assert.deepEqual(data.geometryIssues,geometryIssues);assert.equal(data.secret,undefined);},async()=>{throw Object.assign(Error('Outside approved box'),{code:'GEOMETRY_BOUNDS',geometryIssues,secret:'private'});});

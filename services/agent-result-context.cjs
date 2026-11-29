@@ -7,7 +7,7 @@ function protectedContent(v){return !!v&&typeof v==='object'&&Object.entries(v).
 const escapePointer=k=>k.replace(/~/g,'~0').replace(/\//g,'~1');
 // Content-addressed private storage. No caller-supplied filesystem path, no
 // production tool invocation, and no authority acquired from stored content.
-function createResultContext({directory,task,threshold=12000}){
+function createResultContext({directory,task,threshold=12000,legacyDirectories=[]}){
  const owner=task.executionScope||task.id;if(typeof owner!=='string'||!owner)throw Error('缺少原任务身份，未创建结果引用');const scope=hash(owner),root=path.join(directory,'result-context',scope);
  async function capture(value){const json=JSON.stringify(value)??'null',digest=hash(json);await fs.mkdir(root,{recursive:true});const file=path.join(root,digest+'.json');
   const verify=async()=>{const old=await fs.readFile(file,'utf8');if(hash(old)!==digest)throw Error('保存的工具结果校验失败，未替换完整资料');};
@@ -36,7 +36,7 @@ function createResultContext({directory,task,threshold=12000}){
   if(typeof reference!=='string'||!new RegExp('^'+scope+':[a-f0-9]{64}$').test(reference))throw Error('结果引用不属于当前任务，不能读取');
   if(typeof includeImages!=='boolean')throw Error('图像读取参数无效');
   if(typeof jsonPointer!=='string'||jsonPointer.length>4000||jsonPointer!==''&&!jsonPointer.startsWith('/')||!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<1||limit>12000)throw Error('结果读取路径或分页参数无效');
-  const digest=reference.split(':')[1];let json;try{json=await fs.readFile(path.join(root,digest+'.json'),'utf8');}catch(e){if(e.code==='ENOENT')throw Error('完整结果引用不存在；请恢复原任务资料，不要重跑制作');throw e;}
+  const digest=reference.split(':')[1];let json;try{json=await fs.readFile(path.join(root,digest+'.json'),'utf8');}catch(e){if(e.code!=='ENOENT')throw e;for(const legacy of legacyDirectories){try{const prior=await fs.readFile(path.join(legacy,'result-context',scope,digest+'.json'),'utf8');if(hash(prior)!==digest)throw Error('旧任务完整结果摘要不符，未迁移');await capture(JSON.parse(prior));json=prior;break;}catch(error){if(error.code!=='ENOENT')throw error;}}if(json===undefined)throw Error('完整结果引用不存在；请恢复原任务资料，不要重跑制作');}
   if(hash(json)!==digest)throw Error('完整结果摘要不符，未交付被修改的资料');
   let v=JSON.parse(json);if(jsonPointer)for(const raw of jsonPointer.slice(1).split('/')){if(/~(?![01])/u.test(raw))throw Error('结果路径无效');const k=raw.replace(/~1/g,'/').replace(/~0/g,'~');if(!v||typeof v!=='object'||!Object.hasOwn(v,k))throw Error('结果路径不存在');v=v[k];}
   if(includeImages){if(!Array.isArray(v)||!v.length||v.some(x=>typeof x!=='string'||!/^data:image\/[a-zA-Z0-9.+-]+;base64,[a-zA-Z0-9+/=]+$/.test(x)))throw Error('所选结果路径不是完整图像列表');return {reference,jsonPointer,complete:true,images:v};}
@@ -50,4 +50,5 @@ function createResultContext({directory,task,threshold=12000}){
  async function taskData(data){return {...data,history:await Promise.all(data.history.map(async h=>h.type==='tool_result'&&h.result?{...h,result:await project(h.result,{tool:h.tool,channel:'history'})}:h))};}
  return {capture,project,read,taskData};
 }
-module.exports={createResultContext};
+function createNativeResultContext({directory,task}){const parent=path.dirname(directory),ids=[task.executionScope||task.id,task.continuedFrom].filter(id=>typeof id==='string'&&/^[a-zA-Z0-9_-]+$/.test(id));return createResultContext({directory:parent,task,legacyDirectories:[directory,...ids.map(id=>path.join(parent,id))]});}
+module.exports={createResultContext,createNativeResultContext};

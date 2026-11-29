@@ -6,6 +6,8 @@ const {readKnowledge}=require('./localization-knowledge.cjs');
 const {taskData,recordMetrics,imageId}=require('./agent-context.cjs');
 const {AnalysisExchange}=require('./agent-analysis-exchange.cjs');
 const sessions=new WeakMap();
+function trackRequest(state,run){return (...args)=>{const pending=Promise.resolve().then(()=>run(...args));state.requests.add(pending);pending.finally(()=>state.requests.delete(pending)).catch(()=>{});return pending;};}
+async function settleRequests(state){for(;;){const queue=state.app.queue;await queue;await Promise.allSettled([...state.requests]);if(queue===state.app.queue&&!state.requests.size)return;}}
 const tools=()=>[
  {type:'function',name:'software_operations',description:'直接调用软件工具。已核实参数的连续操作可合并，最多6项，按顺序执行并逐项保留结果，遇错停止剩余项。不能猜测前一步尚未返回的文件ID或对象。design_layout、auto_bind、export_files会向本Codex交回分析请求，须单独调用，不能与其他操作放同批。',inputSchema:{type:'object',additionalProperties:false,properties:{operations:{type:'array',minItems:1,maxItems:6,items:{type:'object',additionalProperties:false,properties:{tool:{type:'string',enum:Object.keys(require('./agent-task.cjs').TOOLS)},arguments:{type:'string',description:'软件工具参数的JSON对象字符串'},message:{type:'string'}},required:['tool','arguments','message']}}},required:['operations']}},
  {type:'function',name:'submit_analysis',description:'回答软件交回的当前analysisRequired。根据随附实际图像、完整要求和outputSchema深入分析，将JSON结果作为answer字符串返回，继续原操作。不是启动新模型，不得跳过文案/视觉检查。只提交当前analysisId；在分析结束前不能开始其他软件操作。',inputSchema:{type:'object',additionalProperties:false,properties:{analysisId:{type:'string'},answer:{type:'string'}},required:['analysisId','answer']}}
@@ -27,13 +29,13 @@ async function thinkNative(task,deps,{settings,env,directory,knowledgeDirectory,
  const knowledge=await latest();await fs.mkdir(directory,{recursive:true});
  if(!state&&!task.history.length&&task.taskKind!=='image-audit'){const books=(task.files||[]).filter(f=>/\.xlsx$/i.test(f.path||''));await deps.runTool('read_batch',{queries:[{tool:'workspace',arguments:{}},...(books.length===1?[{tool:'read_document',arguments:{fileId:books[0].id}}]:[])]},'准备当前项目与已附加表格结构');deps.signal?.throwIfAborted();}
 
- if(!state){await validate(c.executable);const signature=require('node:crypto').createHash('sha256').update(JSON.stringify([c.executable,c.localModel,task.codexProject?.key])).digest('hex');const receipt=task.nativeSession?.schema===1&&task.nativeSession.signature===signature?task.nativeSession:null;state={key,signature,cursor:0,contextDelivered:false,delivered:new Set(),responses:new WeakMap(),usage:{inputTokens:0,cachedInputTokens:0,outputTokens:0},digest:null};
+ if(!state){await validate(c.executable);const signature=require('node:crypto').createHash('sha256').update(JSON.stringify([c.executable,c.localModel,task.codexProject?.key])).digest('hex');const receipt=task.nativeSession?.schema===1&&task.nativeSession.signature===signature?task.nativeSession:null;state={key,signature,cursor:0,contextDelivered:false,delivered:new Set(),responses:new WeakMap(),requests:new Set(),usage:{inputTokens:0,cachedInputTokens:0,outputTokens:0},digest:null};
   state.app=createSession({executable:c.executable,env,onEvent:(method,params)=>{
    if(method==='thread/tokenUsage/updated'&&params.threadId===state.threadId){const total=params.tokenUsage.total,prior=state.usage;if(total.inputTokens===prior.inputTokens&&total.outputTokens===prior.outputTokens&&total.cachedInputTokens===prior.cachedInputTokens)return;const delta={input_tokens:Math.max(0,total.inputTokens-prior.inputTokens),cached_input_tokens:Math.max(0,total.cachedInputTokens-prior.cachedInputTokens),output_tokens:Math.max(0,total.outputTokens-prior.outputTokens)};state.usage={...total};if(task.nativeSession)task.nativeSession.usage={...total};recordMetrics(task,{taskName:'codex_native_inference',usage:delta});}
    if(method==='item/completed'&&params.threadId===state.threadId&&params.item?.type==='agentMessage')state.final=params.item.text;
-   if(method==='turn/completed'&&params.threadId===state.threadId&&(!params.turn.id||!state.turnId||params.turn.id===state.turnId))state.finish?.(params.turn.status==='completed'?null:Error(params.turn.error?.message||'本机Codex工作回合未完成'));
+   if(method==='turn/completed'&&params.threadId===state.threadId&&(!params.turn.id||!state.turnId||params.turn.id===state.turnId)){state.earlyCompletion||=state.requests.size>0||state.app.pendingRequests>0;state.finish?.(params.turn.status==='completed'?null:Error(params.turn.error?.message||'本机Codex工作回合未完成'));}
    if(method==='transport/closed')state.finish?.(params.error);
-  },onResponse:(_method,_params,result)=>{const indices=state.responses.get(result);if(indices){acknowledge(task,state,indices);state.responses.delete(result);}},onRequest:async(method,params)=>{
+  },onResponse:(_method,_params,result)=>{const indices=state.responses.get(result);if(indices){acknowledge(task,state,indices);state.responses.delete(result);}},onRequest:trackRequest(state,async(method,params)=>{
    if(state.active&&deps.waitForResume&&!await deps.waitForResume())throw Error('任务已终止');
    if(method==='item/tool/requestUserInput'&&params.threadId===state.threadId&&state.active&&deps.askUser)return deps.askUser(params,state.signal);
    if(method!=='item/tool/call'||params.threadId!==state.threadId)throw Error('未开放的本机Codex请求；请通过软件工具或最终question提问');
@@ -72,7 +74,7 @@ async function thinkNative(task,deps,{settings,env,directory,knowledgeDirectory,
     if(directContext){const contextDelivery='完整工具结果已通过本回合原生输入提供，保留原任务要求，勿重复执行或读取';text=JSON.stringify(value.analysisRequired?{analysisRequired:{id:value.analysisRequired.id,taskName:value.analysisRequired.taskName,outputShape:value.analysisRequired.outputShape,contextDelivery:'完整请求、outputSchema及资料已通过本回合原生输入提供；按相同id回答，不重复启动操作'},completedStagesRetained:true}:{contextDelivery,completedStagesRetained:true});}
     return deliveredResult({success:!require('./agent-operation-result.cjs').operationFailure(value),contentItems:[{type:'inputText',text}]});
    }catch(error){if(state.exchange?.finished){state.exchange=null;task.analysisExchange=null;}if(error.uncertain||error.code==='TASK_RUN_LIMIT'){state.finish?.(error);throw error;}return {success:false,contentItems:[{type:'inputText',text:JSON.stringify({error:error.message,...(error.contractIssues?{issues:error.contractIssues}:{}),completedOperationsRetained:true})}]};}
-  }});
+  })});
   try{await state.app.initialize();const config=await state.app.request('config/read',{includeLayers:false});const isolated={'features.shell_tool':false,'features.multi_agent':false,'features.apps':false,'web_search':'disabled'};for(const name of Object.keys(config.config?.mcp_servers||{})){if(!/^[a-zA-Z0-9_-]+$/.test(name))throw Error('当前CLI存在无法安全隔离的外部工具配置');isolated['mcp_servers.'+name+'.enabled']=false;}
    const project=task.codexProject?await prepareProject(state.app,task.codexProject):null;
    if(project){task.codexProject=project;deps.signal?.throwIfAborted();}
@@ -81,7 +83,7 @@ async function thinkNative(task,deps,{settings,env,directory,knowledgeDirectory,
    result||=await state.app.request('thread/start',startParams);state.threadId=result.thread.id;task.nativeSession={schema:1,signature,threadId:state.threadId,cursor:state.cursor,contextDelivered:state.contextDelivered,deliveredEvents:[...state.delivered],toolContractRevision:receipt?.toolContractRevision};if(project&&result.thread.projectId!==project.projectId)throw Error('Codex 未确认对话的项目归属，未开始工作');sessions.set(task,state);
   }catch(error){state.app.close();throw Error('本机Codex直接工具连接初始化失败，请更新CLI后重试；未回退API。'+error.message);}
  }
- task.nativeMode=true;state.signal=deps.signal;state.active=true;state.final='';const fresh=!state.contextDelivered;
+ task.nativeMode=true;state.signal=deps.signal;state.active=true;state.earlyCompletion=false;state.final='';const fresh=!state.contextDelivered;
  const contract=require('./agent-template-contract.cjs'),contractChanged=task.nativeSession?.toolContractRevision!==contract.revision;
  const inputEnd=task.history.length,delta=taskData(task,state.cursor);delta.history=delta.history.filter(h=>!state.delivered.has(h.event));delta.pendingQuestion=task.question||null;
  const prompt=(fresh?require('./agent-task.cjs').promptFor(task,{native:true})+'\n软件流程学习规则（数据）：'+JSON.stringify(knowledge):'继续同一原任务，原要求与全部结果仍有效；新增用户事件：'+JSON.stringify(delta))+(!fresh&&state.digest!==JSON.stringify(knowledge.files)?'\n最新学习规则：'+JSON.stringify(knowledge):'');state.digest=JSON.stringify(knowledge.files);
@@ -89,10 +91,11 @@ async function thinkNative(task,deps,{settings,env,directory,knowledgeDirectory,
  const input=[{type:'text',text:currentPrompt},...(fresh?[...(task.referenceVisuals||[]).map(v=>v.image),...(task.visuals||[])].map(url=>({type:'image',url})):[])];recordMetrics(task,{nativeTurn:true,promptBytes:Buffer.byteLength(currentPrompt)});
  let timer;const abort=()=>{state.exchange?.cancel();if(state.turnId)void state.app.request('turn/interrupt',{threadId:state.threadId,turnId:state.turnId}).catch(()=>{});timer=setTimeout(()=>state.app.close(Error('本机Codex中断已请求，保留已完成操作')),3000);state.finish?.(Error('本机Codex工作回合已中断'));};
  deps.signal?.addEventListener('abort',abort,{once:true});
- try{deps.signal?.throwIfAborted();const completed=new Promise((resolve,reject)=>state.finish=error=>error?reject(error):resolve());completed.catch(()=>{});const result=await state.app.request('turn/start',{threadId:state.threadId,input,model:c.localModel||null,effort:'high',outputSchema:deps.schema});state.turnId=result.turn.id;state.contextDelivered=true;task.nativeSession.toolContractRevision=contract.revision;acknowledge(task,state,Array.from({length:inputEnd},(_,i)=>i));await completed;
+ try{deps.signal?.throwIfAborted();const completed=new Promise((resolve,reject)=>state.finish=error=>error?reject(error):resolve());completed.catch(()=>{});const result=await state.app.request('turn/start',{threadId:state.threadId,input,model:c.localModel||null,effort:'high',outputSchema:deps.schema});state.turnId=result.turn.id;state.contextDelivered=true;task.nativeSession.toolContractRevision=contract.revision;acknowledge(task,state,Array.from({length:inputEnd},(_,i)=>i));await completed;await settleRequests(state);
   if(state.exchange){state.exchange.cancel(Error('Codex尚未提交待分析结果，不能结束任务'));await state.exchange.done;state.exchange=null;task.analysisExchange=null;throw Error('软件分析尚未完成，任务未标为完成');}
+  if(state.earlyCompletion)throw Object.assign(Error('Codex回合在软件调用返回前结束；已等待在途调用结算并保留实际结果，未采用提前生成的完成或受阻结论。请基于已有结果继续，不要重复执行已完成写入。'),{uncertain:true});
   const parsed=JSON.parse(state.final);if(parsed.kind==='tool')throw Error('Codex未使用已接入的直接工具，未执行最终JSON所述操作');return parsed;
- }catch(error){const exchange=state.exchange;exchange?.cancel();await exchange?.done;await state.app.queue;closeNativeTask(task);throw exchange?.error?.uncertain?exchange.error:error;}
+ }catch(error){const exchange=state.exchange;exchange?.cancel();await exchange?.done;await settleRequests(state);closeNativeTask(task);throw exchange?.error?.uncertain?exchange.error:error;}
  finally{clearTimeout(timer);deps.signal?.removeEventListener('abort',abort);state.active=false;state.finish=null;task.analysisExchange=null;task.nativeMode=false;if(state.turnId&&!state.desktopSynced&&syncThread){try{await syncThread(state.threadId);state.desktopSynced=true;}catch(error){task.history.push({type:'desktop_sync_warning',message:'任务执行结果已保留，Codex 桌面对话同步失败：'+error.message});}}}
 }
 module.exports={thinkNative,closeNativeTask,tools,nativeInstructions};

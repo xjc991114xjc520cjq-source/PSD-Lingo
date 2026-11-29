@@ -8,6 +8,26 @@ async function fixture(t,script,execute,nativeOptions={}){const directory=await 
  t.after(async()=>{closeNativeTask(a.current);await a.pending;await fs.rm(directory,{recursive:true,force:true});});return {a,get starts(){return starts;},get resumes(){return resumes;},get tools(){return tools;},get steers(){return steers;},get lastText(){return session.lastText;},get lastImages(){return session.lastImages;}};}
 const ops=(tool,args={})=>({operations:[{tool,arguments:JSON.stringify(args),message:tool}]});
 
+test('structured native geometry errors keep actual approved boxes and do not authorize retries',async t=>{
+ const geometryIssues=[{role:'gift-caption',coordinateSpace:'object-document',objectId:'caption',actualBox:[0,0,100,20],approvedBox:[0,0,90,20]}];
+ const f=await fixture(t,async({call})=>{const r=await call('software_operations',ops('preview',{fileIndex:0}));assert.equal(r.success,false);const data=JSON.parse(r.contentItems[0].text).items[0].result;assert.deepEqual(data.geometryIssues,geometryIssues);assert.equal(data.secret,undefined);},async()=>{throw Object.assign(Error('Outside approved box'),{code:'GEOMETRY_BOUNDS',geometryIssues,secret:'private'});});
+ f.a.start({request:'Preserve approved region'});await f.a.runPromise;assert.equal(f.a.current.status,'failed');assert.deepEqual(f.a.current.history.find(h=>h.type==='tool_error').geometryIssues,geometryIssues);
+});
+
+test('shared analysis instructions survive actual resume, resend on fallback, and new IDs are delivered',async t=>{
+ for(const fallback of [false,true]){
+  let turn=0;const observed=[];
+  const f=await fixture(t,async({call,params})=>{assert.equal(params.input[0].text.includes('结果引用协议'),!turn||fallback);for(let i=0;i<(turn?2:1);i++){const r=JSON.parse((await call('software_operations',ops('design_layout'))).contentItems[0].text);observed.push(r.analysisRequired.sharedInstructions);await call('submit_analysis',{analysisId:r.analysisRequired.id,answer:'{}'});}turn++;},async(_tool,_args,{task})=>{await task.analysisExchange.ask({prompt:'Whole current page',sharedInstructions:observed.length===2?'New complete skill':'Complete skill',outputSchema:{type:'object'},images:[]});return {accepted:true};},fallback?{resumeError:'thread gone'}:{});
+  f.a.start({request:'Original'});f.a.current.history.push({type:'fixture'});await f.a.runPromise;closeNativeTask(f.a.current);f.a.followUp('Continue');await f.a.runPromise;
+  assert.equal(f.a.current.status,'completed',f.a.current.error);assert.equal(observed[0].text,'Complete skill');assert.equal(observed[1].alreadyProvided,!fallback?true:undefined);assert.equal(observed[2].text,'New complete skill');
+ }
+});
+
+test('unflushed analysis tool response never marks shared instructions delivered',async t=>{
+ const observed=[];const f=await fixture(t,async({call,options,task})=>{const p={threadId:task.nativeSession.threadId,turnId:'turn',tool:'software_operations',arguments:ops('design_layout')};const first=await options.onRequest('item/tool/call',p);observed.push(JSON.parse(first.contentItems[0].text).analysisRequired);await call('submit_analysis',{analysisId:observed[0].id,answer:'{}'});const r=JSON.parse((await call('software_operations',ops('design_layout'))).contentItems[0].text);observed.push(r.analysisRequired);await call('submit_analysis',{analysisId:r.analysisRequired.id,answer:'{}'});},async(_t,_a,{task})=>{await task.analysisExchange.ask({prompt:'Complete request',sharedInstructions:'Still needs delivery',outputSchema:{type:'object'}});return {accepted:true};});
+ f.a.start({request:'Keep complete context'});f.a.current.history.push({type:'fixture'});await f.a.runPromise;assert.equal(f.a.current.status,'completed',f.a.current.error);assert.equal(observed[1].sharedInstructions.text,'Still needs delivery');
+});
+
 test('missing persisted native thread falls back to exact ledger without dropping previous results',async t=>{
  let turns=0;const f=await fixture(t,async({call,params})=>{if(turns++===0)await call('software_operations',ops('workspace'));else{assert.match(params.input[0].text,/retained analysis data/);assert.match(params.input[0].text,/Original requirement/);}},async()=>({analysis:'retained analysis data'}),{resumeError:'no rollout found'});
  f.a.start({request:'Original requirement'});f.a.current.history.push({type:'fixture'});await f.a.runPromise;closeNativeTask(f.a.current);f.a.followUp('Continue');await f.a.runPromise;assert.equal(f.a.current.status,'completed');assert.equal(f.resumes,1);assert.ok(f.a.current.history.some(h=>h.type==='native_session_fallback'));

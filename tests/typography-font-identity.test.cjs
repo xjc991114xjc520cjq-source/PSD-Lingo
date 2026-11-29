@@ -1,0 +1,7 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),path=require('node:path');
+test('font catalog returns explicit file identity and invalid indices only advertise actual files without invoking native fonts',async()=>{
+ const module={exports:{}};vm.runInNewContext(require('esbuild').buildSync({entryPoints:[path.join(__dirname,'../renderer/agent-workspace.js')],bundle:true,platform:'node',format:'cjs',write:false}).outputFiles[0].text,{module,exports:module.exports,require,structuredClone,console});let calls=0;const selected=[],state={files:[{name:'One.psb',format:'PSB',layers:[]},{name:'Two.ai',format:'AI',layers:[]}],records:[]},run=module.exports.createAgentWorkspace({state,call:async(method,format)=>{calls++;assert.equal(method,'installedFonts');assert.equal(format,'AI');return [{name:'ArialMT',family:'Arial',style:'Regular'}];},selectFile:i=>selected.push(i),render:()=>{}});
+ const r=await run('typography_fonts',{fileIndex:1,search:'Arial'});assert.equal(r.fileIndex,1);assert.equal(r.format,'AI');assert.equal(r.total,1);assert.deepEqual(selected,[1]);
+ for(const fileIndex of [undefined,-1,9,'1'])await assert.rejects(run('typography_fonts',{fileIndex}),e=>e.totalFiles===2&&JSON.stringify(e.availableFiles)===JSON.stringify([{fileIndex:0,name:'One.psb',format:'PSB'},{fileIndex:1,name:'Two.ai',format:'AI'}])&&e.message.includes('不猜当前文件'));
+ assert.equal(calls,1);assert.deepEqual(selected,[1]);
+});

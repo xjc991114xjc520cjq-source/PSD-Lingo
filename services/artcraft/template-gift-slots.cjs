@@ -14,7 +14,7 @@ async function apply(doc,p,{measure,move,position,into,duplicate,group,scale,pla
   replacements.push({image,slot,gift});
   if(await hashFile(gift.asset.path)!==gift.asset.fingerprint)throw Error('赠品PNG制作期间变化');
  }
- for(const {image,slot,gift}of replacements){
+ for(const [giftIndex,{image,slot,gift}]of replacements.entries()){
   signal?.throwIfAborted();let unit=image;
   if(gift.note){
 
@@ -24,7 +24,7 @@ async function apply(doc,p,{measure,move,position,into,duplicate,group,scale,pla
    const ub=await measure(unit),layout=compact(cell,copy,ub);if(layout.scale<1)throw Error('赠品槽位容纳不了说明组合，不缩小文字');for(const text of slot.texts)await move(text.id,layout.text[0]-copy[0],0);await position(unit,layout.image[0],centerY-ub[3]/2);
   }
   const offset=a.readingOffset||[0,0],cell=[slot.cell[0]+offset[0],slot.cell[1]+offset[1],slot.cell[2],slot.cell[3]];await move(unit,...offset);for(const text of slot.texts)await move(text.id,...offset);
-  for(const id of [unit,...slot.texts.map(t=>t.id)])if(!contains(cell,await measure(id)))throw Error('赠品内容越出批准槽位');
+  for(const id of [unit,...slot.texts.map(t=>t.id)]){const actual=await measure(id);if(!contains(cell,actual))throw require('./template-note.cjs').geometryError('赠品内容越出批准槽位',p,id,actual,cell,{kind:'gift-slot',role:'gift-content',giftIndex});}
  }
  for(const id of p.noteRemoval)await remove(id);
  await require('./template-note.cjs').validateNotes(doc,p,notes);

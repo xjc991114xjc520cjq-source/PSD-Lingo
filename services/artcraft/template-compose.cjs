@@ -22,9 +22,10 @@ function sourcePreserved(before,after,removed,inserted){
 }
 function createTemplateComposer({workflow}){
  const w=()=>typeof workflow==='function'?workflow():workflow;
- return async({source,plan,directory,signal,onProgress=()=>{}})=>{
-  const p=plan.productTemplate,requests=p?.requests;
-  if(plan.operation!=='edit'||!requests?.length)throw Error('需要已校验的原位模板计划');
+ return async({source,plan,directory,signal,previewBoardIds,onProgress=()=>{}})=>{
+  const p=plan.productTemplate;
+  const scope=require('./template-preview-scope.cjs').previewScope(plan,previewBoardIds),requests=scope.requests;
+  if(plan.operation!=='edit'||!p?.requests?.length)throw Error('需要已校验的原位模板计划');
   for(const r of requests)if(r.actions.some(a=>!['text','layout','remove','appearance','price-reflow','gift-replace'].includes(a.mode)||!a.steps?.length||a.steps.length>7)||!['group','smart'].includes(r.root.kind)||r.root.steps?.length!==1)throw Error('当前模板原生制作尚未接通该嵌套操作');
   const doc=await w().document('photocraft',source.path);let reopened;
   try{
@@ -33,8 +34,8 @@ function createTemplateComposer({workflow}){
    require('../../photoshop-artboard-plan.cjs').validateArtboardPlan(plan,{...before,layers:[],artboards:boards});
    for(const l of before.layers.filter(l=>l.visible))for(const r of l.engineRuns)await doc.resolveFont(r.style.postscript_name||r.style.font_family);
    let originals=await doc.exportBoards(doc.directory+'/original-boards',{format:'png'});const removed=new Set(),inserted=new Set(),written=[];
-   const cleanup=await require('./template-cleanup.cjs').apply(doc,before,p.cleanupRequests,{signal});
-   if(cleanup.boards.size){const images=await doc.exportBoards(doc.directory+'/cleaned-boards',{format:'png'});await require('./template-cleanup.cjs').verifyPixels(w(),originals,images,p.cleanupRequests,before,cleanup.boards);originals=images;}
+   const cleanup=await require('./template-cleanup.cjs').apply(doc,before,scope.cleanupRequests,{signal});
+   if(cleanup.boards.size){const images=await doc.exportBoards(doc.directory+'/cleaned-boards',{format:'png'});await require('./template-cleanup.cjs').verifyPixels(w(),originals,images,scope.cleanupRequests,before,cleanup.boards);originals=images;}
    const deleted=(p.deletedBoards||[]).map(b=>{const native=before.raw.layers[b.nativePath?.[0]];if(!native?.artboard||ids.get(native.id)!==b.boardId||native.name!==b.name||JSON.stringify(native.artboard.rect)!==JSON.stringify(b.box))throw Error('删除画板的完整原生身份失效');return native.id;});
    // Resolve every source reference before mutations can change a path index.
    const jobs=requests.map(r=>{const b=before.raw.layers.find(n=>n.artboard&&ids.get(n.id)===r.boardId);if(!b)throw Error('模板目标不是原生顶层画板');const selected=r.oldObjects.map(o=>{const n=locate(before,o);if(!flatten(b.children).some(x=>x.id===n.id))throw Error('旧模板不在批准画板');return n.id;});return {request:r,board:b.id,remove:removalClosure(before,selected)};});
@@ -90,11 +91,11 @@ function createTemplateComposer({workflow}){
    require('./raster-warnings.cjs').assertRasterWarnings([...doc.exportWarnings,...reopened.exportWarnings],'png');
    const pixels=async file=>w().nativeImage.createFromBuffer(await fs.readFile(file)).toBitmap();
    for(const b of before.artboards.filter(b=>!deleted.includes(b.id))){const saved=stationary.find(x=>x.id===b.id),actual=opened.find(x=>x.id===identity.actualId(b.id));if(!saved||!actual||!(await pixels(saved.path)).equals(await pixels(actual.path)))throw Error('模板保存重开后整板像素变化');if(!written.some(j=>j.board===b.id)&&!(await pixels(originals.find(x=>x.id===b.id).path)).equals(await pixels(actual.path)))throw Error('跳过画板的整板像素变化');}
-   signal?.throwIfAborted();await fs.mkdir(directory,{recursive:true});const stem='SKU-PhotoCraft-'+crypto.randomUUID(),selection=plan.boards.map(b=>{const original=before.artboards.find(x=>ids.get(x.id)===b.templateId),actual=after.artboards.find(x=>x.id===identity.actualId(original.id));return {name:actual.name,boardId:actual.id,boardKey:'id:'+actual.id,crop:actual.box,index:after.artboards.indexOf(actual)};});
+   signal?.throwIfAborted();await fs.mkdir(directory,{recursive:true});const stem='SKU-PhotoCraft-'+crypto.randomUUID(),selection=scope.boards.map(b=>{const original=before.artboards.find(x=>ids.get(x.id)===b.templateId),actual=after.artboards.find(x=>x.id===identity.actualId(original.id));return {name:actual.name,boardId:actual.id,boardKey:'id:'+actual.id,crop:actual.box,index:after.artboards.indexOf(actual)};});
    const delivery=await require('./delivery.cjs').exportDelivery(reopened,after,selection,{nativeImage:w().nativeImage,destination:directory,stem});
-   delivery.boards.forEach((b,i)=>Object.assign(b,{image:b.path,box:b.crop,sourceBox:b.crop,sourceBoardId:plan.boards[i].templateId,planIndex:i}));
+   delivery.boards.forEach((b,i)=>Object.assign(b,{image:b.path,box:b.crop,sourceBox:b.crop,sourceBoardId:scope.boards[i].templateId,planIndex:plan.boards.indexOf(scope.boards[i])}));
    const output=path.join(directory,stem+'.'+format.toLowerCase());await fs.copyFile(doc.directory+'/edited.'+format.toLowerCase(),output,require('node:fs').constants.COPYFILE_EXCL);await require('../../photoshop-delivery.cjs').verifyDelivery({output,delivery},{nativeImage:w().nativeImage,expectedBoards:selection});
-   await doc.verifySource();await reopened.verifySource();return {output,format,reopened:true,engine:'photocraft',metadata:after,boards:delivery.boards,delivery,sourceFingerprint:source.fingerprint,fingerprint:await hashFile(output),artifactFingerprints:await Promise.all(delivery.boards.map(async b=>({path:b.path,hash:await hashFile(b.path)}))),skippedBoardCleanup:{verified:true,mode:'hide',boards:[...cleanup.boards.keys()],requests:p.cleanupRequests||[]},visualAcceptance:'pending'};
+   await doc.verifySource();await reopened.verifySource();const fingerprint=await hashFile(output);return {output,format,reopened:true,engine:'photocraft',metadata:after,boards:delivery.boards,delivery,sourceFingerprint:source.fingerprint,fingerprint,...require('./template-preview-scope.cjs').receipt(source,plan,scope,output,fingerprint),artifactFingerprints:await Promise.all(delivery.boards.map(async b=>({path:b.path,hash:await hashFile(b.path)}))),skippedBoardCleanup:{verified:true,mode:'hide',boards:[...cleanup.boards.keys()],requests:scope.cleanupRequests||[]},visualAcceptance:'pending'};
   }finally{reopened?.close();doc.close();}
  };
 }

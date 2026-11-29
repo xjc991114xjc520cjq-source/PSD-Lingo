@@ -550,7 +550,7 @@ async function runArtboards({source,plan,directory,prepared,onProgress,previewBo
    if(metadataOnly){if(nativeText)return await craftNativeTextEngine.inspect({source,boardIds,scanId:nativeTextScanId});if(!productMapping){if(templateInput||templateInputs)throw Error('模板需要本原稿的当前产品批准');return await craftArtboardEngine.inspect({source});}const mapping=await productMappings.read(productMapping);if(templateInput||templateInputs){if(templateAction==='configure_product_template')return await templateEngine.configure({source,mapping,template:templateInput,templates:templateInputs,args:templateArgs});if(!templateInput)throw Error('inspect_product_template每次检查一个模板，请分别检查后统一配置');return await templateEngine.report(await templateEngine.inspect({source,mapping,template:templateInput}),templateArgs);}return await craftProductCopyEngine.inspect({source,mapping,regions});}
    const engine=plan.productTemplate?templateEngine:plan.nativeTextScanId?craftNativeTextEngine:plan.productCopyScanId?craftProductCopyEngine:craftArtboardEngine;
    if(prepared){await engine.validate({source,plan});if(await hashFile(prepared.output)!==prepared.fingerprint)throw Error('原生工作副本已变化，请更新计划后重新生成');for(const a of prepared.artifactFingerprints||[])if(await hashFile(a.path)!==a.hash)throw Error('原生核验图已变化，不能复用');return {...prepared,reused:true};}
-   return await engine.run({source,plan,directory,onProgress});
+   return await engine.run({source,plan,directory,onProgress,previewBoardIds,reusableBoards});
   }finally{psBusy=false;}
  }
  if(psBusy||batchBusy)throw Error('原生文件任务正在运行，请稍后生成画板');

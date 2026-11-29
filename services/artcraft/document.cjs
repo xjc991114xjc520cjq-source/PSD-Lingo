@@ -19,6 +19,9 @@ class ArtcraftDocument {
  }
  addWarnings(r){for(const w of [...(r?.warnings||[]),...(r?.importWarnings||[]),...(r?.warning?[r.warning]:[])])this.warnings.push(typeof w==='string'?w:JSON.stringify(w));}
  async inspect(){
+  const revision=this.session.revision,warnings=JSON.stringify(this.warnings);
+  const reusable=()=>Number.isInteger(revision)&&!this.session.closed&&this.session.revision===revision&&this.session.pending?.size===0&&JSON.stringify(this.warnings)===warnings;
+  if(reusable()&&this.inspectCache?.revision===revision&&this.inspectCache.warnings===warnings){this.inspectReuse=(this.inspectReuse||0)+1;return structuredClone(this.inspectCache.value);}
   const raw=await this.session.inspect(),nodes=flatten(raw.layers),layers=[];
   for(const n of nodes.filter(n=>n.kind==='Type')){
    const text=await this.text(n.id),original=normalizeText(text.text),hidden=n.visible===false||n.ancestors.some(a=>a.visible===false),locked=n.locked===true||n.ancestors.some(a=>a.locked===true);
@@ -42,7 +45,9 @@ class ArtcraftDocument {
   const artworkObjects=nativeVectorRoots?require('./artwork.cjs').catalogue(nodes,actualBoards,nativeVectorRoots):[];
   const containers=nativeVectorRoots?require('./containers.cjs').catalogue(nodes,actualBoards,nativeVectorRoots):require('./photo-containers.cjs').catalogue(nodes,actualBoards,nativePhotoShapes);
   const mode=raw.mode||raw.colorMode,colorMode={Rgb:3,Cmyk:4,Gray:1,Grayscale:1,Lab:9}[mode];
-  return {width,height,bitsPerChannel:this.kind==='photocraft'?raw.depth:8,colorMode,resolution:raw.resolution||72,layers,containers,artboards:actualBoards,artworkObjects,nativeVectorRoots,nativeVectorThreads,nativePhotoShapes,format:this.kind==='vectorcraft'?'AI':path.extname(this.source||'.psd').slice(1).toUpperCase(),backend:'artcraft',engine:this.kind,engineWarnings:[...this.warnings],engineUnsupported:nodes.filter(n=>/smart/i.test(n.kind)).map(n=>({id:n.id,name:n.name,reason:'嵌套对象处理尚待接通验收'})),raw};
+  const value={width,height,bitsPerChannel:this.kind==='photocraft'?raw.depth:8,colorMode,resolution:raw.resolution||72,layers,containers,artboards:actualBoards,artworkObjects,nativeVectorRoots,nativeVectorThreads,nativePhotoShapes,format:this.kind==='vectorcraft'?'AI':path.extname(this.source||'.psd').slice(1).toUpperCase(),backend:'artcraft',engine:this.kind,engineWarnings:[...this.warnings],engineUnsupported:nodes.filter(n=>/smart/i.test(n.kind)).map(n=>({id:n.id,name:n.name,reason:'嵌套对象处理尚待接通验收'})),raw};
+  if(reusable())this.inspectCache={revision,warnings,value:structuredClone(value)};
+  return value;
  }
  async text(id){
   const result=await this.session.execute(this.kind==='photocraft'?'type.info':'text.getRange',this.kind==='photocraft'?{layer:id}:{id});

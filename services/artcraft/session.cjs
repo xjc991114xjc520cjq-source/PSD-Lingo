@@ -1,12 +1,14 @@
 'use strict';
 const {spawn}=require('node:child_process');
 const readline=require('node:readline');
+const readCommands=new Set(['layer.list','type.info','shape.info','text.getRange','document.node','text.thread.info']);
+function readOnly(method,params){return method==='doc.inspect'||method==='engine.execute'&&readCommands.has(params.command)||method==='tools/call'&&(params.name==='doc_inspect'||params.name==='command_run'&&readCommands.has(params.arguments?.id));}
 
 class EngineSession {
  constructor({kind,executable,readRoots=[],writeRoot,timeoutMs=120000,spawnProcess=spawn}){
   if(!['photocraft','vectorcraft'].includes(kind))throw Error('未知 ArtCraft 引擎');
   if(!writeRoot)throw Error('必须指定独立引擎工作目录');
-  this.kind=kind;this.timeoutMs=timeoutMs;this.pending=new Map();this.nextId=0;this.stderr='';this.closed=false;
+  this.kind=kind;this.timeoutMs=timeoutMs;this.pending=new Map();this.nextId=0;this.stderr='';this.closed=false;this.revision=0;
   const args=kind==='photocraft'?['serve','--no-gpu']:['--safe-mode','mcp','--headless'];
   for(const root of readRoots)args.push('--automation-read-root',root);
   args.push('--automation-write-root',writeRoot);
@@ -31,6 +33,9 @@ class EngineSession {
  }
  request(method,params={}){
   if(this.closed)return Promise.reject(Error('引擎会话已关闭'));
+  // Every unknown or mutating request invalidates private-document metadata,
+  // including failed writes. Only these exact observational commands are reused.
+  if(!readOnly(method,params))this.revision++;
   // The user permits native high-memory imports. This removes the automatic soft
   // admission prompt only; PhotoCraft still measures and enforces its hard budget.
   // Apply at the session boundary so native children and saved-copy reopens agree.

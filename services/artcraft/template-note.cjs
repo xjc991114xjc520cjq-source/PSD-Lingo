@@ -1,6 +1,10 @@
 'use strict';
 const {flatten,normalizeText}=require('./document.cjs');
 const {contains}=require('../../board-identity.cjs');
+function geometryError(message,p,id,actualBox,approvedBox,context={}){
+ const issue={kind:'gift-note',role:'image-note',objectId:p.action.objectId,layerId:id,coordinateSpace:'template-object-document',...context,actualBox:[...actualBox],approvedBox:[...approvedBox]};
+ return Object.assign(Error(message),{code:'GEOMETRY_BOUNDS',geometryIssues:[issue],recovery:{...issue,kind:'adjust-layout',tool:'configure_product_template',retryable:true}});
+}
 function creationStyle(value){
  if(!value||typeof value.font!=='string'||!value.font||!Number.isFinite(value.size)||value.size<=0||!/^#[0-9a-f]{6}$/i.test(value.color)||value.alignment!=='center'||!Number.isFinite(value.leading)||value.leading<=0||!Number.isFinite(value.tracking)||!Array.isArray(value.box)||value.box.length!==4||!value.box.every(Number.isFinite)||value.box[2]<=0||value.box[3]<=0)throw Error('新增赠品说明的字体、字号、颜色、居中、行距、字距或局部区域不完整');
  return value;
@@ -22,12 +26,14 @@ async function createNote(doc,p,parent,gift,{duplicate,into,engineName='Craft'}=
  await doc.verifyFont(id,face);
  const actual=(await doc.inspect()).layers.find(l=>l.id===id),rgb='rgb('+style.color.slice(1).match(/../g).map(v=>parseInt(v,16)).join(',')+')';
  if(!actual||actual.original!==text||actual.alignment!=='center'||actual.color!==rgb||actual.previewIssues?.length||Math.abs(actual.size-style.size)>.05||Math.abs(actual.leading-style.leading)>.05||Math.abs(actual.tracking-style.tracking)>.05||!actual.enginePath.slice(0,-1).includes(parent))throw Error(engineName+' 新增说明的文案、原生归属或实际字体样式核验失败');
- const glyph=await doc.inkBounds(id);if(glyph[2]>style.box[2]+.5||glyph[3]>style.box[3]+.5)throw Error('新增赠品说明放不下批准区域，不能缩字或截断');
+ const glyph=await doc.inkBounds(id);if(glyph[2]>style.box[2]+.5||glyph[3]>style.box[3]+.5)throw geometryError('新增赠品说明放不下批准区域，不能缩字或截断',p,id,glyph,style.box);
  return id;
 }
 async function validateNotes(doc,p,notes){
  if(!p.action.imageNote?.create)return;
- const box=creationStyle(p.action.imageNote.create).box;
- for(const id of notes){const glyph=await doc.inkBounds(id);if(!contains(box,glyph))throw Error('新增赠品说明实际字形越出批准局部区域');}
+ const sourceBox=creationStyle(p.action.imageNote.create).box,offset=p.action.readingOffset||[0,0],box=[sourceBox[0]+offset[0],sourceBox[1]+offset[1],sourceBox[2],sourceBox[3]];
+ // The approved reading-group translation moves the content frame and its
+ // approved note subregion together; it never increases the available area.
+ for(const id of notes){const glyph=await doc.inkBounds(id);if(!contains(box,glyph))throw geometryError('新增赠品说明实际字形越出批准局部区域',p,id,glyph,box);}
 }
-module.exports={creationStyle,createNote,validateNotes};
+module.exports={creationStyle,createNote,validateNotes,geometryError};

@@ -17,7 +17,11 @@ function removalClosure(metadata,selected){
 }
 function subtreeIds(metadata,roots){return new Set(flatten(metadata.raw.layers).filter(n=>roots.includes(n.id)||n.ancestors.some(a=>roots.includes(a.id))).map(n=>n.id));}
 function sourcePreserved(before,after,removed,inserted){
- const clean=(m,excluded)=>{const s=snapshot(m),tree=list=>list.filter(n=>!excluded.has(n.id)).map(({selected,...n})=>({...n,children:tree(n.children)}));return {...s,boards:s.boards.filter(b=>!excluded.has(b.id)),tree:tree(s.tree),layers:s.layers.filter(l=>!excluded.has(l.id)),nativePhotoShapes:s.nativePhotoShapes?.filter(s=>!excluded.has(s.layer))};};
+ const clean=(m,excluded)=>{const s=snapshot(m),all=flatten(s.tree),counts=new Map();for(const n of all)if(n.smartContents)counts.set(n.smartContents.id,(counts.get(n.smartContents.id)||0)+1);
+  for(const n of all)if(n.smartContents&&n.smartContents.instances!==counts.get(n.smartContents.id))throw Error('替换区域外原生对象保留：智能对象实例目录不一致');
+  const tree=list=>list.filter(n=>!excluded.has(n.id)).map(({selected,...n})=>({...n,children:tree(n.children)})),retained=tree(s.tree),retainedCounts=new Map();for(const n of flatten(retained))if(n.smartContents)retainedCounts.set(n.smartContents.id,(retainedCounts.get(n.smartContents.id)||0)+1);
+  const scoped=list=>list.map(n=>({...n,...(n.smartContents?{smartContents:{...n.smartContents,instances:retainedCounts.get(n.smartContents.id)}}:{}),children:scoped(n.children)}));
+  return {...s,boards:s.boards.filter(b=>!excluded.has(b.id)),tree:scoped(retained),layers:s.layers.filter(l=>!excluded.has(l.id)),nativePhotoShapes:s.nativePhotoShapes?.filter(s=>!excluded.has(s.layer))};};
  assertSnapshot(clean(before,removed),clean(after,inserted),'替换区域外原生对象保留');
 }
 function createTemplateComposer({workflow}){

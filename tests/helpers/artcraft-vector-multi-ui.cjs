@@ -28,7 +28,7 @@ function createMultiScenario(mode){
   },
   async verify({command,plan}){
    for(const {file,hash}of fingerprints)assert.equal(await hashFile(file),hash,'template source unchanged');
-   const file=fingerprints.at(-1).file,bytes=await fs.readFile(file);try{await fs.appendFile(file,'changed');await assert.rejects(command('preview',{fileIndex:0}),/模板.*变化|原稿.*变化/);assert.deepEqual((await command('workspace')).files[0].artboardPlan,plan);}finally{await fs.writeFile(file,bytes);}
+   const file=fingerprints.at(-1).file,bytes=await fs.readFile(file);try{await fs.appendFile(file,'changed');await assert.rejects(command('preview',{fileIndex:0}),/模板.*变化|原稿.*变化/);assert.deepEqual((await command('workspace',{includePlan:true})).files[0].artboardPlan,plan);}finally{await fs.writeFile(file,bytes);}
   }
  };
 }

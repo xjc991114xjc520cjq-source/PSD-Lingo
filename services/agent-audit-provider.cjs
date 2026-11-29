@@ -33,14 +33,14 @@ function createAuditProvider({directory,settings,env=async()=>process.env,prepar
   const write=async value=>{const tmp=file+'.'+crypto.randomUUID()+'.tmp';await fs.writeFile(tmp,JSON.stringify({value,signature:sign(value)}),{mode:0o600});await fs.rename(tmp,file);};
   const accept=async answer=>{require('./analysis-contract.cjs').validateAnswer(answer,request.outputSchema);await request.validateAnswer(answer);check();return answer;};
   try{const saved=JSON.parse(await fs.readFile(file,'utf8'));if(saved.signature!==sign(saved.value)||saved.value.key!==key)throw Error('独立审验私有回执校验失败');recoverUsage(task,saved.value.row);if(!forceReview&&c.localModel&&saved.value.status==='completed'){const answer=await accept(saved.value.answer);task.performance.isolatedAudit.cacheHits++;return answer;}}catch(e){if(e.code!=='ENOENT')throw e;}
-  await validate(c.executable);check();const localEnv=await env();
+  check();const localEnv=await env();
   const wireSchema=require('./agent-analysis-delivery.cjs').compactSchema(payload.outputSchema);
   const row={key,taskName:request.taskName,pages,model:c.localModel||'',status:'running',promptBytes:Buffer.byteLength(payload.prompt),rulesBytes:Buffer.byteLength(JSON.stringify(payload.sharedInstructions)),rawSchemaBytes:Buffer.byteLength(JSON.stringify(payload.outputSchema)),schemaBytes:Buffer.byteLength(JSON.stringify(wireSchema)),imageDataUrlBytes:payload.images.reduce((n,i)=>n+Buffer.byteLength(i),0),inputTokens:0,cachedInputTokens:0,outputTokens:0,usageEvents:0,usageRegressions:0,invalidUsageEvents:0};
   const p=task.performance||={};p.isolatedAudit||={schema:1,batches:[],cacheHits:0};p.isolatedAudit.batches.push(row);
   let threadId,turnId,finish,answer='',usage={},closing=false,app,violation,idleTimer,progressAt=0;const started=Date.now();
   const activity=()=>{clearTimeout(idleTimer);idleTimer=setTimeout(()=>{const error=Error('独立审验长时间没有协议进度，未采用不完整结论；制作成果保留');finish?.(error);app?.close(error);},30*60*1000);idleTimer.unref?.();};
   const abort=()=>{finish?.(signal?.reason||Error('独立审验已中断'));app?.close();};
-  app=createSession({executable:c.executable,env:localEnv,onRequest:async()=>{const e=violation=Error('独立审验没有制作、文件读取、授权或提问工具');finish?.(e);throw e;},onEvent:(method,params)=>{
+  const connectionOptions={executable:c.executable,env:localEnv,onRequest:async()=>{const e=violation=Error('独立审验没有制作、文件读取、授权或提问工具');finish?.(e);throw e;},onEvent:(method,params)=>{
    if(method==='transport/closed'&&!closing)finish?.(params.error||Error('独立审验连接已关闭'));
    if(params?.threadId!==threadId)return;
    if(method.endsWith('/delta')||method==='thread/tokenUsage/updated'||method==='item/completed'){activity();row.protocolEvents=(row.protocolEvents||0)+1;if(Date.now()-progressAt>=1000){progressAt=Date.now();onProgress(task,{stage:'isolated-audit-activity',pages,sequence:row.protocolEvents});}}
@@ -53,10 +53,13 @@ function createAuditProvider({directory,settings,env=async()=>process.env,prepar
     if(Object.values(d.delta).some(Boolean))recordMetrics(task,{taskName:'isolated_audit_inference',usage:{input_tokens:d.delta.inputTokens,cached_input_tokens:d.delta.cachedInputTokens,output_tokens:d.delta.outputTokens}});
    }
    if(method==='turn/completed'&&(!turnId||params.turn.id===turnId))finish?.(params.turn.status==='completed'?null:Error(params.turn.error?.message||'独立审验未完成'));
-  }});active.add(app);signal?.addEventListener('abort',abort,{once:true});
+  }};signal?.addEventListener('abort',abort,{once:true});
   try{
    await write({key,status:'running',request:payload,row});check();onProgress(task,{stage:'isolated-audit',pages,message:'独立审验：仅检查本批成品图片'});
-   await app.initialize();check();const config=await app.request('config/read',{includeLayers:false});
+   const connectingController=new AbortController(),connecting={close:error=>connectingController.abort(error)};active.add(connecting);
+   try{const connected=await require('./codex-session-start.cjs').startCodexSession(connectionOptions,{createSession,validate,signal:signal?AbortSignal.any([signal,connectingController.signal]):connectingController.signal});app=connected.app;row.connectionRecovered=connected.recovered;}
+   finally{active.delete(connecting);}
+   active.add(app);check();const config=await app.request('config/read',{includeLayers:false});
    const isolated={'features.shell_tool':false,'features.multi_agent':false,'features.apps':false,'web_search':'disabled'};
    for(const name of Object.keys(config.config?.mcp_servers||{})){if(!/^[a-zA-Z0-9_-]+$/.test(name))throw Error('无法安全隔离审验外部工具');isolated['mcp_servers.'+name+'.enabled']=false;}
    if(!task.codexProject||!prepareProject)throw Error('独立审验需要已确认的本机Codex项目');
@@ -74,7 +77,7 @@ function createAuditProvider({directory,settings,env=async()=>process.env,prepar
    }
    row.status='completed';row.wallMs=Date.now()-started;await write({key,status:'completed',request:payload,answer,row});check();return answer;
   }catch(e){row.status=signal?.aborted?'interrupted':'failed';row.wallMs=Date.now()-started;await write({key,status:row.status,request:payload,row}).catch(()=>{});throw e;}
-  finally{closing=true;clearTimeout(idleTimer);signal?.removeEventListener('abort',abort);active.delete(app);app.close();onProgress(task,{stage:'isolated-audit-settled',pages,status:row.status});}
+  finally{closing=true;clearTimeout(idleTimer);signal?.removeEventListener('abort',abort);active.delete(app);app?.close();onProgress(task,{stage:'isolated-audit-settled',pages,status:row.status});}
  }
  return {run,close(){for(const app of active)app.close(Error('软件关闭，独立审验已停止'));active.clear();}};
 }

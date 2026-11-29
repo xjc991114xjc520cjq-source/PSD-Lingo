@@ -3,7 +3,7 @@ const fs=require('node:fs/promises'),crypto=require('node:crypto');
 const {createProductTemplateEngine,templateReport}=require('../sku-product-template-engine.cjs');
 function createTemplateEngine({workflow,directory,readMapping}){
  const w=()=>typeof workflow==='function'?workflow():workflow;
- const engine=createProductTemplateEngine({directory,readMapping,inventoryBackend:'photocraft',readInventory:require('./template-inventory.cjs').createInventoryReader({workflow}),compose:require('./template-compose.cjs').createTemplateComposer({workflow})});
+ const engine=createProductTemplateEngine({directory,readMapping,inventoryBackend:'photocraft-adjustments-v2',readInventory:require('./template-inventory.cjs').createInventoryReader({workflow}),compose:require('./template-compose.cjs').createTemplateComposer({workflow})});
  async function metadata({source,mapping}){
   if(!/\.(psd|psb)$/i.test(source?.path||''))throw Error('PhotoCraft 产品模板需要PSD/PSB原稿');
   const doc=await w().document('photocraft',source.path);

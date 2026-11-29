@@ -18,9 +18,14 @@ async function inventory(doc,{deep=false,boardIds,signal}={},openedMetadata){
   if(metadata.bitsPerChannel!==8||metadata.colorMode!==3)throw Error('模板子文档不是8位RGB');
   async function walk(nodes,route,board,visible){for(const [index,n]of (nodes||[]).entries()){
    check();if(++count>15000)throw Error('模板对象超过15000');
-   const nativePath=[...route,index],chain=[...steps,{path:nativePath,name:n.name}],id=chain.map(s=>s.path.join('.')).join('/'),ownBoard=n.artboard&&depth===0?ids.get(n.id):undefined,owner=ownBoard??board,kind=n.kind==='Type'?'text':/smart/i.test(n.kind)?'smart':n.children?'group':'pixel',localBox=n.artboard?.rect||bounds.get(n.id)||n.bounds,l=text.get(n.id);
+   const adjustment=n.kind==='Adjustment'&&typeof n.adjustment?.kind==='string';
+   const nativePath=[...route,index],chain=[...steps,{path:nativePath,name:n.name}],id=chain.map(s=>s.path.join('.')).join('/'),ownBoard=n.artboard&&depth===0?ids.get(n.id):undefined,owner=ownBoard??board,kind=adjustment?'adjustment':n.kind==='Type'?'text':/smart/i.test(n.kind)?'smart':n.children?'group':'pixel',localBox=adjustment?[0,0,metadata.width,metadata.height]:n.artboard?.rect||bounds.get(n.id)||n.bounds,l=text.get(n.id);
    if(!Array.isArray(localBox)||localBox.length!==4||!localBox.every(Number.isFinite))throw Error('模板对象缺少实际原生范围：'+JSON.stringify({id,name:n.name,kind:n.kind,bounds:n.bounds,artboard:n.artboard}));
    const value={id,steps:chain,name:n.name,kind,visible:visible&&n.visible!==false,box:mappedBox(localBox,matrix),localBox:[...localBox],boundsKind:n.artboard?'artboard':'stored-content',nativeCanvas:[metadata.width,metadata.height],boardId:owner??null,artboard:!!n.artboard,nativeKind:n.kind,clipped:!!n.clipped,nativePath,artboardBox:n.artboard?.rect||null,engine:'photocraft',persistentLayerId:ids.get(n.id),nativeRuntimeId:n.id,...(n.kind==='Shape'?{shape:true}:{}),locked:!!n.locked};
+   // Adjustments have no own pixel surface. Keep the effect in the native tree;
+   // this conservative document envelope is not a measured painted rectangle,
+   // image slot, mask bound or permission to move the adjustment independently.
+   if(adjustment)Object.assign(value,{boundsKind:'document-influence-envelope',boundsExact:false,independentLayout:false,adjustment:structuredClone(n.adjustment),hasMask:!!n.hasMask,hasVectorMask:!!n.hasVectorMask});
    if(l)Object.assign(value,{original:l.original,styles:styles(l.engineRuns),engineRuns:structuredClone(l.engineRuns),fonts:[...new Set(l.engineRuns.map(r=>r.style.postscript_name||r.style.font_family))]});objects.push(value);
    if(kind==='group'){if(!ownBoard||boardIds===undefined||boardIds.includes(ownBoard))await walk(n.children,nativePath,owner,value.visible);}
    else if(deep&&kind==='smart'){

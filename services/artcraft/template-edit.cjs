@@ -5,7 +5,7 @@ const {capture}=require('./embedded-identity.cjs');
 const routeKey=steps=>steps.map(s=>s.path.join('.')).join('/');
 async function applyTemplateActions(doc,{workflow,root,catalog,actions,signal,onProgress=()=>{}}){
  const objects=new Map(catalog.objects.map(o=>[o.id,o])),ancestor=require('../../sku-template-plan.cjs').ancestor;
- for(const a of actions){const o=objects.get(a.objectId);if(!o||!ancestor(root,o)||JSON.stringify(o.steps)!==JSON.stringify(a.steps))throw Error('模板操作不属于批准根对象或路径已变化');}
+ for(const a of actions){const o=objects.get(a.objectId);if(!o||!ancestor(root,o)||JSON.stringify(o.steps)!==JSON.stringify(a.steps))throw Error('模板操作不属于批准根对象或路径已变化');if(a.mode==='layout'&&o.kind==='adjustment')throw Error('调整层没有独立像素范围，请移动其所属原生组');}
  let serial=0,rootId;
  async function visit(batch,depth){
   signal?.throwIfAborted();if(depth>6)throw Error('模板嵌套超过扫描边界');

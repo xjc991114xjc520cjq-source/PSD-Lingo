@@ -108,3 +108,5 @@
 - 2026-11-29：0.3.118已公开验签，latest正式版本及5资产/公开更新清单通过，证据work/releases/0.3.118/public-verified.json。助手22项真实Electron/产品记录恢复与完整正式包显示/关闭/重开通过；追加等待首屏实际绘制截图，避免把启动动画中间帧当首页故障。1186项全量Node、60项native专项通过；本轮不声称真实模型token降幅或客户视觉验收。
 
 - 2026-11-29：共享独立成品审验provider已接入单页/批次及main既有注入路径，高级审验确定性直达审图（54图9独立审验线程、0制作模型线程）。签名私有回执/逐板实际JPG缓存、线程累计usage最高值、真实进度无响应期限及迟到结果引用一并修复。1239项Node、真实Electron高级审验/绑定/错误传递和批次wire通过；未调用Adobe/真实模型/客户稿，未公开发布。详见practice-records/2026-11-29-audit-context/独立审验上下文.md，不影响用户当前live任务。
+
+- 2026-11-30：准备0.3.119，共享内部微操作优化34864c9、原Codex线程大历史元数据恢复68d8c38、独立只读最终成品审验及诊断补齐。1260项Node、助手20项/工作记录/直连/错误/诊断Electron、54图9独立审验0maker以及正式包可见启动/关闭/重开通过；重建本分支bundle，不采用Craft运行时。无Adobe/客户稿/外部模型实测，不把序列化降幅当token账单降幅，更早export结果不明仍未定位。详见practice-records/2026-11-30-inner-operation-efficiency/正式版实施与发布.md；公开状态以work/releases/0.3.119/public-verified.json为准。

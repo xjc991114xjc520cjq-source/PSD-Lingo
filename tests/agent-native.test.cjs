@@ -297,3 +297,18 @@ test('upgraded two-tool native receipt uses only registered legacy read route an
  let pass=0,marker,reads=0;
  const f=await fixture(t,async({call,params})=>{const text=params.input[0].text;if(pass++===0){const r=JSON.parse((await call('software_operations',ops('workspace'))).contentItems[0].text);marker=r.items[0].result.layers;}else{assert.match(text,/本旧对话未注册read_result工具/);if(pass===2){assert.match(text,/软件读取接口已升级/);assert.match(text,/includePlan/);}else assert.doesNotMatch(text,/软件读取接口已升级/);const r=JSON.parse((await call('software_operations',ops('workspace',{readResult:{reference:marker.resultReference,jsonPointer:'/layers',start:0,count:1,fields:['id']}}))).contentItems[0].text);assert.deepEqual(JSON.parse(r.items[0].result.text),[{id:0}]);}},async()=>{reads++;return {layers:Array.from({length:200},(_,id)=>({id,engine:'x'.repeat(1000)}))};});f.a.start({request:'Keep approved task'});f.a.current.history.push({type:'fixture'});await f.a.runPromise;delete f.a.current.nativeSession.resultContextRevision;delete f.a.current.nativeSession.contextContractRevision;closeNativeTask(f.a.current);f.a.followUp('Continue existing task');await f.a.runPromise;assert.equal(f.a.current.status,'completed',f.a.current.error);assert.equal(f.a.current.nativeSession.resultContextRevision,0);closeNativeTask(f.a.current);f.a.followUp('Read next saved result');await f.a.runPromise;assert.equal(f.a.current.status,'completed',f.a.current.error);assert.equal(reads,1);assert.equal(f.starts,3);assert.equal(f.resumes,2);
 });
+
+test('resume excludes historical turns and a closed resume never starts fallback work',async t=>{
+ let calls=0,turns=0;
+ const f=await fixture(t,async()=>{turns++;},undefined,{createSession:options=>{
+   let app;app={closed:false,queue:Promise.resolve(),initialize:async()=>{},close(){this.closed=true;},request:async(method,params)=>{
+    if(method==='config/read')return {config:{}};
+    if(method==='thread/start'){calls++;return {thread:{id:'large-thread'}};}
+    if(method==='thread/resume'){assert.equal(params.excludeTurns,true);app.closed=true;app.closeError=Object.assign(Error('oversized resume frame'),{code:'CODEX_FRAME_TOO_LARGE'});throw app.closeError;}
+    if(method==='turn/start'){queueMicrotask(()=>{options.onEvent('item/completed',{threadId:'large-thread',item:{type:'agentMessage',text:JSON.stringify(complete)}});options.onEvent('turn/completed',{threadId:'large-thread',turn:{id:'turn',status:'completed'}});});return {turn:{id:'turn'}};}
+    throw Error(method);
+   }};return app;
+ }});
+ f.a.start({request:'Preserve original task'});await f.a.runPromise;closeNativeTask(f.a.current);f.a.followUp('Continue');await f.a.runPromise;
+ assert.equal(calls,1);assert.equal(f.a.current.status,'failed');assert.match(f.a.current.error,/oversized resume frame/);assert.equal(f.a.current.history.some(h=>h.type==='native_session_fallback'),false);
+});

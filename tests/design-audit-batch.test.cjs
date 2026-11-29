@@ -14,3 +14,19 @@ test('early-return pages cannot hang a mixed batch or shift image-to-page identi
  const early=await auditBatch(pages,{}, {localAnalysis:()=>assert.fail('no model needed')},{suggestLayout:()=>({skipped:true})});assert.equal(early.pages.length,3);
  await assert.rejects(auditBatch(pages,{}, {localAnalysis:()=>assert.fail('no model after invalid input')},{suggestLayout:p=>{if(p.activeBoard.name==='SKU1')throw Error('synchronous preparation failure');return {skipped:true};}}),/synchronous preparation failure/);
 });
+
+ test('same-batch duplicate references use exact shared image indices while per-page data inherit losslessly',async()=>{
+ const input=Array.from({length:6},(_,i)=>({phase:'audit',activeBoard:{name:'Board'+i}})),shared={policy:'Keep every approved condition. '.repeat(50),nested:{ids:['base'],bounds:[0,0,50,50]}};let wire;
+ const result=await auditBatch(input,{}, {localAnalysis:async r=>{wire=r;return JSON.stringify(Object.fromEntries(input.map((p,i)=>['page'+i,{board:p.activeBoard.name,verdict:'pass'}])));}},{suggestLayout:(p,c,d)=>{const data={common:shared,approvedCopy:'Copy '+p.activeBoard.name,activeBoard:p.activeBoard};return d.localAnalysis({prompt:'Complete rules\n数据：'+JSON.stringify(data),images:[p.activeBoard.name+'-final','shared-gift-png','shared-gift-png'],outputSchema:schema,validateAnswer:a=>{assert.equal(JSON.parse(a).board,p.activeBoard.name);}}).then(a=>({audit:JSON.parse(a)}));}});
+ assert.equal(wire.images.length,7);assert.equal(result.pages.length,6);const payload=JSON.parse(wire.prompt.slice(wire.prompt.lastIndexOf('\n')+1));assert.deepEqual(payload.sharedPageData.common,shared);
+ for(let i=0;i<6;i++){const row=payload.pages['page'+i],restored={...payload.sharedPageData,...row.data};assert.deepEqual(restored,{common:shared,approvedCopy:'Copy Board'+i,activeBoard:input[i].activeBoard});assert.equal(wire.images[row.imageIndices[0]],'Board'+i+'-final');assert.equal(wire.images[row.imageIndices[1]],'shared-gift-png');assert.equal(row.imageIndices[1],row.imageIndices[2]);}
+ assert.equal((wire.prompt.match(/Keep every approved condition/g)||[]).length,50,'shared payload appears exactly once');
+ });
+ test('shared data factoring never borrows missing values, merges unlike approvals or mutates a page',()=>{
+ const {packPageData}=require('../services/design-audit-batch-context.cjs'),data={rule:'shared'.repeat(100),approval:{text:'Approved A'.repeat(40)}},entries=[{key:'page0',name:'Same',imageIndices:[0],data},{key:'page1',name:'Same',imageIndices:[1],data:{rule:data.rule,approval:{text:'Approved B'.repeat(40)},extra:true}}],before=structuredClone(entries),wire=packPageData(entries);
+ assert.deepEqual(entries,before);assert.deepEqual(wire.sharedPageData,{rule:data.rule});for(const e of entries)assert.deepEqual({...wire.sharedPageData,...wire.pages[e.key].data},e.data);
+ });
+ test('duplicate gift PNGs do not split six complete pages into needless exchanges',()=>{
+ const {windows}=require('../services/design-audit-policy.cjs'),gift='g'.repeat(900000),rows=Array.from({length:6},(_,i)=>({visuals:[{dataURL:'final-'+i}],giftVisualReferences:Array.from({length:3},()=>({dataURL:gift})),assistantReferenceIds:['same-reference']}));
+ assert.deepEqual(windows(rows).map(w=>w.length),[6]);assert.deepEqual(windows(rows.map((r,i)=>({...r,giftVisualReferences:Array.from({length:3},(_,j)=>({dataURL:gift+i+j}))}))).map(w=>w.length),[3,3]);
+ });

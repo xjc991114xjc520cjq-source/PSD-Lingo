@@ -27,3 +27,9 @@ Photo使用type.create，Vector使用text.create，解析真实字体后再修�
 集成补丁累计包含此前token输入优化；main与renderer同时替换，两个引擎EXE不需要更换，隔离稳定更新通道。退出后覆盖原集成包app目录，保留portable-data和项目。重新打开原项目，向原助手说明“保留发货说明，使用新增说明能力继续；不要省略说明”，由新合同补齐明确样式。旧线程若已等待问题，用补充输入表达保留说明，不选择原来的取消选项。字体样式确实无法判断时，只询问样式，不再要求重做模板。
 
 正式分支已收到共享修复并独立负责Adobe原生及正式发布；本轮不调用Adobe、不调用外部模型、不发布稳定版。正式公开状态不可用本Craft证据替代。
+
+## 集成包验收
+
+实现提交e2dd843；累计补丁outputs/Sparkit-ArtCraft-gift-caption-e2dd843.zip，SHA256 49BC3B272BEBF057CAC41563070A4A1FFB9E4C2B4521BDF77BDB8906B6692E2C。ZIP内两文件哈希与长度验证通过，新合同revision/新增caption模块/结果分页均存在，稳定更新URL为空；见work/token-efficiency/caption-zip-verified.json。
+
+完整打包main+renderer已实际启动、窗口可见、重复实例退出、正常关闭及同profile重开通过，证据work/package-gift-caption-startup-20261129/verified.json；不是单独BrowserWindow模拟主程序。包内基础版本号维持0.3.112。未更换两套引擎EXE。

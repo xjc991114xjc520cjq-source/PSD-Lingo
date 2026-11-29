@@ -232,3 +232,23 @@ test('interrupted native delta keeps unanswered questions and prior approved led
  let pass=0;const f=await fixture(t,async({call,task,params})=>{if(pass++===0){await call('software_operations',ops('workspace'));task.question={id:'retained-question',items:[{id:'choice',title:'Which unmatched color?'}]};f.a.supplement('Only recheck color, keep saved mapping');task.nativeSession=JSON.parse(JSON.stringify(task.nativeSession));return;}const text=params.input[0].text;assert.match(text,/pendingQuestion.*retained-question/);assert.match(text,/Only recheck color/);assert.doesNotMatch(text,/EXACT_APPROVAL_AND_SCAN/);assert.equal(task.question.reviewRequested,true);f.a.answer({questionId:'retained-question',answers:{choice:'Keep unresolved SKU skipped'}});},async()=>({approvedMapping:'EXACT_APPROVAL_AND_SCAN'}));
  f.a.start({request:'Keep approved product correspondence'});f.a.current.history.push({type:'fixture'});await f.a.runPromise;assert.equal(f.a.current.status,'completed',f.a.current.error);assert.ok(f.a.current.history.some(h=>h.result?.approvedMapping==='EXACT_APPROVAL_AND_SCAN'));assert.ok(f.a.current.history.some(h=>h.type==='user_answer'));
 });
+
+for(const kind of ['complete','blocked'])for(const fails of [false,true])test(`early ${kind} waits for pending software ${fails?'error':'write'} and rejects stale final without replay`,async t=>{
+ let entered,release,writes=0;const ready=new Promise(r=>entered=r),hold=new Promise(r=>release=r);
+ const f=await fixture(t,async({call,options,task})=>{
+  const operation=call('software_operations',ops('bind_copy'));await ready;
+  options.onEvent('item/completed',{threadId:task.nativeSession.threadId,item:{type:'agentMessage',text:JSON.stringify({...complete,kind,message:'Premature final'})}});
+  options.onEvent('turn/completed',{threadId:task.nativeSession.threadId,turn:{id:'turn',status:'completed'}});
+  await operation;
+ },async()=>{entered();await hold;writes++;if(fails)throw Error('SETTLED_ERROR');return {changed:true,receipt:'SETTLED_ONCE'};});
+ f.a.start({request:'Keep approved mappings and skipped boards'});f.a.current.history.push({type:'fixture'});await ready;await tick();await tick();
+ assert.equal(writes,0);assert.equal(f.a.current.inTool,true);assert.equal(f.a.current.status,'running');
+ release();await f.a.runPromise;assert.equal(writes,1);assert.equal(f.a.current.status,'failed');assert.match(f.a.current.error,/调用返回前结束/);
+ assert.ok(f.a.current.history.some(h=>fails?h.type==='tool_error'&&h.error.includes('SETTLED_ERROR'):h.type==='tool_result'&&h.result.receipt==='SETTLED_ONCE'));
+ assert.equal(f.starts,1);
+});
+test('session counts queued requests until actual response flush completes',async()=>{
+ const child=new EventEmitter();child.stdout=new PassThrough();child.stderr=new PassThrough();let flush;child.stdin=new Writable({write(_chunk,_encoding,callback){flush=callback;}});child.kill=()=>{};
+ const s=new CodexAppSession({executable:'fixture',env:{},spawnFn:()=>child,onRequest:async()=>({settled:true})});
+ s.receive({id:1,method:'item/tool/call',params:{}});assert.equal(s.pendingRequests,1);await tick();assert.equal(s.pendingRequests,1);flush();await s.queue;assert.equal(s.pendingRequests,0);s.close();
+});

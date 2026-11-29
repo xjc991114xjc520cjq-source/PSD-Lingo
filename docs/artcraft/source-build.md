@@ -104,3 +104,8 @@ work/vector-source-ci-fixtures-final.log自然退出1：fmt、严格Clippy及文
 ### 0007 当前候选完整门禁与冻结产物
 
 `work/vector-faux-source-ci-capture-final.log` 退出0，13步骤全部通过；主test阶段18271通过/0失败/20忽略。11文件补丁 SHA256 `45efb4fd4f4af04221a6559095359f3f03673f361a6521681396e0c783f80a9d`，隔离源码树 `64d68018862c03858ec761a85615a1ce420cf49a`，正反向字节重放通过。使用既有 GNU 工具链、LIBRARY_PATH 与 TEMP 设置后 `cargo build -p vectorcraft-cli` 退出0，冻结产物 `D:/PSD-Lingo/work/artcraft-tested/vectorcraft-0007-db861706.exe`，SHA256 `DB8617062E5C8722FA2685B4C50E922000AC5DE4C13D1E310FAEE0F61D50979A`。自有格式伪斜体、产品原位修改及字体需求组合真实UI/原生复验通过。AI外部编辑数据伪斜体仍告警且专项退出1，不能作为该格式通过。详见2026-11-28-vector-template-appearance记录；正式安装与原Adobe路径未替换。
+
+
+### PhotoCraft 0018 精确 OpenType 特性持久化
+
+基于0017的1fae834，源码提交a87eba7；补丁0018-exact-opentype-features.patch，三处文字源码/测试改动，无新依赖。公开Photoshop字段继续写入，以经校验的PhotoCraftOpenTypeFeatures补足精确列表/数值/顺序，旧命名Txt2键集合不变。GNU 1.95.0 构建photocraft-cli退出0。冻结photocraft-0018-1b3610ed.exe，SHA256 1B3610EDB5C6A76F2E4603326405834BE551FD07D6844E35BBDF7CD226DAC36C。text 349通过/5忽略；IO语料1325通过/12忽略；严格text all-targets Clippy与text wasm32编译通过。14种真实PSD/PSB特性完整snapshot与保存重开像素通过，work/evidence/features-1795945452652/verified.json。不把这一组局部门禁当整份源码全workspace CI，不代表Adobe读写或客户整批验收。

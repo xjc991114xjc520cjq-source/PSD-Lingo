@@ -1,0 +1,165 @@
+From a87eba71c2ebea73e2b4566d66ec3d9762922e5a Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Sun, 29 Nov 2026 17:43:38 +0800
+Subject: [PATCH] fix: preserve exact OpenType features across PSD and PSB
+ saves
+
+---
+ crates/text/src/psd/build.rs  |  7 ++++++
+ crates/text/src/psd/import.rs | 26 +++++++++++++++++++++-
+ crates/text/src/tests.rs      | 42 ++++++++++++++++++++++++++++++-----
+ 3 files changed, 69 insertions(+), 6 deletions(-)
+
+diff --git a/crates/text/src/psd/build.rs b/crates/text/src/psd/build.rs
+index 84edf09..060467b 100644
+--- a/crates/text/src/psd/build.rs
++++ b/crates/text/src/psd/build.rs
+@@ -18,6 +18,10 @@ fn fill_color(c: &Color) -> (i64, Vec<E>) {
+     }
+ }
+ 
++fn exact_features(s: &CharStyle) -> E {
++    E::Array(s.features.iter().map(|f| E::Dict(vec![("Tag".into(), E::String(f.tag.clone())), ("Value".into(), E::Int(i64::from(f.value)))])).collect())
++}
++
+ pub(crate) fn style_sheet_data(s: &CharStyle, font: usize, k: f32) -> E {
+     let (color_type, values) = fill_color(&s.color);
+     let mut opentype: Vec<(String, E)> = OPENTYPE_KEYS
+@@ -30,6 +34,8 @@ pub(crate) fn style_sheet_data(s: &CharStyle, font: usize, k: f32) -> E {
+         // FontSet carries the PostScript identity. Keep the engine's explicit face label too:
+         // a PS name alone cannot round-trip arbitrary or localized subfamily strings.
+         ("PhotoCraftFontStyle".into(), E::String(s.font_style.clone())),
++        // Preserve exact extra tags/values beyond Photoshop's named toggles.
++        ("PhotoCraftOpenTypeFeatures".into(), exact_features(s)),
+         ("FontSize".into(), real(s.size_pt / k)),
+         ("FauxBold".into(), E::Bool(s.faux_bold)),
+         ("FauxItalic".into(), E::Bool(s.faux_italic)),
+@@ -246,6 +252,7 @@ fn txt2_style_runs(layer: &TextLayer, base: &E, fonts: &mut Vec<E>, dpi: f32, se
+         }
+         let sets = (0..20).filter(|n| feature(&format!("ss{:02}", n + 1)) == Some(true)).fold(0i64, |m, n| m | 1 << n);
+         style.set(TXT2_STYLISTIC_SETS, E::Int(sets));
++        style.set("PhotoCraftOpenTypeFeatures", exact_features(s));
+         style.set("11", E::Int(txt2_mode(s)));
+         run.set("1", E::Int(n));
+         out.push(run);
+diff --git a/crates/text/src/psd/import.rs b/crates/text/src/psd/import.rs
+index f5a346c..332c700 100644
+--- a/crates/text/src/psd/import.rs
++++ b/crates/text/src/psd/import.rs
+@@ -226,11 +226,32 @@ pub const TXT2_FEATURES: [(&str, &str); 7] = [("20", "calt"), ("23", "frac"), ("
+ /// (`ss01`..`ss20`).
+ pub const TXT2_STYLISTIC_SETS: &str = "85";
+ 
++// Exact fork metadata complements the public Photoshop feature fields.
++fn exact_features(value: &E) -> Option<Vec<photocraft_doc::text::FontFeature>> {
++    let items = value.as_array()?;
++    let mut tags = std::collections::HashSet::new();
++    items
++        .iter()
++        .map(|item| {
++            let tag = item.get("Tag")?.as_str()?;
++            let value = u16::try_from(item.get("Value")?.as_i64()?).ok()?;
++            if tag.len() != 4 || !tag.bytes().all(|b| b.is_ascii_graphic()) || !tags.insert(tag.to_string()) {
++                return None;
++            }
++            Some(photocraft_doc::text::FontFeature { tag: tag.to_string(), value })
++        })
++        .collect()
++}
++
+ /// Sets in `style` the OpenType features a `Txt2` style dictionary turns on ([`TXT2_FEATURES`]
+ /// and the Stylistic Sets mask). A feature the style already sets keeps its value. A flag that is
+ /// off changes nothing, except Contextual Alternates: shapers apply `calt` by default, Photoshop
+ /// only when it is on (its default is off), so off is written as `calt` 0.
+ fn add_txt2_features(style: &mut CharStyle, txt2_style: &E) {
++    if let Some(exact) = txt2_style.get("PhotoCraftOpenTypeFeatures").and_then(exact_features) {
++        style.features = exact;
++        return;
++    }
+     let mut set = |tag: String, value: u16| {
+         if !style.features.iter().any(|f| f.tag == tag) {
+             style.features.push(photocraft_doc::text::FontFeature { tag, value });
+@@ -596,6 +617,9 @@ pub(crate) fn char_style(base: &[Option<&E>], d: &E, fonts: &[String], k: f32) -
+             s.features.push(photocraft_doc::text::FontFeature { tag: tag.to_string(), value: 1 });
+         }
+     }
++    if let Some(exact) = g("PhotoCraftOpenTypeFeatures").and_then(exact_features) {
++        s.features = exact;
++    }
+     s.kerning = if flag("AutoKerning") == Some(false) { Kerning::Off } else { Kerning::Metrics };
+     s.kern = numk("Kerning", 1.0).unwrap_or(0.0);
+     s.caps = match g("FontCaps").and_then(E::as_i64) {
+@@ -825,4 +849,4 @@ mod sparkit_face_label_tests {
+         assert_eq!(decoded.size_pt, source.size_pt);
+         assert_eq!(decoded.color, source.color);
+     }
+-}
++}
+diff --git a/crates/text/src/tests.rs b/crates/text/src/tests.rs
+index 8819380..bac6cff 100644
+--- a/crates/text/src/tests.rs
++++ b/crates/text/src/tests.rs
+@@ -1853,11 +1853,10 @@ fn psd_round_trips_antialias_opentype_and_warp() {
+     }
+ }
+ 
+-/// EngineData only maps Photoshop's `OldStyle` bool to `onum`. Other Numerals tags (`lnum` /
+-/// `pnum` / `tnum`) stay in `.pcraft` until a Photoshop-authored PSD oracle exists — we do not
+-/// invent EngineData keys or copy figure-style tables from GPL editors (AGENTS.md clean-room).
++/// Native Photoshop keys still only map OldStyle. The namespaced exact list retains
++/// unsupported numeral tags for PhotoCraft without inventing Photoshop figure-style tables.
+ #[test]
+-fn psd_engine_data_keeps_only_oldstyle_among_numeral_tags() {
++fn psd_engine_data_keeps_numeral_tags_in_namespaced_extension() {
+     let style = CharStyle {
+         font_family: "Inter".into(),
+         size_pt: 20.0,
+@@ -1870,7 +1869,7 @@ fn psd_engine_data_keeps_only_oldstyle_among_numeral_tags() {
+     let runs = back.char_runs();
+     let mut got: Vec<&str> = runs[0].style.features.iter().map(|f| f.tag.as_str()).collect();
+     got.sort_unstable();
+-    assert_eq!(got, ["onum"]);
++    assert_eq!(got, ["lnum", "onum", "pnum", "tnum"]);
+ }
+ 
+ /// A legacy-signature `TySh` (#1469): zero PointBase, `bounds` (the layout box) and `boundingBox`
+@@ -3918,3 +3917,36 @@ fn vertical_path_decoration_clipping_and_warp() {
+     assert!(!rect.is_empty(), "clipped vertical decoration must draw");
+     assert!(rect.y0 >= 19 && rect.y1 <= 61, "decoration bounds should be within clipped range: {rect:?}");
+ }
++
++#[test]
++fn sparkit_exact_opentype_settings_survive_engine_data_and_txt2() {
++    let cases: &[&[(&str, u16)]] = &[
++        &[],
++        &[("tnum", 1), ("lnum", 1)],
++        &[("ss02", 1), ("calt", 0)],
++        &[("swsh", 1), ("frac", 1)],
++        &[("ss01", 1)],
++        &[("calt", 1)],
++        &[("salt", 2), ("tnum", 0)],
++    ];
++    for settings in cases {
++        let features: Vec<FontFeature> = settings.iter().map(|(tag, value)| FontFeature { tag: (*tag).into(), value: *value }).collect();
++        let original = styled("office 123 ->", CharStyle { features: features.clone(), ..Default::default() });
++        for dpi in [72.0, 144.0] {
++            let tysh = with_text_index(&crate::psd::build_tysh(&original, dpi, None), 0);
++            let mut reopened = crate::psd::text_layer_from_tysh(&tysh, dpi).unwrap();
++            assert_eq!(reopened.char_runs()[0].style.features, features, "EngineData {settings:?}");
++            let txt2 = crate::psd::parse_txt2(&crate::psd::build_txt2(&[(0, &original)], None)).unwrap();
++            crate::psd::apply_txt2(&mut reopened, &tysh, &txt2);
++            assert_eq!(reopened.char_runs()[0].style.features, features, "Txt2 {settings:?}");
++            // A second edited save must replace the private list, including clearing it.
++            reopened.runs[0].style.features.clear();
++            reopened.sync_summary();
++            let tysh = with_text_index(&crate::psd::build_tysh(&reopened, dpi, None), 0);
++            let txt2 = crate::psd::parse_txt2(&crate::psd::build_txt2(&[(0, &reopened)], None)).unwrap();
++            let mut cleared = crate::psd::text_layer_from_tysh(&tysh, dpi).unwrap();
++            crate::psd::apply_txt2(&mut cleared, &tysh, &txt2);
++            assert!(cleared.char_runs()[0].style.features.is_empty());
++        }
++    }
++}
+-- 
+2.56.0.windows.4
+

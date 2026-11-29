@@ -319,3 +319,18 @@ test('maker initialization wrapper preserves original error code and actual star
   f.a.start({request:'start',codexProject:{key:'p',projectId:'p',directory:'C:/project'}});await f.a.runPromise;const event=f.a.current.history.find(h=>h.type==='assistant_error');assert.equal(event.nativePhase,stage);assert.equal(event.code,'CODEX_PROCESS_EXIT');assert.equal(turns,0);assert.equal(closed,1);
  }
 });
+
+test('resume excludes historical turns and a closed resume never starts fallback work',async t=>{
+ let calls=0,turns=0;
+ const f=await fixture(t,async()=>{turns++;},undefined,{createSession:options=>{
+   let app;app={closed:false,queue:Promise.resolve(),initialize:async()=>{},close(){this.closed=true;},request:async(method,params)=>{
+    if(method==='config/read')return {config:{}};
+    if(method==='thread/start'){calls++;return {thread:{id:'large-thread'}};}
+    if(method==='thread/resume'){assert.equal(params.excludeTurns,true);app.closed=true;app.closeError=Object.assign(Error('oversized resume frame'),{code:'CODEX_FRAME_TOO_LARGE'});throw app.closeError;}
+    if(method==='turn/start'){queueMicrotask(()=>{options.onEvent('item/completed',{threadId:'large-thread',item:{type:'agentMessage',text:JSON.stringify(complete)}});options.onEvent('turn/completed',{threadId:'large-thread',turn:{id:'turn',status:'completed'}});});return {turn:{id:'turn'}};}
+    throw Error(method);
+   }};return app;
+ }});
+ f.a.start({request:'Preserve original task'});await f.a.runPromise;closeNativeTask(f.a.current);f.a.followUp('Continue');await f.a.runPromise;
+ assert.equal(calls,1);assert.equal(f.a.current.status,'failed');assert.match(f.a.current.error,/oversized resume frame/);assert.equal(f.a.current.history.some(h=>h.type==='native_session_fallback'),false);
+});

@@ -29,3 +29,18 @@ test('cancellation closes pending initialization and never launches an alternati
  const pending=startCodexSession({executable:'current'},{signal:controller.signal,validate:async()=>{},discover:()=>assert.fail('No fallback after cancellation'),createSession:()=>{let reject;return {initialize:()=>new Promise((_r,j)=>{reject=j;queueMicrotask(()=>controller.abort(Error('cancelled')));}),close(){closed++;reject?.(Error('closed'));}};}});
  await assert.rejects(pending,/cancelled/);assert.ok(closed>0);
 });
+
+test('transport bounds individual JSON frames rather than a coalesced chunk',async()=>{
+ const child=childFixture(),events=[];
+ const app=new CodexAppSession({executable:'fixture',env:{},spawnFn:()=>child,onEvent:(m,p)=>events.push([m,p])});
+ const line=JSON.stringify({method:'fixture',params:{text:'x'.repeat(17*1024*1024)}})+'\n';
+ child.stdout.emit('data',line+line);
+ assert.equal(app.closed,false);assert.equal(events.length,2);app.close();
+});
+test('oversized fragmented frame closes with the original cause and clears pending requests',async()=>{
+ const child=childFixture();const app=new CodexAppSession({executable:'fixture',env:{},spawnFn:()=>child});
+ const pending=app.request('thread/resume',{threadId:'fixture'});
+ child.stdout.emit('data','x'.repeat(17*1024*1024));child.stdout.emit('data','x'.repeat(17*1024*1024));
+ await assert.rejects(pending,{code:'CODEX_FRAME_TOO_LARGE'});
+ await assert.rejects(app.request('thread/start',{}),{code:'CODEX_FRAME_TOO_LARGE'});assert.equal(app.pending.size,0);
+});

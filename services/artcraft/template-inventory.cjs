@@ -3,13 +3,15 @@ const fs=require('node:fs/promises'),path=require('node:path');
 const {persistent,placement,mappedBox,multiply}=require('./native-text.cjs');
 const identity=[1,0,0,0,1,0,0,0,1];
 const styles=runs=>({textStyleRange:runs.map(r=>({from:r.start,to:r.end,textStyle:{engineStyle:structuredClone(r.style),fontPostScriptName:r.style.postscript_name||r.style.font_family,fontName:r.style.font_family,fontStyleName:r.style.font_style,size:r.style.size_pt,tracking:r.style.tracking,syntheticItalic:r.style.faux_italic,syntheticBold:r.style.faux_bold}}))});
-async function inventory(doc,{deep=false,boardIds,signal}={}){
- const root=await doc.inspect(),objects=[],issues=[];let count=0,documents=0;
+async function inventory(doc,{deep=false,boardIds,signal}={},openedMetadata){
+ const root=openedMetadata||await doc.inspect(),objects=[],issues=[];let count=0,documents=0;
  if(root.engine!=='photocraft'||!['PSD','PSB'].includes(root.format)||root.bitsPerChannel!==8||root.colorMode!==3)throw Error('PhotoCraft 模板扫描需要8位RGB PSD/PSB');
  function check(){signal?.throwIfAborted();if(doc.warnings.length)throw Error('模板原生读取存在格式差异：'+doc.warnings.join('；'));}
  async function visit(steps,matrix,inheritedBoard,inheritedVisible,depth){
   check();if(depth>6||++documents>512)throw Error('模板智能对象层级或数量超过扫描边界');
-  const metadata=await doc.inspect(),ids=persistent(metadata),text=new Map(metadata.layers.map(l=>[l.id,l]));
+  // No native edit occurs between open, root validation and this visit. Nested
+  // smart documents still inspect their own active document after editContents.
+  const metadata=depth===0?root:await doc.inspect(),ids=persistent(metadata),text=new Map(metadata.layers.map(l=>[l.id,l]));
   // The native listing includes stored-content bounds for groups; inspect.bounds
   // only describes an individual cached surface. Neither is a final effect extent.
   const listed=await doc.session.execute('layer.list',{flat:true}),bounds=new Map(listed.layers.map(n=>[n.id,n.bounds]));
@@ -36,7 +38,7 @@ async function inventory(doc,{deep=false,boardIds,signal}={}){
 }
 function createInventoryReader({workflow}){
  return async(file,options={})=>{const w=typeof workflow==='function'?workflow():workflow,doc=await w.document('photocraft',file);
-  try{await doc.open(file);const result=await inventory(doc,options);if(options.image){const output=path.join(doc.directory,'template-reference.jpg');await doc.exportImage(output);require('./raster-warnings.cjs').assertRasterWarnings(doc.exportWarnings,'jpg');await fs.copyFile(output,options.image);}await doc.verifySource();return result;}finally{doc.close();}
+  try{const metadata=await doc.open(file);const result=await inventory(doc,options,metadata);if(options.image){const output=path.join(doc.directory,'template-reference.jpg');await doc.exportImage(output);require('./raster-warnings.cjs').assertRasterWarnings(doc.exportWarnings,'jpg');await fs.copyFile(output,options.image);}await doc.verifySource();return result;}finally{doc.close();}
  };
 }
 module.exports={inventory,createInventoryReader};

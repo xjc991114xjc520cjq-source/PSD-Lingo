@@ -85,7 +85,7 @@ function assemblyFixture(fail=false){
  doc.duplicate=()=>staging;
  function Descriptor(){}Descriptor.prototype.putReference=Descriptor.prototype.putEnumerated=Descriptor.prototype.putBoolean=function(){};
  function Reference(){}Reference.prototype.putIdentifier=Reference.prototype.putClass=Reference.prototype.putEnumerated=function(){};
- const c=vm.createContext({app:{activeDocument:doc},ElementPlacement:{PLACEATBEGINNING:'first'},SaveOptions:{DONOTSAVECHANGES:'no'},DialogModes:{NO:'no'},bounds:l=>l.box,unlock:()=>{unlocked++;return [];},relock:()=>{},sid:s=>s,ActionDescriptor:Descriptor,ActionReference:Reference,enc:JSON.stringify,executeAction(op){if(op==='make'){if(fail)throw Error('native grouping failed');const group={id:500,typename:'LayerSet',parent:staging,layers:staging.layers.slice()};for(const l of group.layers)l.parent=group;staging.layers=[group];staging.activeLayer=group;}}});
+ const c=vm.createContext({app:{activeDocument:doc},ElementPlacement:{PLACEATBEGINNING:'first'},SaveOptions:{DONOTSAVECHANGES:'no'},DialogModes:{NO:'no'},bounds:l=>l.box,tplPixelBox:l=>l.box,unlock:()=>{unlocked++;return [];},relock:()=>{},sid:s=>s,ActionDescriptor:Descriptor,ActionReference:Reference,enc:JSON.stringify,executeAction(op){if(op==='make'){if(fail)throw Error('native grouping failed');const group={id:500,typename:'LayerSet',parent:staging,layers:staging.layers.slice()};for(const l of group.layers)l.parent=group;staging.layers=[group];staging.activeLayer=group;}}});
  vm.runInContext(require('../sku-template-native.cjs').placementNative,c);c.tplCapture=()=>[];c.tplVerify=()=>{};
  return {c,doc,root,staging,closed:()=>closed,unlocked:()=>unlocked};
 }
@@ -239,4 +239,10 @@ test('shared approved template plan emits nested gift slots in their local docum
  const catalog={digest:'assets',assets:[{name:'蓝键帽',path:'/blue.png',fingerprint:'blue'},{name:'鼠标垫',path:'/mat.png',fingerprint:'mat'}]},before=JSON.stringify(f);
  const result=buildTemplatePlan(f.scan,f.mapping,f.args,mappingRecords(f.mapping),catalog),gift=result.productTemplate.requests[0].actions.find(a=>a.mode==='gift-replace');
  assert.deepEqual(gift.templateSlots.map(s=>s.cell),[[0,0,200,100],[213,0,187,100]]);assert.deepEqual(gift.templateSlots.map(s=>s.imageBox),[[100,10,71,59],[350,10,66,56]]);assert.equal(gift.reference.cell,'F1');assert.equal(gift.gifts[0].asset.fingerprint,'blue');assert.deepEqual(gift.steps,objects[0].steps);assert.deepEqual(result.productTemplate.decisions,f.args);assert.equal(JSON.stringify(f),before);assert.deepEqual(JSON.parse(JSON.stringify(result)).productTemplate.requests[0].actions.find(a=>a.mode==='gift-replace'),JSON.parse(JSON.stringify(gift)));
+});
+
+test('template adjustments remain in the copied root but cannot be laid out as independent pixels',()=>{
+ const f=fixture(),root=f.scan.templateInventory.objects.find(o=>o.id==='0');f.scan.templateInventory.objects.push({id:'0.9',name:'Curves',kind:'adjustment',nativeKind:'LayerKind.CURVES',box:[0,0,100,100],localBox:[0,0,100,100],boundsExact:false,layoutEligible:false,steps:[{path:[0,9],name:'Curves'}],nativePath:[0,9]});
+ const result=plan(f);assert.equal(result.productTemplate.requests[0].root.id,root.id);assert.ok(!result.productTemplate.requests[0].actions.some(a=>a.objectId==='0.9'));
+ f.args.layout.push({objectId:'0.9',x:0,y:0,anchorX:0,anchorY:0});assert.throws(()=>plan(f),/不能独立排版/);
 });

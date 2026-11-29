@@ -141,11 +141,11 @@ test('explicit template upright appearance does not replace real fonts or bold r
 });
 
 test('gift alignment reference is a retained own-group object, not deleted gift content or price',()=>{
- const f=fixture();const ref={id:'0.0.1',kind:'pixel',nativePath:[0,0,1],steps:[{path:[0,0,1]}]};f.objects.push(ref);f.config.contentObjectIds=['0.0.0'];f.config.alignmentReferenceId=ref.id;assert.deepEqual(giftAction(f).alignmentReferencePath,[0,0,1]);f.config.alignmentReferenceId='0.0.0';assert.throws(()=>giftAction(f),/对齐参照/);f.config.alignmentReferenceId='0.2';assert.throws(()=>giftAction(f),/对齐参照/);
+ const f=fixture();const ref={id:'0.0.1',kind:'pixel',box:[0,0,10,20],nativePath:[0,0,1],steps:[{path:[0,0,1]}]};f.objects.push(ref);f.config.contentObjectIds=['0.0.0'];f.config.alignmentReferenceId=ref.id;assert.deepEqual(giftAction(f).alignmentReferencePath,[0,0,1]);f.config.alignmentReferenceId='0.0.0';assert.throws(()=>giftAction(f),/对齐参照/);f.config.alignmentReferenceId='0.2';assert.throws(()=>giftAction(f),/对齐参照/);
 });
 
 test('whole gift reading group displacement requires retained objects, preserving backgrounds and prototype identity',()=>{
- const f=fixture();f.objects.push({id:'0.0.1',kind:'pixel',nativePath:[0,0,1],steps:[{path:[0,0,1]}]});f.config.contentObjectIds=['0.0.0'];f.config.readingObjectIds=['0.0.1'];f.config.readingOffset=[0,6];const a=giftAction(f);assert.deepEqual(a.readingPaths,[[0,0,1]]);assert.deepEqual(a.readingOffset,[0,6]);assert.equal(a.prototypePath.join('.'),'0.0.0');f.config.readingObjectIds=['0.0.0'];assert.throws(()=>giftAction(f),/阅读组/);f.config.readingObjectIds=[];assert.throws(()=>giftAction(f),/整组视觉位移/);
+ const f=fixture();f.objects.push({id:'0.0.1',kind:'pixel',box:[0,0,10,20],nativePath:[0,0,1],steps:[{path:[0,0,1]}]});f.config.contentObjectIds=['0.0.0'];f.config.readingObjectIds=['0.0.1'];f.config.readingOffset=[0,6];const a=giftAction(f);assert.deepEqual(a.readingPaths,[[0,0,1]]);assert.deepEqual(a.readingOffset,[0,6]);assert.equal(a.prototypePath.join('.'),'0.0.0');f.config.readingObjectIds=['0.0.0'];assert.throws(()=>giftAction(f),/阅读组/);f.config.readingObjectIds=[];assert.throws(()=>giftAction(f),/整组视觉位移/);
 });
 
 
@@ -167,4 +167,14 @@ test('three nested gifts sort local images and separator cuts independently of c
  const baseline=giftAction(f).templateSlots;assert.deepEqual(baseline.map(s=>s.cell),[[0,0,200,100],[213,0,187,100],[413,0,187,100]]);
  for(const o of f.objects){o.steps=[{path:[2]},...o.steps];if(o.box){o.localBox=[...o.box];const [x,y,w,h]=o.box;o.box=[1000-x-w,800-y-h,w,h];}}
  assert.deepEqual(giftAction(f).templateSlots,baseline);assert.deepEqual(baseline.map(s=>s.imagePath),[[0,0,1],[0,0,3],[0,0,7]]);
+});
+
+test('adjustment envelopes including legacy pixel classification never become gift image slots or alignment targets',()=>{
+ const f=multiGiftFixture(),baseline=giftAction(f),image=f.objects.find(o=>o.kind==='smart'||o.kind==='pixel');
+ for(const extra of [{kind:'adjustment',nativeKind:'Adjustment'},{kind:'pixel',nativeKind:'LayerKind.CURVES'},{kind:'pixel',boundsExact:false}]){
+  const adjustment={...image,id:'0.0.99',nativePath:[0,0,99],steps:[{path:[0,0,99],name:'effect'}],box:[0,0,400,100],localBox:[0,0,400,100],...extra};f.objects.push(adjustment);
+  assert.deepEqual(giftAction(f).templateSlots,baseline.templateSlots);
+  const bad={...f,config:{...f.config,alignmentReferenceId:adjustment.id}};assert.throws(()=>giftAction(bad),/对齐参照/);
+  f.objects.pop();
+ }
 });

@@ -1,3 +1,4 @@
+const {hasExactGeometry}=require('./sku-template-object-geometry.cjs');
 // Preserve the relationships of the supplied template; no model call or artwork resampling.
 function priceAnchor(object, groups, objects, fallback) {
  const group=(groups||[]).flatMap(g=>g.items||[]).find(i=>i.objectIds.includes(object.id));
@@ -15,7 +16,7 @@ function footerPlacement(frame, placement, objects){
  const bottom=frame[1]+frame[3],tolerance=Math.max(2,Math.min(3,frame[3]*.002));
  // Close only a tiny existing bottom seam by translating the complete footer.
  // A large background bleed outside the canvas is not a panel edge.
- const edges=objects.filter(o=>o.visible!==false&&o.kind==='pixel'&&o.steps.length===1)
+ const edges=objects.filter(o=>o.visible!==false&&o.kind==='pixel'&&hasExactGeometry(o)&&o.steps.length===1)
   .map(o=>o.localBox||o.box).filter(b=>b[2]>=frame[2]*.65&&b[1]>=frame[1]+frame[3]*.65&&bottom-b[1]-b[3]>0&&bottom-b[1]-b[3]<=tolerance);
  const seam=edges.length?Math.min(...edges.map(b=>bottom-b[1]-b[3])):0;
  nativeFrame[1]-=seam;

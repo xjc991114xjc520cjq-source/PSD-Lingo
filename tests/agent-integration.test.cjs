@@ -18,6 +18,14 @@ test('follow-up checks output again before appending attachments or user history
  const result=await f.invoke('agent-followup',{text:'Continue',fileIds:[]});assert.equal(result.ok,false);assert.match(result.error,/不存在或不可写/);assert.equal(JSON.stringify(f.last.history),before);
 });
 async function finished(f){for(let n=0;n<600;n++){if(f.last&&['completed','failed','stopped'].includes(f.last.status))return;await new Promise(r=>setTimeout(r,5));}throw Error('task did not finish');}
+test('attachment typo is rejected before renderer; exact suggested ID imports once and retires pre-execution errors',async t=>{
+ const f=await fixture(t),source=path.join(f.directory,'source.ai');await fs.writeFile(source,'not opened by renderer fixture');
+ const picked=await f.invoke('agent-files',{paths:[source]});const correct=picked.value[0].id,typo='wrong-'+correct;
+ let stage=0;f.steps.shift=()=>{stage++;if(stage<=2)return {kind:'tool',tool:'import_source',message:'Import',arguments:JSON.stringify({fileId:typo}),questions:[]};if(stage===3){const hint=f.last.history.findLast(h=>h.type==='tool_error').availableAttachments[0];assert.equal(hint.fileId,correct);return {kind:'tool',tool:'import_source',message:'Correct ID',arguments:JSON.stringify({fileId:hint.fileId}),questions:[]};}};
+ await f.invoke('agent-start',{request:'Import attached source',fileIds:[correct]});await finished(f);
+ assert.equal(f.last.status,'completed',f.last.error);assert.equal(f.last.history.filter(h=>h.type==='tool_error').length,2);
+ const commands=f.commands.filter(c=>c.tool==='import_source');assert.equal(commands.length,1);assert.equal(commands[0].args.path,source);
+});
 test('midflight folder and output additions interrupt planning and continue with preserved current-task context',async t=>{
  for(const kind of ['folder','output'])await t.test(kind,async t=>{
   let cancelCount=0,settle,ready;const waiting=new Promise(resolve=>ready=resolve),f=await fixture(t,{cancelAi:()=>cancelCount++,onCommand:async data=>{assert.equal(data.tool,'auto_bind');ready();return new Promise(resolve=>settle=resolve);}});

@@ -34,6 +34,7 @@ test('single-board design repair does not expand to another same-name board',asy
 test('native JPEG scripts retain board identity on their actual per-board receipts',()=>{
  const vm=require('node:vm'),{file,records}=fixture(),boards=deliveryBoardsFor(file,records),files=new Map();
  function File(p){if(files.has(p))return files.get(p);this.fsName=p;this.name=p.split("/").pop();this.parent={fsName:p.includes("/")?p.slice(0,p.lastIndexOf("/")):"."};this.exists=false;this.length=0;files.set(p,this);}
+ File.prototype.rename=function(name){const target=new File(this.parent.fsName+'/'+name);if(target.exists)return false;target.exists=this.exists;target.length=this.length;this.exists=false;this.length=0;return true;};
  function Folder(p){this.fsName=p;this.exists=true;this.create=()=>true;}
  const save=f=>{f.exists=true;f.length=100;};
  const ai={rect:()=>[0,110,330,0],File,Folder,ExportOptionsJPEG:function(){},ExportType:{JPEG:1}},a={artboards:[{name:'Same',artboardRect:[0,110,160,10]},{name:'Same',artboardRect:[210,80,330,0]}],exportFile:save};a.artboards.setActiveArtboardIndex=i=>{a.selected=i;};vm.createContext(ai);vm.runInContext(require('../illustrator-delivery.cjs').nativeDelivery,ai);const ar=ai.deliveryJpegs(a,boards,'fixture.ai');assert.deepEqual(Array.from(ar.boards,b=>b.boardKey),['id:1','id:2']);assert.deepEqual(Array.from(ar.boards,b=>b.index),[0,1]);

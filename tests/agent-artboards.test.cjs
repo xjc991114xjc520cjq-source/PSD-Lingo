@@ -35,3 +35,14 @@ test('artboard export reuses native work without overwriting another result, ver
  await fs.writeFile(first.boards[0].image,'changed proof');await assert.rejects(operate({...input,action:'verify'},task),/交付文件已变化/);await assert.rejects(operate(input,task),/未覆盖/);assert.equal(await fs.readFile(first.boards[0].image,'utf8'),'changed proof');
  await assert.rejects(operate({...input,action:'verify'},{...task,id:'task-two'}),/缓存已失效/);const second=await operate(input,{...task,id:'task-two'});assert.equal(nativeRuns,2);assert.notEqual(second.output,first.output);await fs.writeFile(source,'source changed');await assert.rejects(operate(input,task),/source fingerprint/);
 });
+
+test('native operation paths stay flat while task caches remain isolated and restorable',async()=>{
+ const root=path.resolve('work','long-profile-'+'x'.repeat(80),'artboard-compositions'),dirs=[];
+ const deps={directory:()=>root,visual:async()=>({}),run:async({directory,prepared})=>{dirs.push(directory);return prepared||{boards:[{name:'One',boardId:1,box:[0,0,10,10]}]};}};
+ let op=createArtboardOperations(deps);const input={source:{path:'source.ai',fingerprint:'hash'},plan:{},action:'preview'};
+ await op(input,{id:'first'});const saved=JSON.parse(JSON.stringify(op.capture('first')));await op(input,{id:'second'});
+ assert.equal(saved.cache.length,1);assert.equal(op.capture('second').cache.length,1);
+ op=createArtboardOperations(deps);op.restore(saved);await op(input,{id:'first'});
+ assert.equal(op.capture('first').cache.length,1);assert.equal(new Set(dirs).size,3);
+ for(const d of dirs){assert.equal(path.dirname(d),root);assert.match(path.basename(d),/^op-[a-f0-9-]{36}$/);assert(d.length<root.length+41);}
+});

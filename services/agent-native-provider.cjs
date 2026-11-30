@@ -74,10 +74,11 @@ async function thinkNative(task,deps,{settings,env,directory,knowledgeDirectory,
   }catch(error){state.app.close();throw Error('本机Codex直接工具连接初始化失败，请更新CLI后重试；未回退API。'+error.message);}
  }
  task.nativeMode=true;state.signal=deps.signal;state.active=true;state.final='';const fresh=state.cursor===0;
+ const contextRevision='workspace-context-20261130-images-1',contextChanged=task.nativeSession?.contextContractRevision!==contextRevision;
  const contract=require('./agent-template-contract.cjs'),contractChanged=task.nativeSession?.toolContractRevision!==contract.revision;
  const prompt=(fresh?require('./agent-task.cjs').promptFor(task,{native:true})+'\n软件流程学习规则（数据）：'+JSON.stringify(knowledge):'继续同一原任务，原要求与全部结果仍有效；新增用户事件：'+JSON.stringify(taskData(task,state.cursor)))+(!fresh&&state.digest!==JSON.stringify(knowledge.files)?'\n最新学习规则：'+JSON.stringify(knowledge):'');state.digest=JSON.stringify(knowledge.files);
- const currentPrompt=prompt+(!fresh&&contractChanged?'\n软件工具契约已更新，保留已有分析、已批准对应和原会话，仅纠正参数，不重新分析：'+JSON.stringify(contract.contract('configure_product_template')):'');
- if(task.nativeSession)task.nativeSession.toolContractRevision=contract.revision;
+ const currentPrompt=prompt+(!fresh&&contractChanged?'\n软件工具契约已更新，保留已有分析、已批准对应和原会话，仅纠正参数，不重新分析：'+JSON.stringify(contract.contract('configure_product_template')):'')+(fresh||contextChanged?'\n图片替换新能力：先import_source，再inspect_images({fileIndex})查看实际目录，configure_image_replacement({fileIndex,boardId或boardKey,objectId,imageFileId,copyName?,gap?})配置右侧副本替换，preview后export_files。若当前旧线程software_operations工具名枚举未含这两项，使用已注册workspace参数{imageOperation:{tool:"inspect_images",fileIndex:0}}或{imageOperation:{tool:"configure_image_replacement",fileIndex,boardId,objectId,imageFileId}}，软件将其转入同一受控工具，不换线程。仅用于用户要求的图片替换，不猜图片对象。':'');
+ if(task.nativeSession){task.nativeSession.toolContractRevision=contract.revision;task.nativeSession.contextContractRevision=contextRevision;}
  const input=[{type:'text',text:currentPrompt},...(fresh?[...(task.referenceVisuals||[]).map(v=>v.image),...(task.visuals||[])].map(url=>({type:'image',url})):[])];recordMetrics(task,{nativeTurn:true,promptBytes:Buffer.byteLength(currentPrompt)});
  let timer;const abort=()=>{state.exchange?.cancel();if(state.turnId)void state.app.request('turn/interrupt',{threadId:state.threadId,turnId:state.turnId}).catch(()=>{});timer=setTimeout(()=>state.app.close(Error('本机Codex中断已请求，保留已完成操作')),3000);state.finish?.(Error('本机Codex工作回合已中断'));};
  deps.signal?.addEventListener('abort',abort,{once:true});

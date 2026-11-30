@@ -32,7 +32,9 @@ function createArtboardOperations({run,directory,requireOutput,visual=artboardVi
   if(input.action==='verify'&&!delivered.has(key))throw Error('画板尚未导出');
   if(input.action==='export')await requireOutput(task.outputDirectory);
   // run revalidates the imported fingerprint even when reusing a prepared copy.
-  const result=await run({source:input.source,plan:input.plan,directory:path.join(directory(),task.id,key,crypto.randomUUID()),prepared:entry,previewBoardIds,reusableBoards:[...boardWork.values()].filter(r=>r.scope===scope),onProgress:progress});
+  // Scope and plan identity live in the cache/receipts, not nested native paths.
+  // Adobe's File API cannot reliably write manifests below legacy deep paths.
+  const result=await run({source:input.source,plan:input.plan,directory:path.join(directory(),'op-'+crypto.randomUUID()),prepared:entry,previewBoardIds,reusableBoards:[...boardWork.values()].filter(r=>r.scope===scope),onProgress:progress});
   if(result?.uncertain||require('./agent-operation-result.cjs').operationFailure(result))return result;
   for(const b of result.boardReuse||[])boardWork.set(scope+':'+b.key,{...b,scope});while(boardWork.size>120)boardWork.delete(boardWork.keys().next().value);
   scopes.set(key,scope);cache.set(key,result);if(cache.size>12){const old=cache.keys().next().value;cache.delete(old);delivered.delete(old);deliveredVisuals.delete(old);scopes.delete(old);}entry=result;

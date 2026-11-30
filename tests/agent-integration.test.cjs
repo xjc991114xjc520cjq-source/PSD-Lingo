@@ -7,7 +7,18 @@ async function fixture(t,{output=true,importWorkbook,onCommand,onThink,productMa
  const webContents={send:(channel,data)=>{if(channel==='agent-state')last=require('../services/agent-state-publication.cjs').restoreStateFrame(data,last);if(channel==='agent-command'){commands.push(data);queueMicrotask(async()=>{let value;if(onCommand)value=await onCommand(data,invoke);else if(data.tool==='prepare_independent_task')value={ok:true,value:{prepared:true}};else if(data.tool==='export_files')value=await invoke('agent-export',{files:[]});else value={ok:true,value:{files:[]}};events['agent-command-result']({sender:webContents},{id:data.id,ok:value.ok,value:value.value,error:value.error,errorCode:value.errorCode,fileIndex:value.fileIndex});});}}};
  const service=installAgent({shell,cancelAi,importWorkbook,productMappings,runArtboards,nativeProductProviderFor,ipcMain:{handle:(n,f)=>handlers[n]=f,on:(n,f)=>events[n]=f},dialog:{showOpenDialog:async()=>({canceled:false,filePaths:selected})},window:()=>({webContents}),dataDirectory:()=>directory,settings:()=>settings,guard:()=>{},isBusy:()=>false,localEnv:()=>process.env,safe,runPhotoshop:async(plan,dir)=>{exported.push(dir);return {saved:1,failed:0};},fetch:()=>assert.fail('Assistant cannot use API'),think:async (task,deps,options)=>{assert.equal(task.mode,'local');onThink?.(task,deps,options);return steps.shift()||{kind:'complete',message:'done',tool:'',arguments:'{}',questions:[]};}});t.after(async()=>{await service.close();await fs.rm(directory,{recursive:true,force:true,maxRetries:3,retryDelay:20});});
  if(output){selected=[directory];await invoke('agent-output');selected=[file];}
- return {directory,file,invoke,exported,steps,commands,get last(){return last},select:paths=>selected=paths};}
+ return {directory,file,invoke,exported,steps,commands,service,get last(){return last},select:paths=>selected=paths};}
+
+test('scratch authority exposes only the current task selected output and rechecks its existence',async t=>{
+ const f=await fixture(t);assert.deepEqual(await f.service.scratchRoots(),[]);
+ f.steps.push({kind:'question',message:'Wait',tool:'',arguments:'{}',questions:[{id:'q',title:'Continue?',options:[]}]});
+ await f.invoke('agent-start',{request:'Keep active approved task',fileIds:[]});
+ for(let n=0;n<100&&!f.last?.question;n++)await new Promise(r=>setTimeout(r,2));
+ assert.deepEqual(await f.service.scratchRoots(),[f.directory]);
+ const output=path.join(f.directory,'new-output');await fs.mkdir(output);f.select([output]);await f.invoke('agent-output');
+ assert.deepEqual(await f.service.scratchRoots(),[output]);await fs.rmdir(output);
+ await assert.rejects(f.service.scratchRoots(),/不存在或不可写/);
+});
 test('missing or vanished output directory is rejected before task creation or model execution',async t=>{
  const f=await fixture(t,{output:false});let r=await f.invoke('agent-start',{request:'Translate',fileIds:[]});assert.equal(r.ok,false);assert.match(r.error,/先选择输出/);assert.equal(f.last,undefined);assert.equal(f.commands.length,0);
  const temporary=path.join(f.directory,'destination');await fs.mkdir(temporary);f.select([temporary]);assert.equal((await f.invoke('agent-output')).ok,true);await fs.rmdir(temporary);

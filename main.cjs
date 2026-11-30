@@ -73,7 +73,7 @@ ipcMain.handle('check-craft-updates',safeOperation('check-craft-updates',()=>eng
 ipcMain.handle('defer-craft-updates',safeOperation('defer-craft-updates',value=>engineMaintenance.defer(value?.offerId)));
 ipcMain.handle('install-craft-updates',safeOperation('install-craft-updates',value=>engineMaintenance.install({offerId:value?.offerId,selected:value?.selected})));
 ipcMain.handle('open-craft-origin',safeOperation('open-craft-origin',value=>{const origin=require('./services/artcraft/origins.cjs')[value?.kind];if(!origin||!['website','repository'].includes(value?.type))throw Error('引擎来源链接无效');return require('electron').shell.openExternal(origin[value.type]);}));
-function craft(){return craftWorkflow||(craftWorkflow=new ArtcraftWorkflow({directory:path.join(app.getPath('userData'),'artcraft'),executables:{...engineExecutables},nativeImage:require('electron').nativeImage}));}
+function craft(){return craftWorkflow||(craftWorkflow=new ArtcraftWorkflow({directory:path.join(app.getPath('userData'),'artcraft'),executables:{...engineExecutables},nativeImage:require('electron').nativeImage,scratchRoots:()=>agentIntegration.scratchRoots()}));}
 async function importFilePath(value, extensions, label) {
   if(typeof value!=='string'||!value.trim()||value.includes('\0')||!path.isAbsolute(value))throw new Error(label+'路径无效，请拖入本机文件。');
   const selected=path.normalize(value),ext=path.extname(selected).toLowerCase();

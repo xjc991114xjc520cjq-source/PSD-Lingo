@@ -2,21 +2,26 @@
 const {spawn}=require('node:child_process');
 const readline=require('node:readline');
 const readCommands=new Set(['layer.list','type.info','shape.info','text.getRange','document.node','text.thread.info']);
-function readOnly(method,params){return method==='doc.inspect'||method==='engine.execute'&&readCommands.has(params.command)||method==='tools/call'&&(params.name==='doc_inspect'||params.name==='command_run'&&readCommands.has(params.arguments?.id));}
+function readOnly(method,params){return ['doc.inspect','system.memory','doc.memoryEstimate'].includes(method)||method==='engine.execute'&&readCommands.has(params.command)||method==='tools/call'&&(params.name==='doc_inspect'||params.name==='command_run'&&readCommands.has(params.arguments?.id));}
 
 class EngineSession {
- constructor({kind,executable,readRoots=[],writeRoot,timeoutMs=120000,spawnProcess=spawn}){
+ constructor({kind,executable,readRoots=[],writeRoot,timeoutMs=120000,spawnProcess=spawn,memoryLaunch}){
   if(!['photocraft','vectorcraft'].includes(kind))throw Error('未知 ArtCraft 引擎');
   if(!writeRoot)throw Error('必须指定独立引擎工作目录');
   this.kind=kind;this.timeoutMs=timeoutMs;this.pending=new Map();this.nextId=0;this.stderr='';this.closed=false;this.revision=0;
   const args=kind==='photocraft'?['serve','--no-gpu']:['--safe-mode','mcp','--headless'];
+  this.memoryLaunch=memoryLaunch;
+  if(kind==='photocraft'&&memoryLaunch?.enabled){
+   if(memoryLaunch.capability?.version!==1||memoryLaunch.capability?.losslessTileScratch!==true||!require('node:path').isAbsolute(memoryLaunch.directory))throw Error('PhotoCraft 暂存启动合同无效');
+   args.push('--scratch-dir',memoryLaunch.directory);
+  }
   for(const root of readRoots)args.push('--automation-read-root',root);
   args.push('--automation-write-root',writeRoot);
   const env={...process.env,VECTORCRAFT_NO_PREFS:'1'};
   // A GUI control port inherited from the caller must not replace JSONL stdio.
   delete env.PHOTOCRAFT_CONTROL_PORT;delete env.VECTORCRAFT_CONTROL_PORT;
   this.child=spawnProcess(executable,args,{windowsHide:true,cwd:writeRoot,stdio:['pipe','pipe','pipe'],env});
-  this.exited=new Promise(resolve=>this.child.once('close',resolve));
+  this.exited=new Promise(resolve=>this.child.once('close',async()=>{try{await memoryLaunch?.cleanup?.();}catch(e){this.scratchCleanupError=e.message;}resolve();}));
   const lines=readline.createInterface({input:this.child.stdout});
   lines.on('line',line=>{
    let message;try{message=JSON.parse(line);}catch{this.fail(Error('引擎返回无效 JSON'));this.child.kill();return;}

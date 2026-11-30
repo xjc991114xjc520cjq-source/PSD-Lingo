@@ -7,11 +7,13 @@ function selectedEngine(file,selection='adobe'){
  return selection==='adobe'?null:/\.ai$/i.test(file)?'vectorcraft':'photocraft';
 }
 class ArtcraftWorkflow{
- constructor({directory,executables={},nativeImage}){this.directory=directory;this.executables=executables;this.nativeImage=nativeImage;this.fontCatalog=new(require('./fonts.cjs').FontCatalog)({createSession:async kind=>(await this.document(kind,path.join(this.directory,'font-catalog'))).session});}
+ constructor({directory,executables={},nativeImage,scratchRoots=()=>[]}){this.directory=directory;this.executables=executables;this.nativeImage=nativeImage;this.scratchRoots=scratchRoots;this.fontCatalog=new(require('./fonts.cjs').FontCatalog)({createSession:async kind=>(await this.document(kind,path.join(this.directory,'font-catalog'))).session});}
  fonts(kind,options){return this.fontCatalog.get(kind,options);}
- async document(kind,file){
+ async document(kind,file,{approvedScratchRoots=[]}={}){
   const directory=path.join(this.directory,crypto.randomUUID());await fs.mkdir(directory,{recursive:true});
-  return new ArtcraftDocument({kind,directory,readRoots:[path.dirname(file)],executable:require('./executables.cjs').executableFor(kind,{executables:this.executables})});
+  const executable=require('./executables.cjs').executableFor(kind,{executables:this.executables});
+  const memoryLaunch=kind==='photocraft'?await require('./memory-launch.cjs').preparePhotoLaunch({executable,workRoot:this.directory,approvedRoots:[...await this.scratchRoots(),...approvedScratchRoots]}):undefined;
+  try{return new ArtcraftDocument({kind,directory,readRoots:[path.dirname(file)],executable,memoryLaunch});}catch(e){await memoryLaunch?.cleanup?.();throw e;}
  }
  async read(file,{preview=true,kind=selectedEngine(file,'artcraft')}={}){
   const doc=await this.document(kind,file);
@@ -126,7 +128,7 @@ class ArtcraftWorkflow{
    const kind=file.engine||selectedEngine(file.path,'artcraft');let doc,output;const createdLayers=[];
    try{
     if(await hashFile(file.path)!==file.fingerprint)throw Error('原稿已变化，请重新导入');
-    doc=await this.document(kind,file.path);const before=await doc.open(file.path);
+    doc=await this.document(kind,file.path,{approvedScratchRoots:outputDirectory?[outputDirectory]:[]});const before=await doc.open(file.path);
     if(before.bitsPerChannel!==8||before.colorMode!==3)throw Error('ArtCraft 当前制作流程只接受实际 8 位 RGB 文档');
     const multi=before.artboards.length>1||before.artboards.some(b=>b.box[0]!==0||b.box[1]!==0);
     if(multi)require('./overview.cjs').overviewGeometry(before);
@@ -144,7 +146,7 @@ class ArtcraftWorkflow{
     // the editing process before reopening the saved copy for full validation.
     // Waiting for actual exit avoids retaining two large documents at once.
     await doc.closeAndWait();
-    const verification=await this.document(kind,output);let delivery;
+    const verification=await this.document(kind,output,{approvedScratchRoots:outputDirectory?[outputDirectory]:[]});let delivery;
     try{
      const after=await verification.open(output);
      const actual=require('./snapshot.cjs').snapshot(after);

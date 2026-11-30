@@ -8,8 +8,8 @@ function flatten(nodes,result=[],ancestors=[]){for(const node of nodes||[]){resu
 function characterOffset(text,utf16){if(!Number.isInteger(utf16)||utf16<0||utf16>text.length||utf16>0&&/[\uD800-\uDBFF]/.test(text[utf16-1])&&/[\uDC00-\uDFFF]/.test(text[utf16]))throw Error('文字索引不在完整字符边界');return [...text.slice(0,utf16)].length;}
 function byteOffset(text,utf16){characterOffset(text,utf16);return Buffer.byteLength(text.slice(0,utf16),'utf8');}
 class ArtcraftDocument {
- constructor({kind,directory,executable,readRoots=[]}){
-  this.kind=kind;this.directory=directory;this.session=new EngineSession({kind,executable,readRoots:[directory,...readRoots],writeRoot:directory});this.warnings=[];this.exportWarnings=[];
+ constructor({kind,directory,executable,readRoots=[],memoryLaunch}){
+  this.kind=kind;this.directory=directory;this.session=new EngineSession({kind,executable,readRoots:[directory,...readRoots],writeRoot:directory,memoryLaunch});this.warnings=[];this.exportWarnings=[];
  }
  async open(file){
   this.source=file;this.sourceHash=await hashFile(file);

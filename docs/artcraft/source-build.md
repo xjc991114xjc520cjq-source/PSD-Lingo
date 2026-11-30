@@ -112,3 +112,12 @@ work/vector-source-ci-fixtures-final.log自然退出1：fmt、严格Clippy及文
 ### PhotoCraft 0018 精确 OpenType 特性持久化
 
 基于0017的1fae834，源码提交a87eba7；补丁0018-exact-opentype-features.patch，三处文字源码/测试改动，无新依赖。公开Photoshop字段继续写入，以经校验的PhotoCraftOpenTypeFeatures补足精确列表/数值/顺序，旧命名Txt2键集合不变。GNU 1.95.0 构建photocraft-cli退出0。冻结photocraft-0018-1b3610ed.exe，SHA256 1B3610EDB5C6A76F2E4603326405834BE551FD07D6844E35BBDF7CD226DAC36C。text 349通过/5忽略；IO语料1325通过/12忽略；严格text all-targets Clippy与text wasm32编译通过。14种真实PSD/PSB特性完整snapshot与保存重开像素通过，work/evidence/features-1795945452652/verified.json。不把这一组局部门禁当整份源码全workspace CI，不代表Adobe读写或客户整批验收。
+
+
+### PhotoCraft 0020 内存能力合同与候选身份
+
+原生能力提交 `1d486fb43289e6cb6d37b00edef26a0fc439cb58` 基于0019，只增加无会话的 `serve --memory-capabilities` 版本1合同及对应测试。0020补丁在568c879独立索引重放后与该提交树完全相同。既有Sparkit外壳另封存为完整源码提交 `d1eb7a473a860ab37271072106e7dda33c5a0771`，其树为 `692433d7b5828587f17aa6bd3b1ff7c1490a704a`；16个外壳文件与已验证的维护基线逐字节一致。
+
+候选使用GNU 1.95.0、release优化、Photo GUI的sparkit-engine/heif及CLI heif，保留原内置UI字体与系统字体路线；可选CRAFT_FONTS与旧本机构建一样为空。构建显式设置PHOTOCRAFT_OVERRIDE_VERSION=0.23.1-sparkit.20、PHOTOCRAFT_BUILD_SHA为上述完整源码提交、PHOTOCRAFT_BUILD_DATE=2026-11-30、PHOTOCRAFT_REQUIRE_WINRES=1。首次未带身份标记的release构建仅作测试，不作为最终候选发布。
+
+本轮automation/CLI串行354测试通过，两个crate的all-targets严格Clippy通过；先前并行测试因本机Windows提交额度不足出现mmap1455，保留失败日志，已以串行成功终态替代。0019完整1329通过/12忽略的IO语料与跨平台性能比较跳过边界沿用，不把新能力flag称为新的解码算法或性能提升。最终候选哈希、实际安装器及生产服务收据见同目录2026-11-30-memory-admission记录；客户大稿、完整Electron renderer和Mac本轮未验收。

@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "build": {
+    "schema": 1,
+    "engine": "photocraft",
+    "engineVersion": "0.23.1-sparkit.20",
+    "upstreamVersion": "0.23.1",
+    "upstreamCommit": "d186edd9aefac4597c64c0026351d1414e000dc4",
+    "sourceCommit": "d1eb7a473a860ab37271072106e7dda33c5a0771",
+    "sourceTree": "692433d7b5828587f17aa6bd3b1ff7c1490a704a",
+    "sourceArchiveSha256": "b90cd21844220273b29c4c2b52fe9628622cab86f2526838267548c3a3f371cd",
+    "buildDate": "2026-11-30",
+    "rustToolchain": "1.95.0-x86_64-pc-windows-gnu",
+    "target": "x86_64-pc-windows-gnu",
+    "profile": "release",
+    "features": {
+      "gui": [
+        "sparkit-engine",
+        "heif"
+      ],
+      "cli": [
+        "heif"
+      ]
+    },
+    "optionalCraftFonts": false,
+    "systemFonts": true,
+    "memoryCapabilityVersion": 1,
+    "minimumClientVersion": "0.3.124",
+    "origin": {
+      "name": "PhotoCraft",
+      "author": "ArtCraft Team and the PhotoCraft contributors",
+      "website": "https://getartcraft.com/apps/photocraft",
+      "repository": "https://github.com/storytold/photocraft",
+      "license": "MIT OR Apache-2.0",
+      "modifiedBy": "Sparkit 项目维护者",
+      "notice": "基于开源原版修改的 Sparkit 配套引擎，非 ArtCraft 官方发行版。"
+    }
+  },
+  "cliSha256": "a37d29cf01b9240e852faf21f5e1b90bd6a131e274cf44683d7b6299f4dee420",
+  "guiSha256": "ada5f23604771a047c9c9f9810476793effed3e91468e66fb8bc275623d4545c",
+  "archiveSha256": "d6c6b0f0f2c889342e20c3218dc93ee9af01e5652c0db90c585c9cd4dddd0c76",
+  "sourceArchiveSha256": "b90cd21844220273b29c4c2b52fe9628622cab86f2526838267548c3a3f371cd",
+  "sourceCommit": "d1eb7a473a860ab37271072106e7dda33c5a0771",
+  "sourceTree": "692433d7b5828587f17aa6bd3b1ff7c1490a704a",
+  "capability": {
+    "schema": 1,
+    "protocol": "sparkit.photocraft.memory",
+    "version": 1,
+    "streamingPsd": true,
+    "losslessTileScratch": true
+  },
+  "nodeTests": 1440,
+  "nativeTests": {
+    "passed": 354,
+    "failed": 0,
+    "suites": 9
+  },
+  "strictClippy": true,
+  "layers": 30,
+  "wasmCrates": 23,
+  "wasmHeif": true,
+  "productionInstaller": true,
+  "productionService": {
+    "sessions": 4,
+    "importSaveReopenJpg": true,
+    "sourceUnchanged": true,
+    "actualWorkVolumeRoomBytes": "0",
+    "approvedOutputRoomBytes": "32460542976",
+    "allScratchDirectoriesCleaned": true
+  },
+  "lossless": {
+    "textAndShape": true,
+    "pixelExportIdentical": true,
+    "ramPngSha256": "df1dce366944180dae82add1b4c4c9b3499b56e575b6140bb664119734714645",
+    "scratchPngSha256": "df1dce366944180dae82add1b4c4c9b3499b56e575b6140bb664119734714645",
+    "scratchFileBytesBefore": 32768,
+    "scratchFileBytesAfter": 2162688
+  },
+  "legacyCliRecognized": true,
+  "installedProgramsReplaced": false,
+  "realUserSettingsChanged": false,
+  "customerFileRead": false,
+  "electronRendererTested": false,
+  "macTested": false,
+  "sourceCorpusReused": {
+    "passed": 1329,
+    "ignored": 12
+  },
+  "crossMachinePerfComparison": "skipped",
+  "vector": "existing public revision 8 reused unchanged",
+  "signed": false,
+  "published": false
+}

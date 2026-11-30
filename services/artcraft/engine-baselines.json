@@ -2,6 +2,24 @@
   {
     "kind": "photocraft",
     "upstreamVersion": "0.23.1",
+    "revision": 20,
+    "version": "0.23.1-sparkit.20",
+    "files": [
+      {
+        "path": "photocraft-cli.exe",
+        "sha256": "a37d29cf01b9240e852faf21f5e1b90bd6a131e274cf44683d7b6299f4dee420",
+        "size": 67278497
+      },
+      {
+        "path": "photocraft.exe",
+        "sha256": "ada5f23604771a047c9c9f9810476793effed3e91468e66fb8bc275623d4545c",
+        "size": 103245882
+      }
+    ]
+  },
+  {
+    "kind": "photocraft",
+    "upstreamVersion": "0.23.1",
     "revision": 19,
     "version": "0.23.1-sparkit.19",
     "files": [

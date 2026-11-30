@@ -3,14 +3,14 @@
     "kind": "photocraft",
     "name": "PhotoCraft",
     "upstreamVersion": "0.23.1",
-    "revision": 19,
-    "version": "0.23.1-sparkit.19",
+    "revision": 20,
+    "version": "0.23.1-sparkit.20",
     "executable": "photocraft-cli.exe",
-    "releaseTag": "sparkit-engines-20261130-r1",
-    "url": "https://github.com/xjc991114xjc520cjq-source/PSD-Lingo/releases/download/sparkit-engines-20261130-r1/photocraft-0.23.1-sparkit.19-windows-x64.zip",
-    "size": 211752845,
-    "sha256": "3d050abe584845ab6b007f5289081fd373fc2d7bb24732830d5a1bf3fe9b5373",
-    "binarySha256": "1b3610edb5c6a76f2e4603326405834be551fd07d6844e35bbdf7cd226dac36c",
+    "releaseTag": "sparkit-engines-20261130-r2",
+    "url": "https://github.com/xjc991114xjc520cjq-source/PSD-Lingo/releases/download/sparkit-engines-20261130-r2/photocraft-0.23.1-sparkit.20-windows-x64.zip",
+    "size": 73373675,
+    "sha256": "d6c6b0f0f2c889342e20c3218dc93ee9af01e5652c0db90c585c9cd4dddd0c76",
+    "binarySha256": "a37d29cf01b9240e852faf21f5e1b90bd6a131e274cf44683d7b6299f4dee420",
     "files": [
       {
         "path": "LICENSE-APACHE",
@@ -139,22 +139,27 @@
       },
       {
         "path": "photocraft-cli.exe",
-        "sha256": "1b3610edb5c6a76f2e4603326405834be551fd07d6844e35bbdf7cd226dac36c",
-        "size": 404869576
+        "sha256": "a37d29cf01b9240e852faf21f5e1b90bd6a131e274cf44683d7b6299f4dee420",
+        "size": 67278497
       },
       {
         "path": "photocraft.exe",
-        "sha256": "8498232bde48ed997dde660673416b74e98f8a1c45b1dbb409c59ce0026572c9",
-        "size": 540958284
+        "sha256": "ada5f23604771a047c9c9f9810476793effed3e91468e66fb8bc275623d4545c",
+        "size": 103245882
+      },
+      {
+        "path": "SPARKIT-BUILD.json",
+        "sha256": "2790df305b0d205aa1af93ab1779db0cb6cf056571ed59f6ae68b9dd446d18ef",
+        "size": 1175
       },
       {
         "path": "SPARKIT-NOTICE.txt",
-        "sha256": "5ca37ec0b72167ce3f6702e28a78326407111b48a86979f08531cf770045baee",
-        "size": 1208
+        "sha256": "b684fed6f58afbae1e5a0dd98358d1ab1bd7eff603f0ce969d7ab96269ad364a",
+        "size": 686
       }
     ],
-    "sourceUrl": "https://github.com/xjc991114xjc520cjq-source/PSD-Lingo/releases/download/sparkit-engines-20261130-r1/photocraft-0.23.1-sparkit.19-source.zip",
-    "sourceSha256": "4234c051d7150f69d39b400d250ec209204c0b6d80702fb295fffd8406589b89",
+    "sourceUrl": "https://github.com/xjc991114xjc520cjq-source/PSD-Lingo/releases/download/sparkit-engines-20261130-r2/photocraft-0.23.1-sparkit.20-source.zip",
+    "sourceSha256": "b90cd21844220273b29c4c2b52fe9628622cab86f2526838267548c3a3f371cd",
     "origin": {
       "name": "PhotoCraft",
       "author": "ArtCraft Team and the PhotoCraft contributors",
@@ -164,8 +169,8 @@
       "modifiedBy": "Sparkit 项目维护者",
       "notice": "基于开源原版修改的 Sparkit 配套引擎，非 ArtCraft 官方发行版。"
     },
-    "minimumClientVersion": "0.3.121",
-    "notes": "Sparkit 配套完整引擎：包含桌面程序与 CLI，关闭原版更新入口，接入独立签名维护通道；保留原作者、许可证和对应修改源码。"
+    "minimumClientVersion": "0.3.124",
+    "notes": "修复受限工作区导入时完整源文件驻留内存的问题；新增版本化能力识别及显式无损暂存接入，保留硬内存预算和磁盘余量保护。包含 Sparkit 专用外壳，保留原作者、来源网站与开源许可证。"
   },
   "vectorcraft": {
     "kind": "vectorcraft",

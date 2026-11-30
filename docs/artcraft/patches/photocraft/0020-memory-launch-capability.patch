@@ -1,0 +1,87 @@
+diff --git a/apps/photocraft-cli/src/args.rs b/apps/photocraft-cli/src/args.rs
+index 32b9fe8..bf1e7fd 100644
+--- a/apps/photocraft-cli/src/args.rs
++++ b/apps/photocraft-cli/src/args.rs
+@@ -301,6 +301,9 @@ pub(crate) struct McpArgs {
+ /// --port (or PHOTOCRAFT_CONTROL_PORT); stdio needs no control token.
+ #[derive(Args)]
+ pub(crate) struct ServeArgs {
++    /// Print the versioned Sparkit memory capability contract without starting a session.
++    #[arg(long)]
++    pub(crate) memory_capabilities: bool,
+     /// Trusted launch-only scratch directory for lossless tile spill. Must already exist.
+     /// Automation requests cannot change this path. Omit to leave scratch disabled.
+     #[arg(long, value_name = "DIR")]
+@@ -578,6 +581,14 @@ fn check_server(sub: &mut clap::Command, m: &ArgMatches, has_transport: bool, tr
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn capability_probe_needs_no_workspace_or_scratch() {
++        let cli = Cli::try_parse_from(["photocraft-cli", "serve", "--memory-capabilities"]).unwrap();
++        let Command::Serve(args) = cli.command else { panic!("serve") };
++        assert!(args.memory_capabilities);
++        assert!(args.scratch_dir.is_none());
++    }
++
+     #[test]
+     fn scratch_requires_explicit_trusted_launch_directory() {
+         use clap::Parser;
+diff --git a/apps/photocraft-cli/src/automation.rs b/apps/photocraft-cli/src/automation.rs
+index 0c4fc6a..cecce2f 100644
+--- a/apps/photocraft-cli/src/automation.rs
++++ b/apps/photocraft-cli/src/automation.rs
+@@ -34,6 +34,10 @@ pub(crate) fn commands(a: &CommandsArgs, out: &mut dyn Write) -> Result {
+ 
+ pub(crate) fn serve(a: &ServeArgs, err: &mut dyn Write) -> Result {
+     use std::sync::{Arc, Mutex};
++    if a.memory_capabilities {
++        writeln!(std::io::stdout(), "{}", photocraft_automation::rpc::memory_capabilities())?;
++        return Ok(());
++    }
+     let mut h = Headless::with_workspace(a.automation.workspace()?);
+     if let Some(dir) = &a.scratch_dir {
+         let dir = dir.canonicalize()?;
+diff --git a/crates/automation/src/rpc.rs b/crates/automation/src/rpc.rs
+index 443cb8e..fbeea0c 100644
+--- a/crates/automation/src/rpc.rs
++++ b/crates/automation/src/rpc.rs
+@@ -38,6 +38,16 @@ use crate::security::{
+ };
+ use crate::{AutomationError, Headless};
+ 
++/// Versioned launch contract; querying this does not create a session or read artwork.
++pub fn memory_capabilities() -> Value {
++    json!({
++        "schema": 1, "protocol": "sparkit.photocraft.memory", "version": 1,
++        "streamingPsd": cfg!(any(unix, windows)), "losslessTileScratch": !cfg!(target_arch = "wasm32"),
++        "launchFlags": ["--scratch-dir", "--scratch-limit-mb"],
++        "methods": ["system.memory", "doc.memoryEstimate"],
++    })
++}
++
+ /// Method names served by [`Headless::handle`].
+ pub const METHODS: &[&str] = &[
+     "system.memory",
+diff --git a/crates/automation/src/rpc/tests.rs b/crates/automation/src/rpc/tests.rs
+index b87984a..d38a34d 100644
+--- a/crates/automation/src/rpc/tests.rs
++++ b/crates/automation/src/rpc/tests.rs
+@@ -1,5 +1,17 @@
+ use super::*;
+ 
++#[test]
++fn launch_memory_contract_matches_available_methods() {
++    let value = memory_capabilities();
++    assert_eq!(value["protocol"], "sparkit.photocraft.memory");
++    assert_eq!(value["schema"], 1);
++    assert_eq!(value["version"], 1);
++    for method in value["methods"].as_array().unwrap() {
++        assert!(METHODS.contains(&method.as_str().unwrap()));
++    }
++    assert_eq!(value["launchFlags"], json!(["--scratch-dir", "--scratch-limit-mb"]));
++}
++
+ fn session() -> Mutex<Headless> {
+     Mutex::new(Headless::trusted_local())
+ }

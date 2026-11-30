@@ -55,6 +55,7 @@ const {ArtcraftWorkflow,selectedEngine}=require('./services/artcraft/workflow.cj
 const backendSettings=new (require('./services/artcraft/settings.cjs').BackendSettings)(app.getPath('userData'));
 let backendSelection=process.env.SPARKIT_BACKEND||'adobe';
 let engineExecutables={};
+let engineMaintenance;
 const engineInstaller=new (require('./services/artcraft/engine-installer.cjs').EngineInstaller)({settings:backendSettings,fetch:(...args)=>net.fetch(...args),assertIdle:()=>{if(psBusy||batchBusy||codexAbort||agentIntegration.active())throw Error('请等待当前制作任务结束后设置引擎');},onInstalled:executables=>{engineExecutables=executables;craftWorkflow=null;},onProgress:value=>{if(win&&!win.isDestroyed())win.webContents.send('engine-install-progress',value);}});
 ipcMain.handle('load-backend-settings',safeOperation('load-backend-settings',async()=>({...await engineInstaller.status(),backend:backendSelection})));
 ipcMain.handle('save-backend-settings',safeOperation('save-backend-settings',async value=>{
@@ -67,6 +68,11 @@ let craftWorkflow;
 ipcMain.handle('download-craft-engine',safeOperation('download-craft-engine',async value=>{require('./services/artcraft/engine-installer.cjs').validateKind(value?.kind);const chosen=await dialog.showOpenDialog(win,{title:'选择 '+(value.kind==='photocraft'?'PhotoCraft':'VectorCraft')+' 安装文件夹',properties:['openDirectory','createDirectory']});if(chosen.canceled||!chosen.filePaths[0])return {cancelled:true};return engineInstaller.install(value.kind,chosen.filePaths[0]);}));
 ipcMain.handle('choose-craft-engine',safeOperation('choose-craft-engine',async value=>{require('./services/artcraft/engine-installer.cjs').validateKind(value?.kind);const chosen=await dialog.showOpenDialog(win,{title:'选择 '+value.kind+'-cli.exe',properties:['openFile'],filters:[{name:'引擎程序',extensions:['exe']}]});if(chosen.canceled||!chosen.filePaths[0])return {cancelled:true};return engineInstaller.register(value.kind,chosen.filePaths[0]);}));
 ipcMain.handle('cancel-craft-engine',safeOperation('cancel-craft-engine',value=>engineInstaller.cancel(value?.kind)));
+ipcMain.handle('craft-update-status',safeOperation('craft-update-status',()=>engineMaintenance?.status()||{available:[],message:'引擎维护服务正在初始化'}));
+ipcMain.handle('check-craft-updates',safeOperation('check-craft-updates',()=>engineMaintenance.check(true)));
+ipcMain.handle('defer-craft-updates',safeOperation('defer-craft-updates',value=>engineMaintenance.defer(value?.offerId)));
+ipcMain.handle('install-craft-updates',safeOperation('install-craft-updates',value=>engineMaintenance.install({offerId:value?.offerId,selected:value?.selected})));
+ipcMain.handle('open-craft-origin',safeOperation('open-craft-origin',value=>{const origin=require('./services/artcraft/origins.cjs')[value?.kind];if(!origin||!['website','repository'].includes(value?.type))throw Error('引擎来源链接无效');return require('electron').shell.openExternal(origin[value.type]);}));
 function craft(){return craftWorkflow||(craftWorkflow=new ArtcraftWorkflow({directory:path.join(app.getPath('userData'),'artcraft'),executables:{...engineExecutables},nativeImage:require('electron').nativeImage}));}
 async function importFilePath(value, extensions, label) {
   if(typeof value!=='string'||!value.trim()||value.includes('\0')||!path.isAbsolute(value))throw new Error(label+'路径无效，请拖入本机文件。');
@@ -141,10 +147,14 @@ app.whenReady().then(async () => {
   watchWindowStartup(win,{onTimeout:()=>console.warn('主窗口首帧事件未触发，已启用启动显示保障')});
   windowsBrand.install({app,icon:path.join(__dirname,'renderer/assets/sparkit.ico'),isUpdating:()=>updates.phase==='restarting'});
   win.setMenu(null);
+  engineMaintenance=new (require('./services/artcraft/maintenance.cjs').EngineMaintenance)({directory:path.join(app.getPath('userData'),'engine-maintenance'),installer:engineInstaller,version:app.getVersion(),fetch:(...args)=>net.fetch(...args),onChange:value=>{if(win&&!win.isDestroyed())win.webContents.send('craft-update-state',value);},onPrompt:()=>{if(win&&!win.isDestroyed())revealWindow(win,{focus:true});}});
+  app.on('before-quit',()=>engineMaintenance.close());
   win.webContents.on('render-process-gone',(_,details)=>{void captureDiagnostic({kind:'renderer-crash',operation:'renderer',message:details.reason,code:String(details.exitCode)});});
   await updates.init();
   win.on('focus',()=>updates.check(false).catch(()=>{}));
   await win.loadFile(path.join(__dirname, 'renderer/index.html'));
+  void engineMaintenance.init().catch(error=>{engineMaintenance.message='引擎维护服务初始化未成功：'+error.message;engineMaintenance.emit();});
+  win.on('focus',()=>engineMaintenance.check(false).catch(()=>{}));
   win.webContents.setWindowOpenHandler(() => ({action: 'deny'}));
   win.webContents.on('will-navigate', e => e.preventDefault());
   authorization.init().catch(e=>console.error('授权初始化失败：'+e.message));

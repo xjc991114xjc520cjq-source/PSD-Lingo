@@ -1,22 +1,343 @@
 {
   "photocraft": {
+    "kind": "photocraft",
     "name": "PhotoCraft",
-    "version": "0.23.1-sparkit.18",
-    "archive": "photocraft-0.23.1-sparkit.18-windows-x64.zip",
-    "sha256": "1f6eb03c58c0483c680088e0ed57bc1dd3eb7931bfd52a7463e4c08dc6d1c532",
-    "size": 88503790,
+    "upstreamVersion": "0.23.1",
+    "revision": 19,
+    "version": "0.23.1-sparkit.19",
     "executable": "photocraft-cli.exe",
+    "releaseTag": "sparkit-engines-20261130-r1",
+    "url": "https://github.com/xjc991114xjc520cjq-source/PSD-Lingo/releases/download/sparkit-engines-20261130-r1/photocraft-0.23.1-sparkit.19-windows-x64.zip",
+    "size": 211752845,
+    "sha256": "3d050abe584845ab6b007f5289081fd373fc2d7bb24732830d5a1bf3fe9b5373",
     "binarySha256": "1b3610edb5c6a76f2e4603326405834be551fd07d6844e35bbdf7cd226dac36c",
-    "url": "https://github.com/xjc991114xjc520cjq-source/PSD-Lingo/releases/download/sparkit-engines-20261130/photocraft-0.23.1-sparkit.18-windows-x64.zip"
+    "files": [
+      {
+        "path": "LICENSE-APACHE",
+        "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+        "size": 10174
+      },
+      {
+        "path": "LICENSE-MIT",
+        "sha256": "1a8f66d8a86b146f5336fa0d4b1186576c8aa98e60823080c85c7811cfd810af",
+        "size": 1102
+      },
+      {
+        "path": "licenses/0001-LICENSE.txt",
+        "sha256": "a5cf25f3f3c2fe2c6d294db04f1bfea7259ac21e8edde5c7fabaa4c379e94795",
+        "size": 586
+      },
+      {
+        "path": "licenses/0002-LICENSE-SCOWL.txt",
+        "sha256": "e2a852424fe4ee684225a6a8a34c73f8944f11ad825b7fc3a58ddcee617ed23d",
+        "size": 12561
+      },
+      {
+        "path": "licenses/0003-OFL-Inter.txt",
+        "sha256": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a",
+        "size": 4380
+      },
+      {
+        "path": "licenses/0004-OFL-JetBrainsMono.txt",
+        "sha256": "a76abf002c49097d146e86740a3105a5d00450b1592e820a1109a8c5680cd697",
+        "size": 4399
+      },
+      {
+        "path": "licenses/0005-LICENSE-lucide.txt",
+        "sha256": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
+        "size": 3208
+      },
+      {
+        "path": "licenses/0006-LICENSE-noun-magnetic-lasso.txt",
+        "sha256": "667185ed8a375d40aff0d19f02ce880e786e355253b7c5adba2be7471b70c36a",
+        "size": 20102
+      },
+      {
+        "path": "licenses/0007-LICENSE-symmetry-axes.txt",
+        "sha256": "d43c48d168983b4d2a48e3d0d1b3c8f3ff662e8161da2d91d229b587f5e421ec",
+        "size": 11525
+      },
+      {
+        "path": "licenses/0008-ATTRIBUTION.md",
+        "sha256": "ef42af719a7282ff5b505039eeaae9ae5aeff45615b8b94131200656ba297c0a",
+        "size": 29972
+      },
+      {
+        "path": "licenses/0009-licenses.md",
+        "sha256": "e7bd6ca6bba15abc56de2c8dd4cc923b90d9e5268c4c19c0e158a7c2e4885b3f",
+        "size": 879
+      },
+      {
+        "path": "licenses/0010-LICENSE-libfacedetection.txt",
+        "sha256": "95b286c39b1444594e18672e6092321e39cc11f2f1daf994cadfd95af7c91dcc",
+        "size": 1803
+      },
+      {
+        "path": "licenses/0011-LICENSE-solarized.txt",
+        "sha256": "04268daec181d192ff99530d1af65cb30bfc6a315e1567332a14892a5b3c4c56",
+        "size": 1302
+      },
+      {
+        "path": "licenses/0012-notices.rs",
+        "sha256": "9ffc2d4e0bc006bdc937c88dacd210637708b0fd05f001e896b48e14133888f0",
+        "size": 24830
+      },
+      {
+        "path": "licenses/0013-notice_text_tests.rs",
+        "sha256": "81b322e8be1ad58ad566a610354a62e58e4922ce714c0d298b4e678b625e39ef",
+        "size": 6656
+      },
+      {
+        "path": "licenses/0014-LICENSE-brand.txt",
+        "sha256": "f0a582a0645a2ec9c979ac2619e9503315483a33f1bb39b56fe5b55632b0ca79",
+        "size": 2270
+      },
+      {
+        "path": "licenses/0015-LICENSE-APACHE",
+        "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+        "size": 10174
+      },
+      {
+        "path": "licenses/0016-LICENSE-MIT",
+        "sha256": "1a8f66d8a86b146f5336fa0d4b1186576c8aa98e60823080c85c7811cfd810af",
+        "size": 1102
+      },
+      {
+        "path": "licenses/0017-LICENSE-APACHE",
+        "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+        "size": 10174
+      },
+      {
+        "path": "licenses/0018-LICENSE-MIT",
+        "sha256": "1a8f66d8a86b146f5336fa0d4b1186576c8aa98e60823080c85c7811cfd810af",
+        "size": 1102
+      },
+      {
+        "path": "licenses/0019-LICENSE-PUBLIC-DOMAIN.txt",
+        "sha256": "cdbfc7b4f8b8f88f0c0e83448f57eda28a294e0ccda7679735167267931e5452",
+        "size": 795
+      },
+      {
+        "path": "licenses/0020-LICENSE-APACHE",
+        "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+        "size": 10174
+      },
+      {
+        "path": "licenses/0021-LICENSE-MIT",
+        "sha256": "1a8f66d8a86b146f5336fa0d4b1186576c8aa98e60823080c85c7811cfd810af",
+        "size": 1102
+      },
+      {
+        "path": "licenses/0022-NOTICE",
+        "sha256": "9225763160f7908a97bb4e67e38494e4932cf8bafec18fac6345506825d713ee",
+        "size": 10048
+      },
+      {
+        "path": "NOTICE",
+        "sha256": "9225763160f7908a97bb4e67e38494e4932cf8bafec18fac6345506825d713ee",
+        "size": 10048
+      },
+      {
+        "path": "photocraft-cli.exe",
+        "sha256": "1b3610edb5c6a76f2e4603326405834be551fd07d6844e35bbdf7cd226dac36c",
+        "size": 404869576
+      },
+      {
+        "path": "photocraft.exe",
+        "sha256": "8498232bde48ed997dde660673416b74e98f8a1c45b1dbb409c59ce0026572c9",
+        "size": 540958284
+      },
+      {
+        "path": "SPARKIT-NOTICE.txt",
+        "sha256": "5ca37ec0b72167ce3f6702e28a78326407111b48a86979f08531cf770045baee",
+        "size": 1208
+      }
+    ],
+    "sourceUrl": "https://github.com/xjc991114xjc520cjq-source/PSD-Lingo/releases/download/sparkit-engines-20261130-r1/photocraft-0.23.1-sparkit.19-source.zip",
+    "sourceSha256": "4234c051d7150f69d39b400d250ec209204c0b6d80702fb295fffd8406589b89",
+    "origin": {
+      "name": "PhotoCraft",
+      "author": "ArtCraft Team and the PhotoCraft contributors",
+      "website": "https://getartcraft.com/apps/photocraft",
+      "repository": "https://github.com/storytold/photocraft",
+      "license": "MIT OR Apache-2.0",
+      "modifiedBy": "Sparkit 项目维护者",
+      "notice": "基于开源原版修改的 Sparkit 配套引擎，非 ArtCraft 官方发行版。"
+    },
+    "minimumClientVersion": "0.3.121",
+    "notes": "Sparkit 配套完整引擎：包含桌面程序与 CLI，关闭原版更新入口，接入独立签名维护通道；保留原作者、许可证和对应修改源码。"
   },
   "vectorcraft": {
+    "kind": "vectorcraft",
     "name": "VectorCraft",
-    "version": "0.24.1-sparkit.7",
-    "archive": "vectorcraft-0.24.1-sparkit.7-windows-x64.zip",
-    "sha256": "a2514e21551afe0173cd4268694f1dc0ed45b8e5f353cd0fe5b8fea46b00088d",
-    "size": 99346499,
+    "upstreamVersion": "0.24.1",
+    "revision": 8,
+    "version": "0.24.1-sparkit.8",
     "executable": "vectorcraft-cli.exe",
+    "releaseTag": "sparkit-engines-20261130-r1",
+    "url": "https://github.com/xjc991114xjc520cjq-source/PSD-Lingo/releases/download/sparkit-engines-20261130-r1/vectorcraft-0.24.1-sparkit.8-windows-x64.zip",
+    "size": 243740697,
+    "sha256": "2cd91d8d785850bc87a36ad46005f7c756ba614a3db61abd16572f229439f04b",
     "binarySha256": "db8617062e5c8722fa2685b4c50e922000ac5de4c13d1e310faee0f61d50979a",
-    "url": "https://github.com/xjc991114xjc520cjq-source/PSD-Lingo/releases/download/sparkit-engines-20261130/vectorcraft-0.24.1-sparkit.7-windows-x64.zip"
+    "files": [
+      {
+        "path": "LICENSE-APACHE",
+        "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+        "size": 10174
+      },
+      {
+        "path": "LICENSE-MIT",
+        "sha256": "8b6025dc4b707e0fb08b9c2054096f1be3ae61529399aa2c348dec676562dc71",
+        "size": 1103
+      },
+      {
+        "path": "licenses/0001-LICENSE.txt",
+        "sha256": "7323e2ad58efcf69f0871f419531f707ae6bee61d00c7d84de6f8300d7ad19f7",
+        "size": 606
+      },
+      {
+        "path": "licenses/0002-OFL-Inter.txt",
+        "sha256": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a",
+        "size": 4380
+      },
+      {
+        "path": "licenses/0003-OFL-JetBrainsMono.txt",
+        "sha256": "a76abf002c49097d146e86740a3105a5d00450b1592e820a1109a8c5680cd697",
+        "size": 4399
+      },
+      {
+        "path": "licenses/0004-OFL-SourceSans3.txt",
+        "sha256": "56af9b9c6715597e458284a474dc118a50a4150e9d547c70f7b4a33c3e6a9328",
+        "size": 4486
+      },
+      {
+        "path": "licenses/0005-OFL-SourceSerif4.txt",
+        "sha256": "c21d7293d87b6d7ab1d0229a2f55b77f33a7613a6a4e66f6693d68d7d8d09464",
+        "size": 4491
+      },
+      {
+        "path": "licenses/0006-LICENSE-lucide.txt",
+        "sha256": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
+        "size": 3208
+      },
+      {
+        "path": "licenses/0007-ASSETS.md",
+        "sha256": "ac2ebd006a0422f98c94631b2acbe6dd4a9500e1da5e190f096a27c202ca2fbd",
+        "size": 72133
+      },
+      {
+        "path": "licenses/0008-ATTRIBUTION.md",
+        "sha256": "77291a19a68d955d26844343a67298cf2a7d3cbc8631f50b50b1ef3c16386c1d",
+        "size": 3014
+      },
+      {
+        "path": "licenses/0009-LICENSE-brand.txt",
+        "sha256": "197b20a10ffd9474e63c08893440abb7724a410c975829d809390f2ce21fac1e",
+        "size": 2277
+      },
+      {
+        "path": "licenses/0010-LICENSE-APACHE",
+        "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+        "size": 10174
+      },
+      {
+        "path": "licenses/0011-LICENSE-MIT",
+        "sha256": "8b6025dc4b707e0fb08b9c2054096f1be3ae61529399aa2c348dec676562dc71",
+        "size": 1103
+      },
+      {
+        "path": "licenses/0012-LICENSE-APACHE",
+        "sha256": "0cec06e0e55fbc3dc5cee4fca9b607f66cb8f4e4dbcf3b3c013594dd156732e9",
+        "size": 10173
+      },
+      {
+        "path": "licenses/0013-LICENSE-MIT",
+        "sha256": "51b50e6120c344dcc146bbd6375ca1c78e079d97c8bea76e67a53d6ff0efebac",
+        "size": 1063
+      },
+      {
+        "path": "licenses/0014-LICENSE.txt",
+        "sha256": "742665db9c8e1bc72603c6d319ca3e90b83bd6d95202f0cd4ef11068a07a9c29",
+        "size": 1453
+      },
+      {
+        "path": "licenses/0015-CGATS_LICENSE.txt",
+        "sha256": "469d87b5fa48f8aaf69e25f4fcac3a309c97dbb7d561b917638abdb640e004d9",
+        "size": 6552
+      },
+      {
+        "path": "licenses/0016-LICENSE_FOXIT",
+        "sha256": "b578cdd2345840ada550bd12519533812320d5f1d21cf4c1c7e1b1b0a31c98b7",
+        "size": 1553
+      },
+      {
+        "path": "licenses/0017-LICENSE-APACHE",
+        "sha256": "0cec06e0e55fbc3dc5cee4fca9b607f66cb8f4e4dbcf3b3c013594dd156732e9",
+        "size": 10173
+      },
+      {
+        "path": "licenses/0018-LICENSE-MIT",
+        "sha256": "51b50e6120c344dcc146bbd6375ca1c78e079d97c8bea76e67a53d6ff0efebac",
+        "size": 1063
+      },
+      {
+        "path": "licenses/0019-LICENSE-APACHE",
+        "sha256": "0cec06e0e55fbc3dc5cee4fca9b607f66cb8f4e4dbcf3b3c013594dd156732e9",
+        "size": 10173
+      },
+      {
+        "path": "licenses/0020-LICENSE-MIT",
+        "sha256": "51b50e6120c344dcc146bbd6375ca1c78e079d97c8bea76e67a53d6ff0efebac",
+        "size": 1063
+      },
+      {
+        "path": "licenses/0021-LICENSE-APACHE",
+        "sha256": "0cec06e0e55fbc3dc5cee4fca9b607f66cb8f4e4dbcf3b3c013594dd156732e9",
+        "size": 10173
+      },
+      {
+        "path": "licenses/0022-LICENSE-MIT",
+        "sha256": "51b50e6120c344dcc146bbd6375ca1c78e079d97c8bea76e67a53d6ff0efebac",
+        "size": 1063
+      },
+      {
+        "path": "licenses/0023-NOTICE",
+        "sha256": "59502af9bc014f1374e01e696950cf7a9ce3e2ab8898873ffb3c1d828ffe5054",
+        "size": 8751
+      },
+      {
+        "path": "NOTICE",
+        "sha256": "59502af9bc014f1374e01e696950cf7a9ce3e2ab8898873ffb3c1d828ffe5054",
+        "size": 8751
+      },
+      {
+        "path": "SPARKIT-NOTICE.txt",
+        "sha256": "49ca82e063302fd4c5140a87ce37d5822594b25699d4c4d8f71fe235302b1164",
+        "size": 1211
+      },
+      {
+        "path": "vectorcraft-cli.exe",
+        "sha256": "db8617062e5c8722fa2685b4c50e922000ac5de4c13d1e310faee0f61d50979a",
+        "size": 404641622
+      },
+      {
+        "path": "vectorcraft.exe",
+        "sha256": "b07013c0026140429ca103db0f45d14e1da10e9078fbc6e656440154371a5d8a",
+        "size": 580611652
+      }
+    ],
+    "sourceUrl": "https://github.com/xjc991114xjc520cjq-source/PSD-Lingo/releases/download/sparkit-engines-20261130-r1/vectorcraft-0.24.1-sparkit.8-source.zip",
+    "sourceSha256": "f25c69357a226214e245e66df1c7441ea1696d1ef144c7f2bbcfd04b1e48aaa2",
+    "origin": {
+      "name": "VectorCraft",
+      "author": "ArtCraft Team and the VectorCraft contributors",
+      "website": "https://getartcraft.com/apps/vectorcraft",
+      "repository": "https://github.com/storytold/vectorcraft",
+      "license": "MIT OR Apache-2.0",
+      "modifiedBy": "Sparkit 项目维护者",
+      "notice": "基于开源原版修改的 Sparkit 配套引擎，非 ArtCraft 官方发行版。"
+    },
+    "minimumClientVersion": "0.3.121",
+    "notes": "Sparkit 配套完整引擎：包含桌面程序与 CLI，关闭原版更新入口，接入独立签名维护通道；保留原作者、许可证和对应修改源码。"
   }
 }

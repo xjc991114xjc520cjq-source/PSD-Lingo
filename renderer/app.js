@@ -1,6 +1,7 @@
 import {typographyEditsFor,validateTypography} from '../services/typography.cjs';
 import {installAdvancedReview} from './advanced-review.js';
 import {installEngineManager} from './engine-manager.js';
+import {installEngineUpdates} from './engine-updates.js';
 import {installTypography} from './typography.js';
 import {installDiagnostics} from './diagnostics.js';
 import {restoreError} from '../services/operation-error.cjs';
@@ -331,7 +332,8 @@ $('run').onclick=task(async()=>{const plan=await makePlan();if(!await confirmAct
 function updateAiMode(){const local=$('aiMode').value==='local';$('localSettings').hidden=!local;$('apiSettings').hidden=local;$('aiModeHint').textContent=local?'使用本地 Codex CLI 运行任务；不使用软件 API 配置。':'调用你配置的 API 接口，支持 OpenAI 官方及兼容接口；无需安装本地 Codex。';$('savedKeyState').textContent=local?'本地模式使用 CLI 已有登录；软件保存的 API Key 不参与本次运行。':state.settings.hasApiKey?'API Key 已加密保存在本机；留空继续使用。更换接口时，请确认 Key 对应当前服务商。':'尚未保存 API Key。';}
 const apiModels=installApiModels({$,call,hasSavedKey:()=>!!state.settings.hasApiKey});
 const engineManager=installEngineManager({call,$});
-async function loadDocumentBackend(){return engineManager.load();}
+const engineUpdateUi=installEngineUpdates({call,$});
+async function loadDocumentBackend(){await engineManager.load();void engineUpdateUi.load();}
 function showSettings(){void loadDocumentBackend();apiModels.invalidate();const v=state.settings;$('aiMode').value=v.mode==='local'?'local':'api';$('codexPath').value=v.executable||'';$('apiKey').value='';$('apiKey').placeholder=v.hasApiKey?'已加密保存；留空继续使用，输入新值更换':'填写 API Key，保存后下次自动使用';$('apiBaseUrl').value=v.apiBaseUrl||'https://api.openai.com/v1';$('apiProtocol').value=v.apiProtocol||'auto';$('codexModel').value=v.apiModel??v.model??'';$('localCodexModel').value=v.localModel??'';$('codexDiscoveryState').textContent='';updateAiMode();if(!$('settingsDialog').open)$('settingsDialog').showModal();void apiModels.opened();}
 $('aiMode').onchange=()=>{updateAiMode();apiModels.modeChanged();};
 async function openSettings(){try{state.settings=await call('loadCodexSettings');}catch(e){showSettings();$('savedKeyState').textContent=e.message;return;}showSettings();}

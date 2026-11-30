@@ -1,0 +1,2 @@
+'use strict';
+module.exports=Object.freeze(Object.fromEntries(['photocraft','vectorcraft'].map(kind=>[kind,Object.freeze({name:kind==='photocraft'?'PhotoCraft':'VectorCraft',author:'ArtCraft Team and the '+(kind==='photocraft'?'PhotoCraft':'VectorCraft')+' contributors',website:'https://getartcraft.com/apps/'+kind,repository:'https://github.com/storytold/'+kind,license:'MIT OR Apache-2.0',modifiedBy:'Sparkit 项目维护者',notice:'基于开源原版修改的 Sparkit 配套引擎，非 ArtCraft 官方发行版。'})])));

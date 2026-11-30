@@ -1,0 +1,64 @@
+[
+  {
+    "kind": "photocraft",
+    "upstreamVersion": "0.23.1",
+    "revision": 19,
+    "version": "0.23.1-sparkit.19",
+    "files": [
+      {
+        "path": "photocraft-cli.exe",
+        "sha256": "1b3610edb5c6a76f2e4603326405834be551fd07d6844e35bbdf7cd226dac36c",
+        "size": 404869576
+      },
+      {
+        "path": "photocraft.exe",
+        "sha256": "8498232bde48ed997dde660673416b74e98f8a1c45b1dbb409c59ce0026572c9",
+        "size": 540958284
+      }
+    ]
+  },
+  {
+    "kind": "photocraft",
+    "upstreamVersion": "0.23.1",
+    "revision": 18,
+    "version": "0.23.1-sparkit.18",
+    "files": [
+      {
+        "path": "photocraft-cli.exe",
+        "sha256": "1b3610edb5c6a76f2e4603326405834be551fd07d6844e35bbdf7cd226dac36c",
+        "size": 404869576
+      }
+    ]
+  },
+  {
+    "kind": "vectorcraft",
+    "upstreamVersion": "0.24.1",
+    "revision": 8,
+    "version": "0.24.1-sparkit.8",
+    "files": [
+      {
+        "path": "vectorcraft-cli.exe",
+        "sha256": "db8617062e5c8722fa2685b4c50e922000ac5de4c13d1e310faee0f61d50979a",
+        "size": 404641622
+      },
+      {
+        "path": "vectorcraft.exe",
+        "sha256": "b07013c0026140429ca103db0f45d14e1da10e9078fbc6e656440154371a5d8a",
+        "size": 580611652
+      }
+    ]
+  },
+  {
+    "kind": "vectorcraft",
+    "upstreamVersion": "0.24.1",
+    "revision": 7,
+    "version": "0.24.1-sparkit.7",
+    "files": [
+      {
+        "path": "vectorcraft-cli.exe",
+        "sha256": "db8617062e5c8722fa2685b4c50e922000ac5de4c13d1e310faee0f61d50979a",
+        "size": 404641622
+      }
+    ]
+  }
+]

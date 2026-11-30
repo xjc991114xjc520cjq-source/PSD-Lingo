@@ -1,0 +1,99 @@
+{
+  "executable": "D:/PSD-Lingo/work/artcraft-target/photocraft-gnu/debug/photocraft-cli.exe",
+  "executableSha256": "45f7722545c56b05d4be874ba07a4646c17cd306f7051e5f6abd1abe1aff9d47",
+  "sourceSha256": "6fed3cd085fe739905dc054c23ad3d18af3afc434f7d55f44565f8e907730cac",
+  "off": {
+    "initial": {
+      "availablePhysicalBytes": 37706424320,
+      "budgetBytes": 12404318208,
+      "commitHeadroomBytes": 12941189120,
+      "measurement": "probe-time",
+      "scratchAvailableBytes": null,
+      "scratchBudgetBytes": 0,
+      "scratchBytes": 0,
+      "scratchEnabled": false,
+      "scratchPaused": false,
+      "scratchResidentBytes": 1376256,
+      "softLimitBytes": 8589934592,
+      "swapFreeBytes": null
+    },
+    "status": {
+      "availablePhysicalBytes": 37697536000,
+      "budgetBytes": 12408893440,
+      "commitHeadroomBytes": 12945764352,
+      "measurement": "probe-time",
+      "scratchAvailableBytes": null,
+      "scratchBudgetBytes": 0,
+      "scratchBytes": 0,
+      "scratchEnabled": false,
+      "scratchPaused": false,
+      "scratchResidentBytes": 3473408,
+      "softLimitBytes": 8589934592,
+      "swapFreeBytes": null
+    },
+    "estimate": {
+      "availablePhysicalBytes": 37636927488,
+      "budgetBytes": 12403400704,
+      "commitHeadroomBytes": 12940271616,
+      "decision": "Automatic",
+      "estimatedBytes": 18890788,
+      "measurement": "probe-time",
+      "nonSpillableBytes": 16793636,
+      "pixelDecode": false,
+      "retainedBytes": 2097152,
+      "scratchAvailableBytes": null,
+      "softLimitBytes": 8589934592,
+      "tileBytes": 2097152,
+      "workspaceBytes": 16793636
+    },
+    "pngSha256": "3661d208d7ef93b045a54ef411a11a8d101bd380fd0e6ebc2eb053cce2c89581"
+  },
+  "on": {
+    "initial": {
+      "availablePhysicalBytes": 37603520512,
+      "budgetBytes": 12511686656,
+      "commitHeadroomBytes": 13048557568,
+      "measurement": "probe-time",
+      "scratchAvailableBytes": 66028032,
+      "scratchBudgetBytes": 1048576,
+      "scratchBytes": 32768,
+      "scratchEnabled": true,
+      "scratchPaused": false,
+      "scratchResidentBytes": 0,
+      "softLimitBytes": 8589934592,
+      "swapFreeBytes": null
+    },
+    "status": {
+      "availablePhysicalBytes": 37597458432,
+      "budgetBytes": 12507385856,
+      "commitHeadroomBytes": 13044256768,
+      "measurement": "probe-time",
+      "scratchAvailableBytes": 63931392,
+      "scratchBudgetBytes": 1048576,
+      "scratchBytes": 2162688,
+      "scratchEnabled": true,
+      "scratchPaused": false,
+      "scratchResidentBytes": 262144,
+      "softLimitBytes": 8589934592,
+      "swapFreeBytes": null
+    },
+    "estimate": {
+      "availablePhysicalBytes": 37583818752,
+      "budgetBytes": 12509237248,
+      "commitHeadroomBytes": 13044011008,
+      "decision": "Automatic",
+      "estimatedBytes": 18890788,
+      "measurement": "probe-time",
+      "nonSpillableBytes": 16793636,
+      "pixelDecode": false,
+      "retainedBytes": 2097152,
+      "scratchAvailableBytes": 66028032,
+      "softLimitBytes": 8592031744,
+      "tileBytes": 2097152,
+      "workspaceBytes": 16793636
+    },
+    "pngSha256": "3661d208d7ef93b045a54ef411a11a8d101bd380fd0e6ebc2eb053cce2c89581"
+  },
+  "pixelExportIdentical": true,
+  "customerFileRead": false
+}

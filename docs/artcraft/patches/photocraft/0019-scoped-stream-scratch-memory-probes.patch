@@ -1,0 +1,499 @@
+From 568c879b689b98f5ad382cb509c4a68f5be2ff75 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Mon, 30 Nov 2026 17:06:38 +0800
+Subject: [PATCH] fix: stream scoped PSD imports and support explicit headless
+ scratch
+
+---
+ apps/photocraft-cli/src/args.rs          | 20 ++++++++
+ apps/photocraft-cli/src/automation.rs    | 17 +++++++
+ crates/automation/src/headless.rs        | 39 +++++++++++++-
+ crates/automation/src/rpc.rs             | 33 +++++++++++-
+ crates/automation/src/rpc/tests.rs       | 65 +++++++++++++++++++++++-
+ crates/automation/src/server.rs          | 19 ++++++-
+ crates/automation/src/workspace.rs       | 12 +++++
+ crates/automation/src/workspace/tests.rs | 38 ++++++++++++++
+ crates/io/src/lib.rs                     | 34 +++++++++++--
+ docs/control-protocol.md                 | 26 ++++++++++
+ 10 files changed, 293 insertions(+), 10 deletions(-)
+
+diff --git a/apps/photocraft-cli/src/args.rs b/apps/photocraft-cli/src/args.rs
+index ae1e3f8..32b9fe8 100644
+--- a/apps/photocraft-cli/src/args.rs
++++ b/apps/photocraft-cli/src/args.rs
+@@ -301,6 +301,13 @@ pub(crate) struct McpArgs {
+ /// --port (or PHOTOCRAFT_CONTROL_PORT); stdio needs no control token.
+ #[derive(Args)]
+ pub(crate) struct ServeArgs {
++    /// Trusted launch-only scratch directory for lossless tile spill. Must already exist.
++    /// Automation requests cannot change this path. Omit to leave scratch disabled.
++    #[arg(long, value_name = "DIR")]
++    pub(crate) scratch_dir: Option<PathBuf>,
++    /// Maximum scratch file size in MiB (0 = volume reserve only).
++    #[arg(long, default_value_t = 0, requires = "scratch_dir")]
++    pub(crate) scratch_limit_mb: u32,
+     /// Listen on 127.0.0.1:<PORT> instead of stdio
+     #[arg(long, value_name = "PORT", env = "PHOTOCRAFT_CONTROL_PORT", value_parser = control_port)]
+     pub(crate) port: Option<u16>,
+@@ -571,6 +578,19 @@ fn check_server(sub: &mut clap::Command, m: &ArgMatches, has_transport: bool, tr
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn scratch_requires_explicit_trusted_launch_directory() {
++        use clap::Parser;
++        let cli = Cli::try_parse_from(["photocraft-cli", "serve"]).unwrap();
++        let Command::Serve(args) = cli.command else { panic!("serve") };
++        assert!(args.scratch_dir.is_none());
++        assert!(Cli::try_parse_from(["photocraft-cli", "serve", "--scratch-limit-mb", "128"]).is_err());
++        let cli = Cli::try_parse_from(["photocraft-cli", "serve", "--scratch-dir", "scratch", "--scratch-limit-mb", "128"]).unwrap();
++        let Command::Serve(args) = cli.command else { panic!("serve") };
++        assert_eq!(args.scratch_dir, Some(PathBuf::from("scratch")));
++        assert_eq!(args.scratch_limit_mb, 128);
++    }
++
+     /// `--pdf-dpi` only takes a positive finite number: a mistyped value is refused at parse time
+     /// instead of silently becoming the importer's 300 DPI fallback.
+     #[test]
+diff --git a/apps/photocraft-cli/src/automation.rs b/apps/photocraft-cli/src/automation.rs
+index 34dbd1c..0c4fc6a 100644
+--- a/apps/photocraft-cli/src/automation.rs
++++ b/apps/photocraft-cli/src/automation.rs
+@@ -35,6 +35,23 @@ pub(crate) fn commands(a: &CommandsArgs, out: &mut dyn Write) -> Result {
+ pub(crate) fn serve(a: &ServeArgs, err: &mut dyn Write) -> Result {
+     use std::sync::{Arc, Mutex};
+     let mut h = Headless::with_workspace(a.automation.workspace()?);
++    if let Some(dir) = &a.scratch_dir {
++        let dir = dir.canonicalize()?;
++        if !dir.is_dir() {
++            return Err(crate::CliError::Other("scratch directory must be an existing directory".into()));
++        }
++        let path = dir.to_str().ok_or_else(|| crate::CliError::Other("scratch directory must be valid UTF-8".into()))?.to_owned();
++        h.session.edit_prefs(|prefs| {
++            prefs.scratch_disks.disks = vec![photocraft_engine::prefs::ScratchDisk { path, enabled: true }];
++            prefs.scratch_disks.size_limit_mb = a.scratch_limit_mb;
++        });
++        if let Some(reason) = photocraft_raster::spill::last_error() {
++            return Err(crate::CliError::Other(format!("cannot enable scratch: {reason}")));
++        }
++        if !photocraft_raster::spill::enabled() {
++            return Err(crate::CliError::Other("cannot enable scratch".into()));
++        }
++    }
+     let policy = crate::gpu::GpuPolicy::from_args(&a.gpu).map_err(crate::CliError::Other)?;
+     policy.apply_to_headless(&mut h);
+     for d in h.drain_diagnostics() {
+diff --git a/crates/automation/src/headless.rs b/crates/automation/src/headless.rs
+index 0c13057..748e0fc 100644
+--- a/crates/automation/src/headless.rs
++++ b/crates/automation/src/headless.rs
+@@ -185,9 +185,21 @@ impl Headless {
+             Filesystem::Denied => return Err(AutomationError::BadRequest("automation filesystem access is not granted: read authority is absent".into())),
+             Filesystem::TrustedLocal => (files::open_with_options(path, opts)?, Some(requested.to_string())),
+             Filesystem::Workspace(workspace) => {
+-                let (bytes, save_path) = workspace.read_with_save_path(requested)?;
+                 let name = path.file_name().and_then(|name| name.to_str()).unwrap_or(requested);
+-                (files::open_bytes_with_options(name, &bytes, opts)?, save_path)
++                #[cfg(any(unix, windows))]
++                if !path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case(photocraft_format::EXTENSION)) {
++                    let (file, save_path) = workspace.open_file_with_save_path(requested)?;
++                    let (r, _) = photocraft_io::import_handle_for_open_verified(name, file, None, opts, &photocraft_raster::Interrupt::NONE, &mut None)?;
++                    (files::Opened { document: r.document, warnings: r.warnings, source_read_only: r.source_read_only }, save_path)
++                } else {
++                    let (bytes, save_path) = workspace.read_with_save_path(requested)?;
++                    (files::open_bytes_with_options(name, &bytes, opts)?, save_path)
++                }
++                #[cfg(not(any(unix, windows)))]
++                {
++                    let (bytes, save_path) = workspace.read_with_save_path(requested)?;
++                    (files::open_bytes_with_options(name, &bytes, opts)?, save_path)
++                }
+             }
+         };
+         // Preferences › Raw Defaults › Resolution, as the app's File › Open applies it.
+@@ -216,6 +228,29 @@ impl Headless {
+         }))
+     }
+ 
++    /// Metadata-only PSD estimate. Does not add a document, decode pixels or grant write access.
++    #[cfg(any(unix, windows))]
++    pub(crate) fn memory_estimate(&self, path: &str) -> Result<Value, AutomationError> {
++        let file = match &self.filesystem {
++            Filesystem::Denied => return Err(AutomationError::BadRequest("automation filesystem access is not granted: read authority is absent".into())),
++            Filesystem::Workspace(workspace) => workspace.open_file_with_save_path(path)?.0,
++            Filesystem::TrustedLocal => std::fs::File::open(path).map_err(|e| AutomationError::Io(e.to_string()))?,
++        };
++        let estimate = photocraft_io::estimate_psd_handle(file)?;
++        let snapshot = photocraft_io::memory::MemorySnapshot::current();
++        let budget = photocraft_io::memory::resolve_budget_with_scratch(snapshot, None, estimate.tile_bytes);
++        Ok(json!({
++            "measurement": "probe-time", "pixelDecode": false,
++            "estimatedBytes": estimate.total_bytes, "retainedBytes": estimate.retained_bytes,
++            "workspaceBytes": estimate.workspace_bytes, "tileBytes": estimate.tile_bytes,
++            "nonSpillableBytes": estimate.total_bytes.saturating_sub(estimate.tile_bytes),
++            "softLimitBytes": budget.soft_limit, "budgetBytes": budget.hard_limit,
++            "availablePhysicalBytes": snapshot.available_ram, "commitHeadroomBytes": snapshot.commit_headroom,
++            "scratchAvailableBytes": photocraft_io::memory::scratch_capacity(),
++            "decision": format!("{:?}", budget.decide(estimate.total_bytes)),
++        }))
++    }
++
+     /// Place a file into a document as a Smart Object layer: the capability-scoped counterpart
+     /// of `file.placeEmbedded`, which reads an ambient path and is therefore refused in
+     /// automation (#2810). `path` resolves beneath the read root the way `open` resolves one,
+diff --git a/crates/automation/src/rpc.rs b/crates/automation/src/rpc.rs
+index a419bc9..443cb8e 100644
+--- a/crates/automation/src/rpc.rs
++++ b/crates/automation/src/rpc.rs
+@@ -40,6 +40,9 @@ use crate::{AutomationError, Headless};
+ 
+ /// Method names served by [`Headless::handle`].
+ pub const METHODS: &[&str] = &[
++    "system.memory",
++    #[cfg(any(unix, windows))]
++    "doc.memoryEstimate",
+     "engine.execute",
+     "jobs.list",
+     "jobs.cancel",
+@@ -86,9 +89,19 @@ fn attach_memory_error_details(obj: &mut Value, err: &AutomationError) {
+                 m.insert("required".into(), json!(required));
+                 m.insert("hard".into(), json!(limit));
+                 m.insert("hardLimit".into(), json!(limit));
++                m.insert(
++                    "resourceMemory".into(),
++                    json!({
++                        "estimatedBytes": required,
++                        "budgetBytes": limit,
++                        "measuredFreeBytes": free_memory,
++                        "measurement": "engine-admission",
++                        "limitingResource": "unknown"
++                    }),
++                );
+                 if let Some(free) = free_memory {
+                     m.insert("available".into(), json!(free));
+-                    m.insert("availableRam".into(), json!(free));
++                    m.insert("measuredFreeBytes".into(), json!(free));
+                 }
+             }
+         }
+@@ -139,6 +152,24 @@ impl Headless {
+                     }
+                 })
+             }
++            "system.memory" => {
++                let snapshot = photocraft_io::memory::MemorySnapshot::current();
++                let budget = photocraft_io::memory::resolve_budget(snapshot, None);
++                let scratch = photocraft_raster::spill::stats();
++                Ok(json!({
++                    "measurement": "probe-time",
++                    "availablePhysicalBytes": snapshot.available_ram,
++                    "commitHeadroomBytes": snapshot.commit_headroom,
++                    "swapFreeBytes": snapshot.swap_free,
++                    "softLimitBytes": budget.soft_limit, "budgetBytes": budget.hard_limit,
++                    "scratchEnabled": photocraft_raster::spill::enabled(),
++                    "scratchPaused": scratch.paused, "scratchResidentBytes": scratch.resident_bytes,
++                    "scratchBudgetBytes": scratch.budget_bytes, "scratchBytes": scratch.scratch_bytes,
++                    "scratchAvailableBytes": photocraft_io::memory::scratch_capacity(),
++                }))
++            }
++            #[cfg(any(unix, windows))]
++            "doc.memoryEstimate" => self.memory_estimate(str_of(&p, "path").ok_or_else(|| bad("doc.memoryEstimate needs `path`"))?),
+             "session.list" => Ok(self.session_list()),
+             "doc.open" => {
+                 let path = str_of(&p, "path").ok_or_else(|| bad("doc.open needs `path`"))?;
+diff --git a/crates/automation/src/rpc/tests.rs b/crates/automation/src/rpc/tests.rs
+index 58ea21a..b87984a 100644
+--- a/crates/automation/src/rpc/tests.rs
++++ b/crates/automation/src/rpc/tests.rs
+@@ -4,6 +4,64 @@ fn session() -> Mutex<Headless> {
+     Mutex::new(Headless::trusted_local())
+ }
+ 
++#[test]
++fn memory_probe_separates_commit_from_physical_without_document_changes() {
++    let gb = 1u64 << 30;
++    let mut h = Headless::new();
++    let before = h.session_list();
++    let scratch_before = photocraft_raster::spill::stats().scratch_bytes;
++    photocraft_io::memory::with_mock_memory(
++        photocraft_io::memory::MemorySnapshot { available_ram: Some(34 * gb), commit_headroom: Some(3 * gb), swap_free: None },
++        || {
++            let v = h.handle("system.memory", json!({})).unwrap();
++            assert_eq!(v["measurement"], "probe-time");
++            assert_eq!(v["availablePhysicalBytes"], 34 * gb);
++            assert_eq!(v["commitHeadroomBytes"], 3 * gb);
++            assert!(v["budgetBytes"].as_u64().unwrap() < 3 * gb);
++            assert!(v.get("resourceMemory").is_none());
++        },
++    );
++    assert_eq!(h.session_list(), before);
++    assert_eq!(photocraft_raster::spill::stats().scratch_bytes, scratch_before);
++}
++
++#[cfg(any(unix, windows))]
++#[test]
++fn scoped_memory_estimate_and_streamed_open_preserve_authority_and_hard_budget() {
++    let root = std::env::temp_dir().join(format!("pc-scoped-stream-probe-{}", std::process::id()));
++    std::fs::create_dir_all(&root).unwrap();
++    for version in [photocraft_psd::Version::Psd, photocraft_psd::Version::Psb] {
++        let bytes = photocraft_psd::testgen::small(version, photocraft_psd::Compression::Zip).to_bytes().unwrap();
++        // Deliberately use a non-PSD extension: streaming must still follow the signature.
++        std::fs::write(root.join("source.bin"), &bytes).unwrap();
++        let workspace = crate::AuthorizedWorkspace::new(Some(&root), None).unwrap();
++        let mut h = Headless::with_workspace(workspace);
++        let before = h.session_list();
++        assert!(Headless::new().handle("doc.memoryEstimate", json!({"path": "source.bin"})).is_err());
++        assert!(h.handle("doc.memoryEstimate", json!({"path": "../source.bin"})).is_err());
++        let estimate = h.handle("doc.memoryEstimate", json!({"path": "source.bin"})).unwrap();
++        assert_eq!(estimate["measurement"], "probe-time");
++        assert_eq!(estimate["pixelDecode"], false);
++        let total = estimate["estimatedBytes"].as_u64().unwrap();
++        assert!(total > 0);
++        assert_eq!(total, estimate["retainedBytes"].as_u64().unwrap() + estimate["workspaceBytes"].as_u64().unwrap());
++        assert_eq!(total, estimate["tileBytes"].as_u64().unwrap() + estimate["nonSpillableBytes"].as_u64().unwrap());
++        assert_eq!(h.session_list(), before);
++        let opts = photocraft_io::ImportOptions { psd_high_memory_approved: true, psd_max_pixel_bytes: 1, ..Default::default() };
++        let refusal = h.open_with_options(std::path::Path::new("source.bin"), &opts).unwrap_err();
++        assert!(matches!(refusal, crate::AutomationError::Import(photocraft_io::IoError::PsdImportBudget { .. })));
++        assert_eq!(h.session_list(), before);
++        h.open_with_approval(std::path::Path::new("source.bin"), true).unwrap();
++        let expected = crate::files::open_bytes("source.bin", &bytes).unwrap();
++        let actual = &h.session.active().unwrap().doc;
++        assert_eq!(photocraft_compose::flatten(actual), photocraft_compose::flatten(&expected.document));
++        assert_eq!(actual.layer_count(), expected.document.layer_count());
++        assert!(h.session.active().unwrap().path.is_none(), "a read grant never creates implicit save authority");
++        assert_eq!(std::fs::read(root.join("source.bin")).unwrap(), bytes);
++    }
++    std::fs::remove_dir_all(root).unwrap();
++}
++
+ #[test]
+ fn document_activation_reply_survives_engine_rpc() {
+     let h = session();
+@@ -1139,7 +1197,12 @@ fn approve_high_memory_rejects_invalid_types_and_formats_structured_error() {
+     super::attach_memory_error_details(&mut low_obj, &low);
+     assert_eq!(low_obj["hardLimit"], 8000);
+     assert_eq!(low_obj["available"], 10_000);
+-    assert_eq!(low_obj["availableRam"], 10_000);
++    assert!(low_obj.get("availableRam").is_none());
++    assert_eq!(low_obj["measuredFreeBytes"], 10_000);
++    assert_eq!(low_obj["resourceMemory"]["estimatedBytes"], 9000);
++    assert_eq!(low_obj["resourceMemory"]["budgetBytes"], 8000);
++    assert_eq!(low_obj["resourceMemory"]["measurement"], "engine-admission");
++    assert_eq!(low_obj["resourceMemory"]["limitingResource"], "unknown");
+     assert!(low_obj.get("soft").is_none(), "a hard refusal has no soft limit: {low_obj}");
+ }
+ 
+diff --git a/crates/automation/src/server.rs b/crates/automation/src/server.rs
+index e023849..0fc76a2 100644
+--- a/crates/automation/src/server.rs
++++ b/crates/automation/src/server.rs
+@@ -555,9 +555,19 @@ fn attach_memory_error_details(obj: &mut Value, err: &AutomationError) {
+             obj.insert("required".into(), json!(required));
+             obj.insert("hard".into(), json!(limit));
+             obj.insert("hardLimit".into(), json!(limit));
++            obj.insert(
++                "resourceMemory".into(),
++                json!({
++                    "estimatedBytes": required,
++                    "budgetBytes": limit,
++                    "measuredFreeBytes": free_memory,
++                    "measurement": "engine-admission",
++                    "limitingResource": "unknown"
++                }),
++            );
+             if let Some(free) = free_memory {
+                 obj.insert("available".into(), json!(free));
+-                obj.insert("availableRam".into(), json!(free));
++                obj.insert("measuredFreeBytes".into(), json!(free));
+             }
+         }
+         _ => {}
+@@ -1709,7 +1719,12 @@ mod tests {
+         let v: Value = serde_json::from_str(text).unwrap();
+         assert_eq!(v["hardLimit"], 8_000);
+         assert_eq!(v["available"], 10_000);
+-        assert_eq!(v["availableRam"], 10_000);
++        assert!(v.get("availableRam").is_none());
++        assert_eq!(v["measuredFreeBytes"], 10_000);
++        assert_eq!(v["resourceMemory"]["estimatedBytes"], 9_000);
++        assert_eq!(v["resourceMemory"]["budgetBytes"], 8_000);
++        assert_eq!(v["resourceMemory"]["measurement"], "engine-admission");
++        assert_eq!(v["resourceMemory"]["limitingResource"], "unknown");
+         assert!(v.get("soft").is_none(), "a hard refusal has no soft limit: {v}");
+     }
+ 
+diff --git a/crates/automation/src/workspace.rs b/crates/automation/src/workspace.rs
+index 16841b9..732d03d 100644
+--- a/crates/automation/src/workspace.rs
++++ b/crates/automation/src/workspace.rs
+@@ -79,6 +79,18 @@ impl AuthorizedWorkspace {
+         Ok((bytes, save_path))
+     }
+ 
++    /// Keep the selected capability handle and save provenance together. Never reopen
++    /// the request through an ambient path after checking its authority.
++    #[cfg(any(unix, windows))]
++    pub(crate) fn open_file_with_save_path(&self, path: &str) -> Result<(std::fs::File, Option<String>), AutomationError> {
++        let (file, root) = self.open_read(path)?;
++        if !file.metadata().map_err(|e| file_error("read", path, e))?.is_file() {
++            return Err(AutomationError::BadRequest(format!("automation read path is not a regular file: `{path}`")));
++        }
++        let save_path = self.write.as_ref().filter(|write| Arc::ptr_eq(&root.dir, &write.dir)).map(|_| path.to_owned());
++        Ok((file.into_std(), save_path))
++    }
++
+     fn open_read(&self, path: &str) -> Result<(cap_std::fs::File, &RootCapability), AutomationError> {
+         if self.read.is_empty() {
+             return Err(AutomationError::BadRequest(format!("{DENIED}: read authority is absent")));
+diff --git a/crates/automation/src/workspace/tests.rs b/crates/automation/src/workspace/tests.rs
+index 733594d..d9e269c 100644
+--- a/crates/automation/src/workspace/tests.rs
++++ b/crates/automation/src/workspace/tests.rs
+@@ -11,6 +11,44 @@ fn roots(name: &str) -> (PathBuf, PathBuf, AuthorizedWorkspace) {
+     (inside, outside, workspace)
+ }
+ 
++#[cfg(any(unix, windows))]
++#[test]
++fn held_read_handle_keeps_ordered_root_save_provenance() {
++    let (library, work, _) = roots("held-read-provenance");
++    std::fs::write(library.join("same.txt"), b"library").unwrap();
++    std::fs::write(work.join("same.txt"), b"work").unwrap();
++    let workspace = AuthorizedWorkspace::with_read_roots([library.as_path(), work.as_path()], Some(&work)).unwrap();
++    let (mut file, save) = workspace.open_file_with_save_path("same.txt").unwrap();
++    assert!(save.is_none());
++    let mut contents = String::new();
++    file.read_to_string(&mut contents).unwrap();
++    assert_eq!(contents, "library");
++    let absolute = work.join("same.txt").to_string_lossy().into_owned();
++    assert_eq!(workspace.open_file_with_save_path(&absolute).unwrap().1, Some(absolute));
++    assert!(workspace.open_file_with_save_path("../outside/same.txt").is_err());
++    assert!(AuthorizedWorkspace::default().open_file_with_save_path("same.txt").is_err());
++    assert!(workspace.open_file_with_save_path(".").is_err());
++}
++
++/// Windows positioned reads advance the shared file pointer. A refused lazy import
++/// must stop before the unread pixel tail; an eager read-to-end would reach its end.
++#[cfg(windows)]
++#[test]
++fn scoped_import_refuses_before_reading_the_pixel_tail() {
++    use std::io::Seek;
++    let (inside, _, workspace) = roots("held-lazy-preflight");
++    let mut bytes = photocraft_psd::testgen::small(photocraft_psd::Version::Psb, photocraft_psd::Compression::Zip).to_bytes().unwrap();
++    let metadata_boundary = bytes.len() as u64;
++    bytes.resize(bytes.len() + (1 << 20), 0);
++    std::fs::write(inside.join("large.psb"), &bytes).unwrap();
++    let (file, _) = workspace.open_file_with_save_path("large.psb").unwrap();
++    let mut watch = file.try_clone().unwrap();
++    let opts = photocraft_io::ImportOptions { psd_max_pixel_bytes: 1, psd_high_memory_approved: true, ..Default::default() };
++    let result = photocraft_io::import_handle_for_open_verified("large.psb", file, None, &opts, &photocraft_raster::Interrupt::NONE, &mut None);
++    assert!(matches!(result, Err(photocraft_io::IoError::PsdImportBudget { .. })));
++    assert!(watch.stream_position().unwrap() <= metadata_boundary, "pixel tail must remain unread on a hard refusal");
++}
++
+ #[test]
+ fn export_cleanup_owns_only_created_files_even_during_unwind() {
+     let (inside, _, workspace) = roots("export-cleanup");
+diff --git a/crates/io/src/lib.rs b/crates/io/src/lib.rs
+index 612a2e1..76d7bdf 100644
+--- a/crates/io/src/lib.rs
++++ b/crates/io/src/lib.rs
+@@ -835,12 +835,28 @@ pub fn import_file_for_open_verified(
+     ctl: &photocraft_raster::Interrupt,
+     identity_out: &mut Option<FileIdentity>,
+ ) -> Result<(ImportResult, bool), IoError> {
+-    let read_failed = |e: std::io::Error| IoError::Read(format!("{}: {e}", path.display()));
+     ctl.check().map_err(|_| IoError::Cancelled)?;
+-    let source = photocraft_psd::FileSource::open(path).map_err(read_failed)?;
++    let file = std::fs::File::open(path).map_err(|e| IoError::Read(format!("{}: {e}", path.display())))?;
++    import_handle_for_open_verified(name, file, expected, opts, ctl, identity_out)
++}
++
++/// Import an already-authorized handle without reopening an ambient path.
++/// Uses the same lazy PSD reader, bounded fallback and admission as path-based opening.
++#[cfg(any(unix, windows))]
++pub fn import_handle_for_open_verified(
++    name: &str,
++    file: std::fs::File,
++    expected: Option<&FileIdentity>,
++    opts: &ImportOptions,
++    ctl: &photocraft_raster::Interrupt,
++    identity_out: &mut Option<FileIdentity>,
++) -> Result<(ImportResult, bool), IoError> {
++    let read_failed = |e: std::io::Error| IoError::Read(format!("{name}: {e}"));
++    ctl.check().map_err(|_| IoError::Cancelled)?;
++    let source = photocraft_psd::FileSource::new(file).map_err(read_failed)?;
+     let metadata = source.file().metadata().map_err(read_failed)?;
+     if !metadata.is_file() {
+-        return Err(IoError::Read(format!("{}: not a regular file", path.display())));
++        return Err(IoError::Read(format!("{name}: not a regular file")));
+     }
+     let identity = FileIdentity::of_metadata(&metadata).map_err(read_failed)?;
+     *identity_out = Some(identity.clone());
+@@ -868,7 +884,7 @@ pub fn import_file_for_open_verified(
+             if let Some(mut result) = exr_native::import(&mut file, ctl)? {
+                 // A rewrite in place while the blocks were read must not become the document.
+                 if FileIdentity::of_handle(&watch).map_err(read_failed)? != identity {
+-                    return Err(IoError::Read(format!("{}: the file changed while it was being opened; open it again", path.display())));
++                    return Err(IoError::Read(format!("{name}: the file changed while it was being opened; open it again")));
+                 }
+                 photocraft_raster::spill::check_since(before).map_err(IoError::Read)?;
+                 ctl.check().map_err(|_| IoError::Cancelled)?;
+@@ -898,6 +914,16 @@ pub fn import_file_for_open_verified(
+     result
+ }
+ 
++/// Read PSD/PSB metadata and estimate pixels from an authorized handle without decoding
++/// layer or merged pixel channels. Metadata itself can allocate; this is not a zero-memory
++/// probe. The caller must grant the same read authority as for opening the document.
++#[cfg(any(unix, windows))]
++pub fn estimate_psd_handle(file: std::fs::File) -> Result<PsdMemoryEstimate, IoError> {
++    let source = photocraft_psd::FileSource::new(file).map_err(|e| IoError::Read(e.to_string()))?;
++    let file = PsdFile::from_source(photocraft_psd::Source::new(source))?;
++    estimate_psd_memory(&file)
++}
++
+ /// [`import_file_for_open_with`] for a PSD/PSB in any [`photocraft_psd::ReadAt`] source.
+ pub fn import_source_for_open_with(name: &str, source: photocraft_psd::Source, ctl: &photocraft_raster::Interrupt) -> Result<(ImportResult, bool), IoError> {
+     import_source_with_options(name, source, ctl, &ImportOptions::default())
+diff --git a/docs/control-protocol.md b/docs/control-protocol.md
+index 154453d..4edf151 100644
+--- a/docs/control-protocol.md
++++ b/docs/control-protocol.md
+@@ -472,6 +472,32 @@ its granted read capabilities. Interactive desktop file pickers retain normal us
+ 
+ ## Headless server
+ 
++Native headless PSD/PSB opens stream from the same capability-authorized file handle;
++they do not hold a whole encoded source buffer beside the decoded document. This does
++not remove metadata allocations or the decoded-pixel admission checks.
++
++`system.memory {}` reports current physical memory, commit headroom, RAM-only budgets
++and scratch status. Native `doc.memoryEstimate {path}` reads PSD/PSB metadata through
++the read capability and reports the conservative pixel estimate split into retained,
++workspace, tile and non-spillable bytes, plus the current admission budgets. It does
++not decode pixels, add a document or write a file; metadata parsing still allocates.
++Both replies have `measurement: "probe-time"`. They are diagnostics, not snapshots of
++a past failed import, and cannot authorize a later import.
++
++Scratch remains off by default in a fresh CLI process. A trusted launcher can opt in
++with `serve --scratch-dir <existing-directory> --scratch-limit-mb <MiB>`; zero means
++the existing volume free-space reserve controls capacity. The launcher should choose
++a private task directory. JSON requests cannot change this directory: `prefs.set`
++continues to reject `scratchDisks`. Scratch stores tile pixels losslessly; conversion
++workspaces and other non-spillable memory still obey RAM and commit limits. Scratch
++failure pauses eviction and retains resident pixels, with the existing health checks.
++
++Hard PSD refusals also carry `resourceMemory` with `measurement: "engine-admission"`,
++`estimatedBytes`, `budgetBytes`, optional `measuredFreeBytes`, and
++`limitingResource: "unknown"`. These typed errors do not retain separate physical and
++commit snapshots, so neither is fabricated from a later probe. The old hard-error
++`availableRam` alias is removed because its value could be commit headroom.
++
+ An unused TCP headless server exits after 30 minutes without a client connection, releasing
+ its listening port so a later session can reuse it (#3682). An active connection prevents
+ idle shutdown, including during a long command. Clients should reconnect by restarting
+-- 
+2.56.0.windows.4
+

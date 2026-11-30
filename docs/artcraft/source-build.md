@@ -1,5 +1,8 @@
 # 本机 PhotoCraft 源码构建
 
+2026-11-30 原生内存维护：Photo 源码 `568c879` / 补丁 `0019` 修复自动化 PSD/PSB 整文件缓冲，增加可信启动的无损暂存盘配置和只读内存探针；共享提示 `734cee5` 合入为 `839a4da`。三包测试 1670 通过/12 忽略，严格 Clippy、分层、Wasm 与真实 CLI 暂存前后 PSB 重开导出一致性通过。仅源码和后台验证产物，没有替换安装版或发布；客户大稿、产品暂存接入和 Mac 验收仍待完成。精确合同与证据见 [原生导入根因与验收](../../practice-records/2026-11-30-memory-admission/原生导入根因与验收.md)。
+
+
 最新状态（2026-11-28）：PhotoCraft深层文字已接入实际renderer/preload/IPC及main函数：PSD/PSB两层嵌入混合字号/颜色、共享实例/跨重名板增量扫描、真实仿射/投影位置、局部位移/行距、全文字体组合、撤销重做、保存恢复及最终JPG传输通过。字体共享补丁c59f0b8已合入4497f34，真实新字体摘要、受限旧记录迁移及篡改拒绝/工作区保留通过。证据 work/evidence/craft-native-text-1795823004173；1181项Node通过。源码fb60ca5/补丁0012新增真实smartPlacement，当前CPU CLI SHA256 AA071A1C1D8E4CE434CBF7D8F203873C26EF4FA8CA7FC2E684D0ED759D3F2873；完整engine lib3645通过、16忽略。审验回包确定性，完整main授权启动、SKU/多语言/全部组合及新源码全门禁尚未完成，原Adobe保留，未发布。见practice-records/2026-11-28-craft-native-text/实施与验收.md。
 
 以下保留较早阶段记录；旧CLI哈希与验证范围不替代上述当前状态。

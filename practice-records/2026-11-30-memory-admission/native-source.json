@@ -1,0 +1,48 @@
+{
+  "sourceCommit": "568c879b689b98f5ad382cb509c4a68f5be2ff75",
+  "baseCommit": "a87eba71c2ebea73e2b4566d66ec3d9762922e5a",
+  "files": [
+    {
+      "path": "apps/photocraft-cli/src/args.rs",
+      "sha256": "a48babe6727b4473a8703bd189e65d32689297f4edf1bbd038c4dfc2c6153514"
+    },
+    {
+      "path": "apps/photocraft-cli/src/automation.rs",
+      "sha256": "64dbc931ebe7fa3c286c43631340d7de537decbcb9e74a6700db4c55233210fd"
+    },
+    {
+      "path": "crates/automation/src/headless.rs",
+      "sha256": "d0880036707281482357f728432591d9fe211dde0883606ffc0fc3d158f5d59c"
+    },
+    {
+      "path": "crates/automation/src/rpc.rs",
+      "sha256": "fc58101a8c21529c57bc6f1db82e76a9a3590b49cff33b1afac4028cec2ecef8"
+    },
+    {
+      "path": "crates/automation/src/rpc/tests.rs",
+      "sha256": "657bc36559aa9dc3e38e3522407c0010d967224fbd694bcbd5c3b001291bc641"
+    },
+    {
+      "path": "crates/automation/src/server.rs",
+      "sha256": "5dde20a74df75d5c39457410edecf39e868f91f9c4043433c29506ceb6e9aa44"
+    },
+    {
+      "path": "crates/automation/src/workspace.rs",
+      "sha256": "f21284d35a2fbe5de2d8d47ae490f9683b4723c0751a974e7bd47b19d9c37a9a"
+    },
+    {
+      "path": "crates/automation/src/workspace/tests.rs",
+      "sha256": "3c7bc75123fb6553ede9ec898cb8487bb0c97ed9c83f19dd4c3b9d3e5725c9da"
+    },
+    {
+      "path": "crates/io/src/lib.rs",
+      "sha256": "7d559b1010efde565a609bb4a06cf4f6fbf8843fa8964de6b1f101e9fa1a870e"
+    },
+    {
+      "path": "docs/control-protocol.md",
+      "sha256": "a6a66a2364d4cec8c6f4ec8e3c8ef98f546eddc12dfb6ad915f9006a097e1bc7"
+    }
+  ],
+  "patchSha256": "9feff6880c3a24aca931e50ec36bec30dc8ad2f2b4b4cc57d966debb250ea1cd",
+  "applyCheck": true
+}

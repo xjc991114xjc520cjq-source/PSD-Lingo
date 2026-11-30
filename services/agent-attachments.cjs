@@ -4,6 +4,7 @@ function mergeAttachments(current,added,{max=24}={}){const key=f=>path.resolve(f
 // Register paths only. Folder contents and file bytes are read on explicit tool requests.
 function createAttachments(){
  const entries=new Map(),realPaths=new Map();
+ const {attachmentRef,describeAttachment}=require('./agent-attachment-references.cjs');
  async function register(p,rootId){
   if(typeof p!=='string'||!path.isAbsolute(p))throw Error('附加文件路径无效');
   const s=await fs.stat(p);if(!s.isFile()&&!s.isDirectory())throw Error('该路径不是普通文件或文件夹');
@@ -14,10 +15,11 @@ function createAttachments(){
   const id=crypto.randomUUID(),f={id,fileId:id,path:p,name:path.basename(p),type,bytes:type==='folder'?0:s.size,mtimeMs:s.mtimeMs,...(rootId?{rootId}:{})};entries.set(f.id,f);realPaths.set(f.id,actual);return f;
  }
  async function get(id,task){
+  if(typeof id==='string'&&id.startsWith('att:')&&task){const matches=[...entries.values()].filter(f=>task.files.some(root=>root.id===(f.rootId||f.id))&&attachmentRef(task,f)===id);if(matches.length===1)id=matches[0].id;}
   const f=entries.get(id);if(!f){
    const valid=(task?.files||[]).filter(x=>entries.has(x.id)).map(x=>entries.get(x.id));
-   const availableAttachments=valid.slice(0,40).map(x=>({fileId:x.id,name:x.name,type:x.type}));
-   throw Object.assign(Error('附件ID无效，尚未读取文件。请从 attachments 返回值原样复制 fileId，不能改写、猜测或重复使用这个无效ID；无需因此要求用户重新上传。'+(availableAttachments.length?' 当前任务已注册附件：'+availableAttachments.map(x=>x.name+' [fileId='+x.fileId+']').join('；'):' 请先调用 attachments 核对当前任务附件；如列表有附件但仍无法读取，保留任务并报告注册状态。')),{code:'ATTACHMENT_REFERENCE_INVALID',availableAttachments,totalAttachments:valid.length,recovery:{kind:'choose-attachment',tool:'attachments',retryable:true}});
+   const availableAttachments=valid.slice(0,40).map(x=>({fileId:x.id,name:x.name,type:x.type,...(attachmentRef(task,x)?{attachmentRef:attachmentRef(task,x)}:{})}));
+   throw Object.assign(Error('附件ID无效，尚未读取文件。请从 attachments 返回值原样复制 fileId，不能改写、猜测或重复使用这个无效ID；无需因此要求用户重新上传。'+(availableAttachments.length?' 当前任务已注册附件：'+availableAttachments.map(x=>x.name+' [fileId='+(x.attachmentRef||x.fileId)+']').join('；'):' 请先调用 attachments 核对当前任务附件；如列表有附件但仍无法读取，保留任务并报告注册状态。')),{code:'ATTACHMENT_REFERENCE_INVALID',availableAttachments,totalAttachments:valid.length,recovery:{kind:'choose-attachment',tool:'attachments',retryable:true}});
   }
   if(task&&!task.files.some(x=>x.id===(f.rootId||f.id)))throw Error('文件不属于本任务');
   const s=await fs.stat(f.path),actual=await fs.realpath(f.path);
@@ -32,7 +34,7 @@ function createAttachments(){
   const items=[];for(const entry of names.slice(offset,offset+limit)){
    if(entry.isSymbolicLink()){items.push({name:entry.name,type:'link',readable:false});continue;}
    if(!entry.isDirectory()&&!entry.isFile()||entry.isFile()&&!supported(entry.name)){items.push({name:entry.name,type:entry.isFile()?'file':'other',readable:false});continue;}
-   const f=await register(path.join(folder.path,entry.name),folder.rootId||folder.id);await get(f.id,task);items.push({...f,readable:true});
+   const f=await register(path.join(folder.path,entry.name),folder.rootId||folder.id);await get(f.id,task);items.push({...describeAttachment(task,f),readable:true});
   }
   return {fileId:folder.id,path:folder.path,items,total:names.length,offset,nextOffset:offset+limit<names.length?offset+limit:null};
  }

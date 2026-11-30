@@ -25,7 +25,7 @@ function acknowledge(task,state,indices){
  if(task.nativeSession){task.nativeSession.cursor=state.cursor;task.nativeSession.deliveredEvents=[...state.delivered].sort((a,b)=>a-b);task.nativeSession.contextDelivered=state.contextDelivered;}
 }
 const toolHistoryTypes=new Set(['tool_start','tool_result','tool_error','tool_interrupted','analysis_answer','native_result_saved']);
-async function thinkNative(task,deps,{settings,env,directory,knowledgeDirectory,prepareProject,syncThread,createSession=options=>new CodexAppSession(options),validate=validateLocalExecutable}={}){
+async function thinkNative(task,deps,{settings,env,directory,knowledgeDirectory,prepareProject,syncThread,prepareOperations,createSession=options=>new CodexAppSession(options),validate=validateLocalExecutable}={}){
  const c=requireLocalAssistant(await assistantCredentials(settings));if(task.model)c.localModel=task.model;const key=JSON.stringify([c.executable,c.localModel,env,task.codexProject?.key]);let state=sessions.get(task);
  if(state&&(state.key!==key||state.app.closed)){closeNativeTask(task);state=null;}
  const latest=async()=>readKnowledge(knowledgeDirectory);
@@ -56,7 +56,8 @@ async function thinkNative(task,deps,{settings,env,directory,knowledgeDirectory,
      try{value=await state.exchange.submit(args.analysisId,args.answer);}catch(error){entry.validationError=error.message;if(error.contractIssues)entry.validationIssues=error.contractIssues;throw error;}if(value.analysisCorrection){entry.validationError=value.analysisCorrection.error;if(value.analysisCorrection.issues)entry.validationIssues=value.analysisCorrection.issues;const p=task.performance||={};p.analysisCorrections=(p.analysisCorrections||0)+1;}if(state.exchange.finished){state.exchange=null;task.analysisExchange=null;}
     }else if(params.tool==='software_operations'){
      if(!Array.isArray(args?.operations)||!args.operations.length||args.operations.length>6)throw Error('连续操作必须为1至6项');
-     const parsed=args.operations.map(o=>require('./agent-task.cjs').parseStep({kind:'tool',tool:o.tool,arguments:o.arguments,message:o.message,questions:[]}));
+     let parsed=args.operations.map(o=>require('./agent-task.cjs').parseStep({kind:'tool',tool:o.tool,arguments:o.arguments,message:o.message,questions:[]}));
+     if(prepareOperations)parsed=await prepareOperations(parsed,task);
      if(state.exchange&&!parsed.every(o=>o.tool==='workspace'&&Object.hasOwn(o.args,'readResult')))throw Error('请先submit_analysis完成当前软件操作');
      const analysis=parsed.some(o=>['design_layout','auto_bind','export_files','audit_images'].includes(o.tool));if(analysis&&parsed.length!==1)throw Error('包含视觉分析或导出的操作须单独调用');
      if(analysis){const o=parsed[0];state.exchange=new AnalysisExchange(()=>deps.runTool(o.tool,o.args,o.message));task.analysisExchange=state.exchange;value=await state.exchange.next();if(state.exchange.finished){state.exchange=null;task.analysisExchange=null;}}

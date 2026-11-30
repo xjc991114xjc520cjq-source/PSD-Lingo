@@ -1,4 +1,4 @@
-const codes=new Set(['TASK_INTERRUPTED','NATIVE_PLAN_WORKFLOW','TASK_RUN_LIMIT','adobe_preflight_timeout','adobe_preflight_failed','TOOL_ARGUMENTS','GEOMETRY_BOUNDS','CODEX_INITIALIZE_FAILED','CODEX_PROCESS_EXIT','CODEX_CONNECT_FAILED']);
+const codes=new Set(['TASK_INTERRUPTED','NATIVE_PLAN_WORKFLOW','TASK_RUN_LIMIT','adobe_preflight_timeout','adobe_preflight_failed','TOOL_ARGUMENTS','GEOMETRY_BOUNDS','CODEX_INITIALIZE_FAILED','CODEX_PROCESS_EXIT','CODEX_CONNECT_FAILED','ARTCRAFT_MEMORY_BUDGET']);
 // Only this data contract crosses IPC/model boundaries; never serialize an Error wholesale.
 const box=v=>Array.isArray(v)&&v.length===4&&v.every(Number.isFinite)?[...v]:undefined;
 function geometry(v){
@@ -12,9 +12,16 @@ function geometry(v){
 }
 function structuredDetails(error){
  const out={};
+ if(error?.resourceMemory&&typeof error.resourceMemory==='object'){
+  const m=error.resourceMemory,r={};
+  for(const k of ['estimatedBytes','budgetBytes','availablePhysicalBytes','commitHeadroomBytes','measuredFreeBytes','scratchAvailableBytes'])if(Number.isSafeInteger(m[k])&&m[k]>=0)r[k]=m[k];
+  if(m.measurement==='engine-admission')r.measurement=m.measurement;
+  if(['commit','physical','combined','unknown'].includes(m.limitingResource))r.limitingResource=m.limitingResource;
+  if(Object.keys(r).length)out.resourceMemory=r;
+ }
  for(const key of ['geometryIssues'])if(Array.isArray(error?.[key]))out[key]=error[key].map(geometry).filter(Boolean);
  if(error?.details&&typeof error.details==='object'){const g=geometry(error.details)||{};if(Array.isArray(error.details.geometryIssues))g.geometryIssues=error.details.geometryIssues.map(geometry).filter(Boolean);if(Object.keys(g).length)out.details=g;}
- if(error?.recovery&&typeof error.recovery==='object'){const r=geometry(error.recovery)||{};if(['adjust-layout','inspect-geometry','choose-file'].includes(error.recovery.kind))r.kind=error.recovery.kind;else delete r.kind;if(['workspace','preview','configure_product_template','typography_fonts'].includes(error.recovery.tool))r.tool=error.recovery.tool;if(typeof error.recovery.retryable==='boolean')r.retryable=error.recovery.retryable;if(Object.keys(r).length)out.recovery=r;}
+ if(error?.recovery&&typeof error.recovery==='object'){const r=geometry(error.recovery)||{};if(['adjust-layout','inspect-geometry','choose-file','check-resources'].includes(error.recovery.kind))r.kind=error.recovery.kind;else delete r.kind;if(['workspace','preview','configure_product_template','typography_fonts'].includes(error.recovery.tool))r.tool=error.recovery.tool;if(typeof error.recovery.retryable==='boolean')r.retryable=error.recovery.retryable;if(Object.keys(r).length)out.recovery=r;}
  if(Array.isArray(error?.contractIssues))out.contractIssues=error.contractIssues.map(v=>typeof v==='string'?v:v&&typeof v.path==='string'&&typeof v.rule==='string'?{path:v.path,rule:v.rule,...(v.expected!==undefined?{expected:JSON.parse(JSON.stringify(v.expected))}:{})}:geometry(v)).filter(Boolean);
  if(Array.isArray(error?.missingFields)&&error.missingFields.every(v=>typeof v==='string'))out.missingFields=[...error.missingFields];
  if(Number.isInteger(error?.totalFiles)&&error.totalFiles>=0)out.totalFiles=error.totalFiles;

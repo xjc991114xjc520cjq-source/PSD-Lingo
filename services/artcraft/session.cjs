@@ -22,7 +22,7 @@ class EngineSession {
    let message;try{message=JSON.parse(line);}catch{this.fail(Error('引擎返回无效 JSON'));this.child.kill();return;}
    const p=this.pending.get(message.id);if(!p)return;
    this.pending.delete(message.id);clearTimeout(p.timer);
-   if(message.error||message.ok===false)p.reject(Object.assign(Error(message.error?.message||String(message.error||'引擎执行失败')),{engine:kind,details:message}));
+   if(message.error||message.ok===false)p.reject(require('./memory-error.cjs').memoryError(Object.assign(Error(message.error?.message||String(message.error||'引擎执行失败')),{engine:kind,details:message}),{kind,method:p.method}));
    else p.resolve(message.result);
   });
   this.child.stderr.on('data',b=>{this.stderr=(this.stderr+b.toString()).slice(-16384);});
@@ -44,7 +44,7 @@ class EngineSession {
   const id=++this.nextId;
   return new Promise((resolve,reject)=>{
    const timer=setTimeout(()=>{this.fail(Object.assign(Error(`引擎请求超时：${method}`),{code:'ARTCRAFT_TIMEOUT'}));this.child.kill();},this.timeoutMs);
-   this.pending.set(id,{resolve,reject,timer});
+   this.pending.set(id,{resolve,reject,timer,method});
    this.child.stdin.write(JSON.stringify({...(this.kind==='vectorcraft'?{jsonrpc:'2.0'}:{}),id,method,params})+'\n',e=>{if(e)this.fail(e);});
   });
  }

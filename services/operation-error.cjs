@@ -1,4 +1,4 @@
-const codes=new Set(['TASK_INTERRUPTED','NATIVE_PLAN_WORKFLOW','TASK_RUN_LIMIT','adobe_preflight_timeout','adobe_preflight_failed','ARTCRAFT_MEMORY_BUDGET']);
+const codes=new Set(['TASK_INTERRUPTED','NATIVE_PLAN_WORKFLOW','TASK_RUN_LIMIT','adobe_preflight_timeout','adobe_preflight_failed','ARTCRAFT_MEMORY_BUDGET','ATTACHMENT_REFERENCE_INVALID']);
 // Port only 734cee5's bounded memory contract; retain this Mac baseline's errors.
 function memoryDetails(error){
  const out={};
@@ -10,6 +10,9 @@ function memoryDetails(error){
   if(Object.keys(r).length)out.resourceMemory=r;
  }
  if(error?.recovery?.kind==='check-resources')out.recovery={kind:'check-resources',...(typeof error.recovery.retryable==='boolean'?{retryable:error.recovery.retryable}:{})};
+ if(error?.recovery?.kind==='choose-attachment')out.recovery={kind:'choose-attachment',...(error.recovery.tool==='attachments'?{tool:'attachments'}:{}),...(typeof error.recovery.retryable==='boolean'?{retryable:error.recovery.retryable}:{})};
+ if(Number.isInteger(error?.totalAttachments)&&error.totalAttachments>=0)out.totalAttachments=error.totalAttachments;
+ if(Array.isArray(error?.availableAttachments))out.availableAttachments=error.availableAttachments.slice(0,40).filter(v=>typeof v?.fileId==='string'&&v.fileId.length<=160&&typeof v.name==='string'&&['file','folder'].includes(v.type)).map(v=>({fileId:v.fileId,name:v.name.slice(0,500),type:v.type}));
  return out;
 }
 function errorDetails(error){return {...(/^[a-f0-9-]{36}$/.test(error?.reportId||'')?{reportId:error.reportId}:{}),...(error?.uncertain===true?{uncertain:true}:{}),...(codes.has(error?.code)?{errorCode:error.code}:{}),...(['preflight','connection','script'].includes(error?.nativePhase)?{nativePhase:error.nativePhase}:{}),...(Number.isInteger(error?.fileIndex)?{fileIndex:error.fileIndex}:{}),...memoryDetails(error)};}

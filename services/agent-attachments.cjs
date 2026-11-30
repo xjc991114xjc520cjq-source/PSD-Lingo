@@ -14,7 +14,11 @@ function createAttachments(){
   const id=crypto.randomUUID(),f={id,fileId:id,path:p,name:path.basename(p),type,bytes:type==='folder'?0:s.size,mtimeMs:s.mtimeMs,...(rootId?{rootId}:{})};entries.set(f.id,f);realPaths.set(f.id,actual);return f;
  }
  async function get(id,task){
-  const f=entries.get(id);if(!f)throw Error('只能读取用户已附加的文件或文件夹');
+  const f=entries.get(id);if(!f){
+   const valid=(task?.files||[]).filter(x=>entries.has(x.id)).map(x=>entries.get(x.id));
+   const availableAttachments=valid.slice(0,40).map(x=>({fileId:x.id,name:x.name,type:x.type}));
+   throw Object.assign(Error('附件ID无效，尚未读取文件。请从 attachments 返回值原样复制 fileId，不能改写、猜测或重复使用这个无效ID；无需因此要求用户重新上传。'+(availableAttachments.length?' 当前任务已注册附件：'+availableAttachments.map(x=>x.name+' [fileId='+x.fileId+']').join('；'):' 请先调用 attachments 核对当前任务附件；如列表有附件但仍无法读取，保留任务并报告注册状态。')),{code:'ATTACHMENT_REFERENCE_INVALID',availableAttachments,totalAttachments:valid.length,recovery:{kind:'choose-attachment',tool:'attachments',retryable:true}});
+  }
   if(task&&!task.files.some(x=>x.id===(f.rootId||f.id)))throw Error('文件不属于本任务');
   const s=await fs.stat(f.path),actual=await fs.realpath(f.path);
   if(actual!==realPaths.get(id)||s.isDirectory()!==(f.type==='folder')||f.type!=='folder'&&(s.size!==f.bytes||s.mtimeMs!==f.mtimeMs))throw Error('附加文件已变化，请重新添加：'+f.name);

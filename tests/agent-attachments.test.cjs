@@ -1,6 +1,18 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
 const {createAttachments}=require('../services/agent-attachments.cjs');
+const {errorDetails,restoreError}=require('../services/operation-error.cjs');
 async function fixture(t){const dir=await fs.mkdtemp(path.join(os.tmpdir(),'agent-folder-'));t.after(()=>fs.rm(dir,{recursive:true,force:true}));return {dir,store:createAttachments()};}
+test('invalid attachment reference gives exact current-task IDs without guessing, reading or exposing other tasks',async t=>{
+ const {dir,store}=await fixture(t);await fs.writeFile(path.join(dir,'source.ai'),'unread artwork');await fs.writeFile(path.join(dir,'other.ai'),'other task');
+ const source=await store.register(path.join(dir,'source.ai')),other=await store.register(path.join(dir,'other.ai')),task={files:[source]};
+ for(const typo of ['dc898ea0-9b30-4f19-b057-1b9f1da88662',undefined])await assert.rejects(store.get(typo,task),e=>{
+  for(let i=0;i<3;i++)e=restoreError(JSON.parse(JSON.stringify({error:e.message,...errorDetails(e)})));
+  assert.equal(e.code,'ATTACHMENT_REFERENCE_INVALID');assert.equal(e.totalAttachments,1);assert.deepEqual(e.availableAttachments,[{fileId:source.id,name:'source.ai',type:'file'}]);assert.equal(e.recovery.tool,'attachments');
+  assert.equal(e.message.includes(dir),false);assert.equal(e.message.includes(other.id),false);assert.equal(e.message.includes('unread artwork'),false);return true;
+ });
+ await assert.rejects(store.get(other.id,task),/不属于本任务/);assert.equal((await store.get(source.id,task)).id,source.id);
+ await assert.rejects(store.get('unknown'),e=>{assert.deepEqual(e.availableAttachments,[]);return true;});
+});
 test('folder registration passes only a path, then discovers nested originals on demand',async t=>{
  const {dir,store}=await fixture(t);await fs.mkdir(path.join(dir,'nested'));const source=path.join(dir,'nested','source.ai');await fs.writeFile(source,'PRIVATE ARTWORK CONTENT');
  const root=await store.register(dir),task={files:[root]};assert.equal(root.type,'folder');assert.equal(root.bytes,0);assert.equal(JSON.stringify(root).includes('PRIVATE'),false);assert.equal(root.items,undefined);

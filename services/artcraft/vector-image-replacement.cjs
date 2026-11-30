@@ -7,7 +7,7 @@ const {contains,boardFields,selectBoard}=require('../../board-identity.cjs');
 const digest=v=>crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const canonical=n=>{const {id,...rest}=n;return {...rest,...(n.kind?.children?{kind:{...n.kind,children:n.kind.children.map(canonical)}}:{})};};
 function alphaPixels(image){
- const {width,height}=image.getSize();if(image.isEmpty()||!width||!height||width*height>100000000)throw Error('图片无法解码或超过可见内容测量上限');
+ const {width,height}=image.getSize();if(image.isEmpty()||!width||!height)throw Error('图片无法解码');
  const pixels=image.toBitmap(),rows=[];let x0=width,y0=height,x1=0,y1=0;
  for(let y=0;y<height;y++){let first=width,last=-1;for(let x=0;x<width;x++)if(pixels[(y*width+x)*4+3]){first=Math.min(first,x);last=x;}if(last>=0){rows.push([y,first,last+1]);x0=Math.min(x0,first);x1=Math.max(x1,last+1);y0=Math.min(y0,y);y1=y+1;}}
  if(!rows.length)throw Error('图片没有非透明可见内容');return {width,height,box:[x0,y0,x1-x0,y1-y0],rows};
@@ -38,13 +38,13 @@ async function measure(doc,id,nativeImage,extent){
 async function embeddedHash(doc,id,key){
  await doc.session.execute('select.set',{ids:[id]});const file=path.join(doc.directory,'embedded-proof-'+id+'.vectorcraft');
  warnings(await doc.session.execute('document.exportSelection',{path:file,format:'vectorcraft',pdfCompatible:false,preview:false,compress:false}));
- const stat=await fs.stat(file);if(stat.size>300*1024*1024)throw Error('图片资源核验超过安全上限');const bytes=await fs.readFile(file),marker=Buffer.from('\n\0VCBLOBS\0'),at=bytes.indexOf(marker),header=JSON.parse((at<0?bytes:bytes.subarray(0,at)).toString('utf8')),entry=header.images?.[key];if(!entry||entry.proxy)throw Error('保存重开后缺少完整嵌入图片');
+ const bytes=await fs.readFile(file),marker=Buffer.from('\n\0VCBLOBS\0'),at=bytes.indexOf(marker),header=JSON.parse((at<0?bytes:bytes.subarray(0,at)).toString('utf8')),entry=header.images?.[key];if(!entry||entry.proxy)throw Error('保存重开后缺少完整嵌入图片');
  let image;if(typeof entry.data==='string')image=Buffer.from(entry.data,'base64');else if(at>=0&&Array.isArray(entry.blob)&&entry.blob.length===2&&entry.blob.every(Number.isSafeInteger)&&entry.blob.every(v=>v>=0)){const [offset,size]=entry.blob,start=at+marker.length+offset;if(start+size>bytes.length)throw Error('嵌入图片资源范围损坏');image=bytes.subarray(start,start+size);}else throw Error('无法核验嵌入图片资源');
  return crypto.createHash('sha256').update(image).digest('hex');
 }
 function createVectorImageReplacementEngine({workflow}){
  const w=()=>typeof workflow==='function'?workflow():workflow;
- const check=doc=>{if(doc.warnings.length)throw Error('VectorCraft导入存在格式差异：'+doc.warnings.join('；'));};
+ const check=doc=>{if(doc.warnings.length)throw Error('VectorCraft文档处理存在格式差异：'+doc.warnings.join('；'));};
  async function renderBoards(doc,metadata,folder,onProgress){
   await fs.mkdir(folder,{recursive:true});const outputs=[];
   for(let i=0;i<metadata.artboards.length;i++){
@@ -80,12 +80,15 @@ function createVectorImageReplacementEngine({workflow}){
    if(plan?.operation!=='image-replacement'||plan.outputFormat!=='AI'||!p||p.fit!=='visible-contain'||p.copy?.side!=='right'||plan.deleteBoardIds?.length||plan.productMapping||plan.productTemplate||plan.nativeTextScanId||plan.productCopyScanId||plan.boards?.some(b=>b.changes?.length))throw Error('图片替换计划合同无效或混入其他修改');
    const board=selectBoard(m.artboards,{boardId:p.sourceBoardId,boardKey:p.sourceBoardKey}),object=m.imageObjects.find(o=>o.objectId===p.objectId);
    if(!object||object.sourceIdentity!==p.sourceIdentity||!object.supported||object.boardId!==board.id)throw Error('替图对象身份、可见框或可编辑状态已变化');
-   if(typeof p.copy.name!=='string'||!p.copy.name.trim()||p.copy.name.length>200||!Number.isFinite(p.copy.gap)||p.copy.gap<0||p.copy.gap>10000)throw Error('副本名称或间距无效');
+   if(typeof p.copy.name!=='string'||!p.copy.name.trim()||/[\\/:*?"<>|\0]/.test(p.copy.name)||m.artboards.some(b=>b.name===p.copy.name)||!Number.isFinite(p.copy.gap)||p.copy.gap<0)throw Error('副本名称或间距无效');
    const copyBox=[Math.max(...m.artboards.map(b=>b.box[0]+b.box[2]))+p.copy.gap,board.box[1],board.box[2],board.box[3]],boards=[...m.artboards.map(b=>({name:b.name,templateId:b.id,mode:'preserve',box:[...b.box],changes:[]})),{name:p.copy.name,templateId:board.id,mode:'copy',box:copyBox,changes:[]}];
    if(JSON.stringify(plan.boards)!==JSON.stringify(boards))throw Error('批准的原画板保留计划或副本范围已变化');
    const asset=p.asset;if(!asset?.path||!path.isAbsolute(asset.path)||!/\.png$/i.test(asset.path)||!/^[a-f0-9]{64}$/i.test(asset.fingerprint||''))throw Error('替换素材需要带指纹的PNG');
-   const stat=await fs.stat(asset.path);if(!stat.isFile()||stat.size>256*1024*1024||await hashFile(asset.path)!==asset.fingerprint)throw Error('替换PNG已变化或过大');
-   const bytes=await fs.readFile(asset.path);if(bytes.readUInt32BE(0)!==0x89504e47||bytes.readUInt32BE(16)*bytes.readUInt32BE(20)>100000000)throw Error('替换PNG尺寸无效或过大');
+   const stat=await fs.stat(asset.path);if(!stat.isFile()||await hashFile(asset.path)!==asset.fingerprint)throw Error('替换PNG已变化或不是文件');
+   // Detect native AI fallbacks before spending time rendering/copying the art.
+   // This is a real format compatibility probe, without a new file-size policy.
+   warnings(await opened.doc.session.execute('document.export',{path:path.join(opened.doc.directory,'source-compatibility.ai'),format:'ai'}));
+   const bytes=await fs.readFile(asset.path);if(bytes.length<24||!bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))||bytes.toString('ascii',12,16)!=='IHDR'||!bytes.readUInt32BE(16)||!bytes.readUInt32BE(20))throw Error('替换PNG格式或尺寸无效');
    const alpha=alphaPixels(w().nativeImage.createFromBuffer(bytes));if(await hashFile(asset.path)!==asset.fingerprint)throw Error('读取替换素材期间文件已变化');
    return {...opened,metadata:m,board,object,asset,bytes,alpha,p,copyBox};
   }catch(e){await opened.doc.closeAndWait();throw e;}
@@ -136,9 +139,9 @@ function createVectorImageReplacementEngine({workflow}){
     assertSnapshot(before.nativeVectorRoots,expected.nativeVectorRoots.filter(n=>originalIds.has(n.id)).map(originalOnly),'全部原画板对象');assertSnapshot(before.artboards.map(({nativePath,...b})=>b),expected.artboards.slice(0,before.artboards.length),'全部原画板');
     // Render the approved copy once. Reopened PNGs are reused for JPG delivery,
     // avoiding a third complete native render and any preview downsampling.
+    const staged=doc.directory+'/replaced.ai';await doc.save(staged);check(doc);await doc.verifySource();
     const expectedCopyPng=path.join(doc.directory,'approved-copy.png'),timeout=doc.session.timeoutMs;doc.session.timeoutMs=Math.max(timeout,600000);
     try{warnings(await doc.session.execute('document.export',{path:expectedCopyPng,format:'png',artboard:copied.index,ppi:72,background:'white'}));}finally{doc.session.timeoutMs=timeout;}
-    const staged=doc.directory+'/replaced.ai';await doc.save(staged);check(doc);await doc.verifySource();
     reopened=await w().document('vectorcraft',staged);const after=await reopened.open(staged);check(reopened);assertSnapshot(snapshot(expected),snapshot(after),'替图保存重开');
     if(replacement.kind.width!==alpha.width||replacement.kind.height!==alpha.height||replacement.kind.link||await embeddedHash(reopened,id,replacement.kind.key)!==asset.fingerprint)throw Error('保存重开后替换图片字节、尺寸或嵌入状态不符');
     const afterPng=await renderBoards(reopened,after,reopened.directory+'/verified-png',onProgress);

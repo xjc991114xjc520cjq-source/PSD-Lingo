@@ -202,3 +202,15 @@ test('native assistant receives missing template fields and corrects them in the
  },async(tool)=>{if(tool==='read_batch')return {prepared:true};if(tool==='export_files')return {exported:true,qualityPassed:true,fileIndex:0};if(attempts++===0)throw Error('请明确模板价格字段与对象角色');return {changed:true,fileIndex:0};});
  f.a.start({request:'Use approved products and attached template'});f.a.current.history.push({type:'fixture'});await f.a.runPromise;assert.equal(f.a.current.status,'completed',f.a.current.error);assert.equal(attempts,2);assert.equal(f.starts,1);assert.equal(f.a.current.history.filter(h=>h.type==='question').length,0);assert.equal(f.a.current.history.filter(h=>h.type==='tool_error').length,1);
 });
+
+test('native batches preflight all attachment references before writes and canonicalize a corrected short reference',async t=>{
+ const {createAttachments}=require('../services/agent-attachments.cjs'),refs=require('../services/agent-attachment-references.cjs');
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'native-refs-'));t.after(()=>fs.rm(dir,{recursive:true,force:true}));await fs.writeFile(path.join(dir,'source.ai'),'source');const store=createAttachments(),file=await store.register(path.join(dir,'source.ai'));const executed=[];
+ const f=await fixture(t,async({call,task,params})=>{
+  assert.match(params.input[0].text,/attachmentRef/);const ref=refs.attachmentRef(task,file);
+  const rejected=await call('software_operations',{operations:[{tool:'edit_text',arguments:JSON.stringify({layerKey:'x',text:'approved'}),message:'First write'},{tool:'import_source',arguments:JSON.stringify({fileId:ref+'x'}),message:'Import'}]});
+  const error=JSON.parse(rejected.contentItems[0].text);assert.equal(error.errorCode,'ATTACHMENT_REFERENCE_INVALID');assert.equal(executed.length,0);assert.equal(error.availableAttachments[0].attachmentRef,ref);
+  await call('software_operations',{operations:[{tool:'import_source',arguments:JSON.stringify({fileId:ref}),message:'Import exact attachment'}]});assert.equal(executed.length,1);assert.equal(executed[0].args.fileId,file.id);
+ },async(tool,args)=>{executed.push({tool,args});return {imported:true};},{prepareOperations:(operations,task)=>refs.prepareOperations(operations,task,(id,current)=>store.get(id,current))});
+ f.a.start({request:'Use the registered source',files:[file]});f.a.current.history.push({type:'fixture'});await f.a.runPromise;assert.equal(f.a.current.status,'completed',f.a.current.error);
+});

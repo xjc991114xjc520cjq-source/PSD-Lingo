@@ -4,8 +4,8 @@ const {assistantCredentials,requireLocalAssistant}=require('./assistant-connecti
 const {readKnowledge}=require('./localization-knowledge.cjs');
 const {taskData,imageId,recordMetrics}=require('./agent-context.cjs');
 const sessions=new WeakMap();
-async function thinkAgent(task,deps,{settings,fetch,env,directory,knowledgeDirectory,prepareProject,syncThread,runTask=runStructuredTask,nativeThink=require('./agent-native-provider.cjs').thinkNative}={}){
- if(deps.runTool)return nativeThink(task,deps,{settings,env,directory,knowledgeDirectory,prepareProject,syncThread});
+async function thinkAgent(task,deps,{settings,fetch,env,directory,knowledgeDirectory,prepareProject,syncThread,prepareOperations,runTask=runStructuredTask,nativeThink=require('./agent-native-provider.cjs').thinkNative}={}){
+ if(deps.runTool)return nativeThink(task,deps,{settings,env,directory,knowledgeDirectory,prepareProject,syncThread,prepareOperations});
  const {signal,prompt,schema}=deps;
  const credentials=requireLocalAssistant(await assistantCredentials(settings));if(task.model)credentials.localModel=task.model;
  const connection=JSON.stringify([credentials.executable,credentials.localModel,env]);let state=sessions.get(task);

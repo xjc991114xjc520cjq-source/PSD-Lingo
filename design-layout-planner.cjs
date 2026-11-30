@@ -4,17 +4,36 @@ const {reconcileTitleSpacing}=require('./design-layout-relations.cjs');
 const {refineVisualLayout}=require('./design-visual-refinement.cjs');
 const progressStages=[{id:'context',label:'读取原稿与绑定关系'},{id:'visuals',label:'准备原稿和替换后预览'},{id:'request',label:'等待 AI 设计建议'},{id:'measure',label:'实测字体并适配文字与容器'},{id:'verify',label:'检查画布边界与相邻冲突'},{id:'apply',label:'应用修改并选中结果'}];
 // Separate known artboards so a contact sheet cannot hide the text being designed.
+const {boardKey,boardFields,belongsToBoard,validBox,sameBox}=require('./board-identity.cjs');
 function boardGroups(file,targets){
- const groups=new Map();for(const l of targets){const names=l.boardNames;if(!Array.isArray(names)||names.length!==1)return [];const name=names[0];if(!groups.has(name))groups.set(name,[]);groups.get(name).push(l.id);}
- if(!groups.size)return [];
- return [...groups].map(([name,ids])=>{const native=targets.find(l=>ids.includes(l.id))?.boardBox;if(native?.length===4&&native.every(Number.isFinite))return {name,ids,crop:[...native]};const boxes=file.layers.filter(l=>l.boardNames?.length===1&&l.boardNames[0]===name).flatMap(l=>[l.sourceBox||l.box,l.position?[l.position.x,l.position.y,l.box[2],l.box[3]]:l.box]).filter(b=>b?.length===4&&b.every(Number.isFinite));const pad=Math.max(...targets.filter(l=>ids.includes(l.id)).map(l=>l.size*3),20);const x=Math.max(0,Math.min(...boxes.map(b=>b[0]))-pad),y=Math.max(0,Math.min(...boxes.map(b=>b[1]))-pad),right=Math.min(file.width,Math.max(...boxes.map(b=>b[0]+b[2]))+pad),bottom=Math.min(file.height,Math.max(...boxes.map(b=>b[1]+b[3]))+pad);return {name,ids,crop:[x,y,right-x,bottom-y]};});
+ const catalog=new Map();
+ for(const l of [...(file.layers||[]),...targets]){
+  if(l.boardNames?.length!==1||!validBox(l.boardBox))continue;
+  const b={name:l.boardNames[0],crop:l.boardBox,...(l.boardId!=null?{boardId:l.boardId}:{})},key=boardKey(b);
+  if(catalog.has(key)&&!sameBox(catalog.get(key).crop,b.crop))throw Error('同一画板ID的范围不一致');
+  catalog.set(key,b);
+ }
+ for(const [key,b] of catalog)if(b.boardId==null){const identified=[...catalog.values()].filter(c=>c.boardId!=null&&c.name===b.name&&sameBox(c.crop,b.crop));if(identified.length===1)catalog.delete(key);}
+ const groups=new Map();
+ for(const l of targets){
+  if(l.boardNames?.length!==1)return [];
+  const name=l.boardNames[0],candidates=[...catalog.values()].filter(b=>b.name===name&&belongsToBoard(l,b,[...catalog.values()]));
+  let b;if(candidates.length===1)b=candidates[0];else if(candidates.length>1)return [];else if([...catalog.values()].some(b=>b.name===name))return [];else b={name};
+  const key=boardKey(b);if(!groups.has(key))groups.set(key,{...b,...boardFields(b),ids:[]});groups.get(key).ids.push(l.id);
+ }
+ return [...groups.values()].map(g=>{
+  if(validBox(g.crop))return {...g,crop:[...g.crop]};
+  const boxes=(file.layers||targets).filter(l=>belongsToBoard(l,g,[...groups.values()])).flatMap(l=>[l.sourceBox||l.box,l.position?[l.position.x,l.position.y,l.box[2],l.box[3]]:l.box]).filter(validBox);
+  const pad=Math.max(...targets.filter(l=>g.ids.includes(l.id)).map(l=>(l.size||0)*3),20),x=Math.max(0,Math.min(...boxes.map(b=>b[0]))-pad),y=Math.max(0,Math.min(...boxes.map(b=>b[1]))-pad),right=Math.min(file.width,Math.max(...boxes.map(b=>b[0]+b[2]))+pad),bottom=Math.min(file.height,Math.max(...boxes.map(b=>b[1]+b[3]))+pad);
+  return {...g,crop:[x,y,right-x,bottom-y]};
+ });
 }
 async function planAiFile({file,records,fitText,call,getVisual=()=>[],onProgress=()=>{},isCancelled=()=>false,scope='full',layerId,buildRequest=buildDesignLayoutRequest,selectedIds,targetIds,focusIds,visualCrop}){
  const working=JSON.parse(JSON.stringify(file)),accepted=[],failures=[];
  const targets=working.layers.filter(l=>(selectedIds?selectedIds.includes(l.id):targetIds?targetIds.includes(l.id):scope==='full'||String(l.id)===String(layerId))&&l.visible!==false&&!l.skipExport&&!l.issues?.length&&records.some(r=>r.id===l.recordId));
  if(!targets.length)return {working,accepted,failures:['没有可自动排版的已绑定文字。'],cancelled:false};
  const groups=scope==='full'&&!selectedIds?boardGroups(working,targets):[];
- if(groups.length){let current=working,last;const reviews=[],visualReviews=[],retainedContext=[];for(let i=0;i<groups.length;i++){const g=groups[i];if(isCancelled())return {working,accepted:[],failures:[],cancelled:true};last=await planAiFile({file:current,records,fitText,call,getVisual,buildRequest,isCancelled,scope,selectedIds:g.ids,focusIds,visualCrop:g.crop,onProgress:p=>onProgress({...p,board:g.name,boardIndex:i+1,boardTotal:groups.length,message:`画板 ${i+1}/${groups.length}：${p.message||''}`})});if(last.cancelled)return {...last,accepted:[]};current=last.working;accepted.push(...last.accepted);failures.push(...last.failures);retainedContext.push(...(last.retainedContext||[]));visualReviews.push(...(last.visualReviews||[]).map(r=>({...r,board:g.name})));reviews.push({board:g.name,accepted:last.accepted.length,failures:last.failures.length,retainedContext:last.retainedContext?.length||0});}return {...last,working:current,accepted,failures,boards:reviews,visualReviews,retainedContext};}
+ if(groups.length){let current=working,last;const reviews=[],visualReviews=[],retainedContext=[];for(let i=0;i<groups.length;i++){const g=groups[i];if(isCancelled())return {working,accepted:[],failures:[],cancelled:true};last=await planAiFile({file:current,records,fitText,call,getVisual,buildRequest,isCancelled,scope,selectedIds:g.ids,focusIds,visualCrop:g.crop,onProgress:p=>onProgress({...p,board:g.name,...boardFields(g),boardIndex:i+1,boardTotal:groups.length,message:`画板 ${i+1}/${groups.length}：${p.message||''}`})});if(last.cancelled)return {...last,accepted:[]};current=last.working;accepted.push(...last.accepted);failures.push(...last.failures);retainedContext.push(...(last.retainedContext||[]));visualReviews.push(...(last.visualReviews||[]).map(r=>({...r,board:g.name})));reviews.push({board:g.name,...boardFields(g),accepted:last.accepted.length,failures:last.failures.length,retainedContext:last.retainedContext?.length||0});}return {...last,working:current,accepted,failures,boards:reviews,visualReviews,retainedContext};}
  const progress=(stage,data={})=>onProgress({phase:stage==='request'||stage==='context'?'running':stage==='visuals'?'preparing':stage==='measure'?'measuring':'verifying',stage,stageLabel:progressStages.find(s=>s.id===stage)?.label,stages:progressStages,targetCount:targets.length,...data});
  if(scope==='full')return refineVisualLayout({working,targets,records,fitText,call,getVisual,buildRequest,visualCrop,focusIds,isCancelled,progress});
  progress('context',{indeterminate:true,message:`正在读取 ${targets.length} 项已绑定文字、原稿位置、容器与对齐关系。`});
@@ -44,6 +63,3 @@ async function planAiFile({file,records,fitText,call,getVisual=()=>[],onProgress
  return {working,accepted,failures,cancelled:false,visualReview:result.visualReview,learning:result.learning,warning:result.warning};
 }
 module.exports={planAiFile,progressStages,boardGroups};
-
-
-

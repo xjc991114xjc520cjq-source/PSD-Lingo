@@ -1,3 +1,4 @@
+const {boardFields,belongsToBoard}=require('./board-identity.cjs');
 const {textActionsFor}=require('./native-text-objects.cjs');
 const {boardGroups}=require('./design-layout-planner.cjs');
 const {validateAudit}=require('./services/design-page-audit.cjs');
@@ -18,12 +19,12 @@ function auditTargets(file,records){
  for(const e of file.mixedTextEdits||[]){const l=file.layers.find(l=>l.id===e.layerId);if(!l||!records.some(r=>r.id===e.recordId))throw Error('混合改字来源失效，无法审阅');if(!targets.some(t=>t.id===l.id))targets.push({...l,recordId:e.recordId,artworkOnly:true});}
  const hidden=(file.artworkHides||[]).map(e=>({edit:e,object:file.artworkObjects?.find(o=>o.objectId===e.objectId&&o.sourceIdentity===e.sourceIdentity)}));
  if(hidden.some(h=>!h.object))throw Error('隐藏对象缺少已验证来源，无法审阅');
- for(const {object:o} of hidden)if(!targets.some(l=>l.boardNames?.length===1&&l.boardNames[0]===o.boardNames[0]))targets.push({id:'artwork:'+o.objectId,box:o.box,boardBox:o.boardBox,boardNames:o.boardNames,artworkOnly:true});
- for(const a of textActionsFor(file)){const l=file.layers.find(l=>l.id===a.layerId);if(!targets.some(t=>t.boardNames?.[0]===l.boardNames?.[0]))targets.push({...l,artworkOnly:true,boardBox:l.boardBox||[0,0,file.width,file.height],boardNames:l.boardNames?.length?l.boardNames:['画布']});}
- for(const b of file.composedBoards||[])if(!targets.some(l=>l.boardNames?.includes(b.name)))targets.push({id:'artboard:'+b.id,box:b.box,boardBox:b.box,boardNames:[b.name],artworkOnly:true});
+ for(const {object:o} of hidden)targets.push({id:'artwork:'+o.objectId,box:o.box,boardId:o.boardId,boardBox:o.boardBox,boardNames:o.boardNames,artworkOnly:true});
+ for(const a of textActionsFor(file)){const l=file.layers.find(l=>l.id===a.layerId);if(!targets.some(t=>t.id===l.id))targets.push({...l,artworkOnly:true,boardBox:l.boardBox||[0,0,file.width,file.height],boardNames:l.boardNames?.length?l.boardNames:['画布']});}
+ for(const b of file.composedBoards||[])targets.push({id:'artboard:'+b.id,boardId:b.boardId??b.id,box:b.box,boardBox:b.box,boardNames:[b.name],artworkOnly:true});
  return {targets,hidden};
 }
-function deliveryBoardsFor(file,records){const {targets}=auditTargets(file,records);return boardGroups(file,targets).map(g=>({name:g.name,crop:g.crop}));}
+function deliveryBoardsFor(file,records){const {targets}=auditTargets(file,records);return boardGroups(file,targets).map(g=>({name:g.name,...boardFields(g),crop:g.crop}));}
 async function auditDesignFile({file,records,fitText,buildRequest,getVisual,call,callBatch,cache,cacheIdentity='',forceReview=false,reviewProfile='delivery',requireDelivery=false,isCancelled=()=>false,onProgress=()=>{}}){
  const {targets,hidden}=auditTargets(file,records);
  const groups=boardGroups(file,targets);if(!groups.length)return {passed:false,scope:'bound-artboards',boards:[],failures:['画板归属不明确，不能将总览视为整页验收']};
@@ -32,26 +33,27 @@ async function auditDesignFile({file,records,fitText,buildRequest,getVisual,call
  async function prepareJob(i){const started=Date.now();
   if(isCancelled())throw Error('任务已变化，整页审阅结果已丢弃');const g=groups[i];onProgress({label:`准备审验图片 ${i+1}/${groups.length} · 已审 ${completed}/${groups.length}`,current:completed,total:groups.length});
   const intersects=b=>b[0]<g.crop[0]+g.crop[2]&&b[0]+b[2]>g.crop[0]&&b[1]<g.crop[1]+g.crop[3]&&b[1]+b[3]>g.crop[1];
-  const belongs=l=>l.boardNames?.length?l.boardNames.includes(g.name):intersects(l.box);
+  const belongs=l=>l.boardNames?.length||l.boardId!=null||l.boardBox?belongsToBoard(l,g,groups):Array.isArray(l.box)&&intersects(l.box);
+  const composedBoard=file.composedBoards?.find(b=>belongsToBoard({boardId:b.boardId??b.id,boardNames:[b.name],boardBox:b.box},g,groups));
   const scopedFile={...file,layers:file.layers.filter(belongs),containers:(file.containers||[]).filter(c=>intersects(c.box))};
-  const seed=targets.find(l=>g.ids.includes(l.id)),layer=seed.artworkOnly?file.layers.find(l=>l.visible!==false&&l.boardNames?.includes(g.name)):seed;
+  const seed=targets.find(l=>g.ids.includes(l.id)),layer=seed.artworkOnly?file.layers.find(l=>l.visible!==false&&belongs(l)):seed;
   const request=layer?buildRequest({file:scopedFile,layer,records,fitText,auditOnly:true}):{version:1,selectedLayerKey:'',canvas:{width:file.width,height:file.height},layers:[],containers:[]};
   request.layers=request.layers.filter(l=>intersects(l.sourceBox)||intersects(l.box));request.containers=request.containers.filter(c=>intersects(c.box));
-  request.artworkObjects=(file.artworkObjects||[]).filter(o=>o.boardNames?.includes(g.name)).map(o=>({...o,hidden:hidden.some(h=>h.object.objectId===o.objectId)}));
+  request.artworkObjects=(file.artworkObjects||[]).filter(belongs).map(o=>({...o,hidden:hidden.some(h=>h.object.objectId===o.objectId)}));
   request.typographyChange=file.typographySettings?{settings:file.typographySettings,adjustments:file.typographyAdjustments||[],acceptance:'按修改前后实际字形、视觉宽度、换行、层级和视觉字重评价，字号与字间距数值不同不构成问题；不使用字符框空白判断'}:undefined;request.nativeMixedEdits=(file.mixedTextEdits||[]).filter(e=>g.ids.includes(e.layerId));request.textObjectActions=textActionsFor(file).filter(a=>scopedFile.layers.some(l=>l.id===a.layerId));request.createdTextObjects=scopedFile.layers.filter(l=>l.nativeCreation&&l.visible!==false).map(l=>({layerId:l.id,creation:l.nativeCreation,recordIds:l.copyAdjustment?.recordIds}));
-  request.visibilityEdits=hidden.filter(h=>h.object.boardNames.includes(g.name)).map(h=>({...h.edit,box:h.object.box,kind:h.object.kind}));
+  request.visibilityEdits=hidden.filter(h=>belongs(h.object)).map(h=>({...h.edit,box:h.object.box,kind:h.object.kind}));
   const ids=new Set(file.layers.filter(l=>g.ids.includes(l.id)).flatMap(l=>[l.recordId,...(l.copyAdjustment?.recordIds||[])]));
   for(const e of request.nativeMixedEdits)ids.add(e.recordId);
   const anchors=new Set(records.filter(r=>ids.has(r.id)).flatMap(r=>(r.context?.imageCandidates||[]).map(a=>a.media)));
   request.copyReferences=records.filter(r=>ids.has(r.id)||(r.context?.imageCandidates||[]).some(a=>anchors.has(a.media))).map(r=>({id:r.id,original:r.original,target:r.target,source:r.source,boundInThisBoard:ids.has(r.id)}));
-  if(file.templateCopy){const fields=file.templateCopy.records.filter(r=>r.context.boardName===g.name),decision=file.templateCopy.decisions.boards.find(b=>file.artboards?.some(a=>a.id===b.boardId&&a.name===g.name));request.copyReferences=fields.map(r=>({id:r.id,original:r.original,target:r.target,context:r.context,boundInThisBoard:!decision?.fieldExclusions?.some(e=>e.recordId===r.id),excluded:decision?.fieldExclusions?.find(e=>e.recordId===r.id)?.reason}));request.nativeTemplateReplacement={templateSource:file.composedBoards.find(b=>b.name===g.name)?.templateSource||null,verified:file.composedBoards.find(b=>b.name===g.name)?.templateVerified===true,changes:file.composedBoards.find(b=>b.name===g.name)?.templateChanges||[],excludedFields:decision?.fieldExclusions||[],giftReference:file.composedBoards.find(b=>b.name===g.name)?.templateGiftReference||null,priceStructure:file.composedBoards.find(b=>b.name===g.name)?.templatePriceStructure||[],removedObjects:file.composedBoards.find(b=>b.name===g.name)?.templateRemoved||[],note:'整块模板已在副本替换并核验保存重开。价格项减少必须默认清除对应标签、金额和失效运算符，剩余内容回收空槽；按这些逐产品字段和最终JPG检查价格完整性、孤立符号、原项空槽、优惠区清理、容器留白与视觉位置，主价与明细分容器，保留有效0和用户布局。赠品还须核对当前表格对应的数量、名称、价值、PNG款式颜色、等比图形、留白及无旧赠品残留。跳过画板未替换。数值框不作为美感评分。'};}
+  if(file.templateCopy){const fields=file.templateCopy.records.filter(r=>(composedBoard?.sourceBoardId!=null?String(r.context.boardId)===String(composedBoard.sourceBoardId):belongsToBoard({boardId:r.context.boardId,boardNames:[r.context.boardName]},g,groups))),decision=file.templateCopy.decisions.boards.find(b=>(composedBoard?.sourceBoardId!=null?String(b.boardId)===String(composedBoard.sourceBoardId):file.artboards?.some(a=>a.id===b.boardId&&belongsToBoard({boardId:a.id,boardNames:[a.name],boardBox:a.box},g,groups))));request.copyReferences=fields.map(r=>({id:r.id,original:r.original,target:r.target,context:r.context,boundInThisBoard:!decision?.fieldExclusions?.some(e=>e.recordId===r.id),excluded:decision?.fieldExclusions?.find(e=>e.recordId===r.id)?.reason}));request.nativeTemplateReplacement={templateSource:composedBoard?.templateSource||null,verified:composedBoard?.templateVerified===true,changes:composedBoard?.templateChanges||[],excludedFields:decision?.fieldExclusions||[],giftReference:composedBoard?.templateGiftReference||null,priceStructure:composedBoard?.templatePriceStructure||[],removedObjects:composedBoard?.templateRemoved||[],note:'整块模板已在副本替换并核验保存重开。价格项减少必须默认清除对应标签、金额和失效运算符，剩余内容回收空槽；按这些逐产品字段和最终JPG检查价格完整性、孤立符号、原项空槽、优惠区清理、容器留白与视觉位置，主价与明细分容器，保留有效0和用户布局。赠品还须核对当前表格对应的数量、名称、价值、PNG款式颜色、等比图形、留白及无旧赠品残留。跳过画板未替换。数值框不作为美感评分。'};}
 
-  request.giftVisualReferences=file.composedBoards?.find(b=>b.name===g.name)?.giftVisualReferences||[];
+  request.giftVisualReferences=composedBoard?.giftVisualReferences||[];
   request.referenceLimits='图片锚点只帮助找候选资料，不证明归属。不能把共享锚点或未使用条目直接判作本页漏文案，也不能以绑定数作完整性证明。';
-  Object.assign(request,{designReviewSources:require('./services/design-plugins/manifest.json').skills.map(s=>({...s,required:['design-critique','graphic-judgment'].includes(s.id)})),phase:'audit',designReviewVersion:1,designSkillIdentity:require('./services/design-skill-manifest.json'),activeBoard:{name:g.name,box:g.crop},selectedLayerKeys:g.ids.map(String),scope:'full'});
-  const visuals=await getVisual({file,layer,scope:'full',crop:g.crop,requireCurrent:true,currentOnly:requireDelivery});
+  Object.assign(request,{designReviewSources:require('./services/design-plugins/manifest.json').skills.map(s=>({...s,required:['design-critique','graphic-judgment'].includes(s.id)})),phase:'audit',designReviewVersion:1,designSkillIdentity:require('./services/design-skill-manifest.json'),activeBoard:{name:g.name,...boardFields(g),box:g.crop},selectedLayerKeys:g.ids.map(String),scope:'full'});
+  const visuals=await getVisual({file,layer,scope:'full',...boardFields(g),boardName:g.name,crop:g.crop,requireCurrent:true,currentOnly:requireDelivery});
   if(!visuals?.some(v=>v.stage==='current'))throw Error('整页审阅缺少实际当前画面');
-  if(requireDelivery){const current=visuals.find(v=>v.stage==='current');if(current.origin!=='exported-jpeg'||!current.deliveryEvidence?.reopened)throw Error('最终审验必须使用保存重开后的实际JPG');if(!Array.isArray(current.crop)||current.crop.length!==4||current.crop.some((n,i)=>!Number.isFinite(n)||Math.abs(n-g.crop[i])>.01))throw Error('最终审验缺少对应画板的完整JPG，不能用局部裁图替代整页');request.finalDelivery={jpegPath:current.deliveryEvidence.jpegPath||current.deliveryEvidence.imagePath,jpegHash:current.deliveryEvidence.jpegHash,board:g.name,reopened:true};request.compactAuditVersion=1;request.reviewProfile=require('./services/review-profile.cjs').normalize(reviewProfile);}
+  if(requireDelivery){const current=visuals.find(v=>v.stage==='current');if(current.deliveryEvidence?.boardKey&&current.deliveryEvidence.boardKey!==g.boardKey)throw Error('最终JPG画板身份不符');if(current.origin!=='exported-jpeg'||!current.deliveryEvidence?.reopened)throw Error('最终审验必须使用保存重开后的实际JPG');if(!Array.isArray(current.crop)||current.crop.length!==4||current.crop.some((n,i)=>!Number.isFinite(n)||Math.abs(n-g.crop[i])>.01))throw Error('最终审验缺少对应画板的完整JPG，不能用局部裁图替代整页');request.finalDelivery={jpegPath:current.deliveryEvidence.jpegPath||current.deliveryEvidence.imagePath,jpegHash:current.deliveryEvidence.jpegHash,board:g.name,...boardFields(g),reopened:true};request.compactAuditVersion=1;request.reviewProfile=require('./services/review-profile.cjs').normalize(reviewProfile);}
   request.visuals=visuals.filter(v=>requireDelivery?v.stage==='current':['source','current'].includes(v.stage)).slice(0,2);
   const cacheKey=cache&&await auditDigest(JSON.stringify([cacheIdentity,file.fingerprint,request]));
   if(isCancelled())throw Error('任务已变化，整页审阅结果已丢弃');
@@ -83,7 +85,7 @@ async function auditDesignFile({file,records,fitText,buildRequest,getVisual,call
    const images=[];const started=Date.now();
    for(const crop of detailCrops(request,audit,g.crop)){
     if(isCancelled())throw Error('任务已变化，整页审阅结果已丢弃');
-    const visuals=await getVisual({file,layer,scope:'full',crop,requireCurrent:true,currentOnly:true}),current=visuals?.find(v=>v.stage==='current');
+    const visuals=await getVisual({file,layer,scope:'full',...boardFields(g),boardName:g.name,crop,requireCurrent:true,currentOnly:true}),current=visuals?.find(v=>v.stage==='current');
     if(!current||!Array.isArray(current.crop)||current.crop.some((n,i)=>Math.abs(n-crop[i])>.01))throw Error('细节审阅缺少对应区域的实际当前画面');
     if(requireDelivery&&(current.origin!=='exported-jpeg'||!current.deliveryEvidence?.reopened))throw Error('细节审阅必须使用同一交付JPG');images.push(current);
    }
@@ -96,7 +98,7 @@ async function auditDesignFile({file,records,fitText,buildRequest,getVisual,call
   for(const job of jobs){
    if(isCancelled())throw Error('任务已变化，整页审阅结果已丢弃');
    const {g,request,result,audit,initialAudit,cacheKey}=job;
-   const value=job.saved||{board:g.name,crop:g.crop,reviewSources:result.designReviewSources,reviewTransport:result.reviewTransport,...audit,...(request.detailReview?{initialSkillReviews:initialAudit.skillReviews,initialRepairPlan:initialAudit.repairPlan,initialChecks:initialAudit.checks,initialDesignChecks:initialAudit.designChecks,detailCrops:request.detailReview.crops}:{})};
+   const value=job.saved||{board:g.name,...boardFields(g),crop:g.crop,reviewSources:result.designReviewSources,reviewTransport:result.reviewTransport,...audit,...(request.detailReview?{initialSkillReviews:initialAudit.skillReviews,initialRepairPlan:initialAudit.repairPlan,initialChecks:initialAudit.checks,initialDesignChecks:initialAudit.designChecks,detailCrops:request.detailReview.crops}:{})};
    boards.push(value);
    failures.push(...(value.skillReviews||[]).filter(c=>['revise','uncertain'].includes(c.verdict)).map(c=>g.name+' / skill:'+c.id+'：'+c.evidence));
    for(const c of value.checks)if(c.verdict!=='pass')failures.push(g.name+' / '+c.id+' / '+c.verdict+'：'+c.evidence);

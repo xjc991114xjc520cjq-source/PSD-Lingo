@@ -10,11 +10,11 @@ function validateArtboardPlan(plan,file){
  if(deleted.length&&(plan.operation!=='edit'||!plan.productTemplate||!plan.productMapping||!Array.isArray(plan.productTemplate.deletedBoards)||plan.productTemplate.deletedBoards.length!==deleted.length||deleted.some(id=>{const a=file.artboards?.find(a=>a.id===id),d=plan.productTemplate.deletedBoards.find(d=>d.boardId===id);return !a||a.nativePath?.length!==1||!d||d.name!==a.name||JSON.stringify(d.box)!==JSON.stringify(a.box)||JSON.stringify(d.nativePath)!==JSON.stringify(a.nativePath)||!d.reason?.trim()||plan.boards.some(b=>b.templateId===id);})))throw Error('删除画板必须属于已批准模板计划，来源、名称、坐标与保留项不能冲突');
  if(!deleted.length&&plan.productTemplate?.deletedBoards?.length)throw Error('删除画板记录与清单不一致');
  const retained=file.artboards?.filter(a=>!deleted.includes(a.id));
- if(plan.operation==='edit'&&(plan.boards.length!==retained?.length||new Set(plan.boards.map(b=>b.templateId)).size!==retained.length||plan.boards.some(b=>b.mode!=='duplicate'||!retained.some(a=>a.id===b.templateId&&a.name===b.name))))throw Error('原位改字必须完整保留全部未批准删除的原生画板及名称');
+ if(plan.operation==='edit'&&(plan.boards.length!==retained?.length||new Set(retained.map(a=>a.id)).size!==retained.length||new Set(plan.boards.map(b=>b.templateId)).size!==retained.length||plan.boards.some(b=>b.mode!=='duplicate'||!retained.some(a=>a.id===b.templateId&&a.name===b.name))))throw Error('原位改字必须完整保留全部未批准删除的原生画板及名称');
  if(plan.documentName!==undefined&&(typeof plan.documentName!=='string'||!plan.documentName.trim()||plan.documentName.length>100||/[<>:"/\\|?*\x00-\x1f]/.test(plan.documentName)||/[. ]$/.test(plan.documentName)||/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(plan.documentName)))throw Error('文档名称含有无效文件名字符');
  const names=new Set();let w=0,h=0;
  for(const b of plan.boards){
-  if(typeof b.name!=='string'||!b.name.trim()||b.name.length>200||/[\x00-\x1f]/.test(b.name)||names.has(b.name))throw Error('画板名称为空或重复');names.add(b.name);
+  if(typeof b.name!=='string'||!b.name.trim()||b.name.length>200||/[\x00-\x1f]/.test(b.name)||plan.operation!=='edit'&&names.has(b.name))throw Error('画板名称为空或重复');names.add(b.name);
   if(!['duplicate','blank'].includes(b.mode)||!Array.isArray(b.changes)||b.changes.length>500)throw Error('画板模式或修改列表无效');
   let box;if(b.mode==='blank'){if(b.templateId!==null||!Array.isArray(b.size)||b.size.length!==2||!b.size.every(n=>Number.isInteger(n)&&n>0))throw Error('空白画板尺寸无效');box=[0,0,...b.size];if(b.changes.length)throw Error('空白画板没有可替换的原文字');}
   else if(b.templateId===null){if(file.artboards?.length)throw Error('已有画板的文档必须指定templateId');box=[0,0,file.width,file.height];}

@@ -1,0 +1,129 @@
+diff --git a/crates/eps/src/ai_editing/tests.rs b/crates/eps/src/ai_editing/tests.rs
+index a99646c..f9aa61b 100644
+--- a/crates/eps/src/ai_editing/tests.rs
++++ b/crates/eps/src/ai_editing/tests.rs
+@@ -7450,8 +7450,8 @@ fn bindings_and_values_the_reader_cant_take_are_left_out() {
+     use vectorcraft_doc::{DataValue, VariableKind};
+     let mut doc = variables_doc();
+     let layer = doc.layers[0].id;
+-    // Type of only white space is written as its outlines.
+-    let t = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::new(10.0, 90.0), "   ", style(18.0, Color::BLACK));
++    // Literal story control characters cannot be represented as ordinary text.
++    let t = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::new(10.0, 90.0), "\r", style(18.0, Color::BLACK));
+     let t = text_node(&mut doc, t);
+     let text_id = t.id;
+     doc.insert(Some(layer), usize::MAX, t).unwrap();
+@@ -7575,3 +7575,49 @@ fn conic_gradients_are_written_as_linear_gradients_with_their_stops() {
+     let Some(Paint::Gradient(swatch)) = back.swatch("Sweep").map(|s| &s.paint) else { panic!("the swatch is lost") };
+     assert_eq!(swatch.gradient.kind, GradientKind::Linear);
+ }
++
++#[test]
++fn empty_and_whitespace_text_keep_objects_styles_and_bindings() {
++    use vectorcraft_doc::{TextKind, TextObject};
++    use vectorcraft_geom::Point;
++    for content in ["", "   ", "\t", "\n", " \n "] {
++        for area in [false, true] {
++            let mut doc = variables_doc();
++            let layer = doc.layers[0].id;
++            let mut st = style(27.0, Color::BLACK);
++            st.font_style = "Bold".into();
++            st.tracking = 31.0;
++            let mut t = TextObject::point(Point::new(25.0, 45.0), content, st.clone());
++            if area {
++                t.kind = TextKind::Area { frame: shapes::rectangle(Rect::new(20.0, 30.0, 180.0, 140.0)) };
++                t.xf = Affine::IDENTITY;
++            }
++            let mut n = text_node(&mut doc, t.clone());
++            n.name = Some("Empty target".into());
++            let id = n.id;
++            doc.insert(Some(layer), usize::MAX, n).unwrap();
++            doc.variables.bind(id, "name");
++            let out = export_ai_editing(&doc, &opts()).unwrap();
++            assert!(!out.warnings.iter().any(|w| w == writer::TYPE || w == writer::BINDINGS), "{:?}", out.warnings);
++            // Two serializations exercise an already-empty native object as input as well.
++            let back = read_back(&read_back(&doc));
++            let mut found = vec![];
++            back.walk(|n| {
++                if n.name.as_deref() == Some("Empty target") {
++                    found.push(n);
++                }
++            });
++            assert_eq!(found.len(), 1, "{content:?}, area={area}");
++            let NodeKind::Text(actual) = &found[0].kind else {
++                panic!("lost native text");
++            };
++            assert_eq!(actual.runs.iter().map(|r| r.text.as_str()).collect::<String>(), content);
++            assert_eq!(actual.runs[0].style.size, st.size);
++            assert_eq!(actual.runs[0].style.font_style, st.font_style);
++            assert_eq!(actual.runs[0].style.tracking, st.tracking);
++            assert_eq!(actual.xf, t.xf);
++            assert_eq!(actual.kind, t.kind);
++            assert_eq!(back.variables.objects_of("name").len(), 2);
++        }
++    }
++}
+diff --git a/crates/eps/src/ai_editing/writer.rs b/crates/eps/src/ai_editing/writer.rs
+index afa6412..66e0cab 100644
+--- a/crates/eps/src/ai_editing/writer.rs
++++ b/crates/eps/src/ai_editing/writer.rs
+@@ -43,7 +43,7 @@ pub(super) use variables::{ACTIVE, BINDINGS, LIMITS, VALUES};
+ /// [`vectorcraft_doc::MAX_DEPTH`].
+ const MAX_NEST: u32 = 8;
+ 
+-pub(super) const TYPE: &str = "type in opacity masks, pattern tiles, symbols and art cut to a clipping object, mirrored type, area type and type on a path that is turned or unevenly scaled or whose frame or path has several parts, area type in an open frame, type on an open path whose ends meet, area type that flows around a text wrap, type of only white space, threads of type on a path, threads whose frames differ in orientation or hold a frame written as outlines, type of sizes past what the reader reads, stories past what the reader reads (1,048,576 bytes a story, 16,777,216 bytes in all, and the size of text document it reads), and type with inline graphics, ruby, gradient or pattern paint, or fills, strokes, effects or an opacity mask of the object's own, is written as its outlines in the editing data for other apps";
++pub(super) const TYPE: &str = "type in opacity masks, pattern tiles, symbols and art cut to a clipping object, mirrored type, area type and type on a path that is turned or unevenly scaled or whose frame or path has several parts, area type in an open frame, type on an open path whose ends meet, area type that flows around a text wrap, threads of only white space, threads of type on a path, threads whose frames differ in orientation or hold a frame written as outlines, type of sizes past what the reader reads, stories past what the reader reads (1,048,576 bytes a story, 16,777,216 bytes in all, and the size of text document it reads), and type with inline graphics, ruby, gradient or pattern paint, or fills, strokes, effects or an opacity mask of the object's own, is written as its outlines in the editing data for other apps";
+ pub(super) const PATTERNS: &str = "pattern fills whose tiles aren't a grid or whose art reaches past the tile, pattern fills in another pattern's tile or in a symbol, and pattern fills nested more than 8 deep are written as their tiles cut to the shape in the editing data for other apps";
+ pub(super) const PATTERN_TILES: &str = "pattern fills with more tiles than a fill places are written filled gray in the editing data for other apps";
+ pub(super) const CLIPPING: &str = "clipping groups and clipping layers whose clipping object isn't a path, and the clipping groups inside them, are written as their art cut to that object in the editing data for other apps";
+diff --git a/crates/eps/src/ai_editing/writer/texts.rs b/crates/eps/src/ai_editing/writer/texts.rs
+index 5ebd73d..e1278a1 100644
+--- a/crates/eps/src/ai_editing/writer/texts.rs
++++ b/crates/eps/src/ai_editing/writer/texts.rs
+@@ -192,7 +192,7 @@ fn solid(p: &Paint) -> Option<Option<Color>> {
+ /// Can the text document hold type `t` of object `n` as it is: point type that isn't mirrored, or
+ /// area type or type on a path that is only moved ([`shape`]); characters other than inline graphics
+ /// and ruby; solid fills and strokes; no fills, strokes, effects or opacity mask of the object's
+-/// own; some text.
++/// own. Empty and whitespace-only stories retain their native text object.
+ pub(in crate::ai_editing) fn holds(n: &Node, t: &TextObject) -> bool {
+     let xf = t.xf.as_coeffs();
+     let shape_ok = match &t.kind {
+@@ -205,13 +205,7 @@ pub(in crate::ai_editing) fn holds(n: &Node, t: &TextObject) -> bool {
+         }
+     };
+     // Area type that flows around wrap objects: the data doesn't hold their wrap settings.
+-    shape_ok
+-        && t.wrap.is_empty()
+-        && t.ruby.is_empty()
+-        && t.runs.iter().any(|r| r.text.chars().any(|c| !c.is_whitespace()))
+-        && runs_held(t)
+-        && plain(n)
+-        && within_reader(t, story_scale(t))
++    shape_ok && t.wrap.is_empty() && t.ruby.is_empty() && !t.runs.is_empty() && runs_held(t) && plain(n) && within_reader(t, story_scale(t))
+ }
+ 
+ /// Is the frame of area type `t` one closed part? An open frame whose ends meet would be read back
+@@ -733,7 +727,7 @@ impl TextDoc {
+         match char_runs.last_mut() {
+             Some(last) => last.1 += 1,
+             None => {
+-                let features = self.char_features(&CharStyle::default(), scale);
++                let features = self.char_features(&t.runs.first().map(|r| r.style.clone()).unwrap_or_default(), scale);
+                 char_runs.push((features, 1));
+             }
+         }
+diff --git a/crates/eps/src/import/ate.rs b/crates/eps/src/import/ate.rs
+index 194c0ff..d996dab 100644
+--- a/crates/eps/src/import/ate.rs
++++ b/crates/eps/src/import/ate.rs
+@@ -1103,9 +1103,6 @@ impl Story {
+                 })
+                 .collect()
+         };
+-        if text.trim().is_empty() && !threaded {
+-            return None;
+-        }
+         // The text document measures in the art's units too: the document's scale carries its
+         // sizes and spacings onto the page (a Large Canvas copy is written at 1:10; #2031).
+         let scale = scale * art_scale(to_doc);

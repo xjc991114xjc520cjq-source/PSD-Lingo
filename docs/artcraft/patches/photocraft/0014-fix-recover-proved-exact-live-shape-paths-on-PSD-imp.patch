@@ -1,0 +1,96 @@
+From 452a7c04c732318cd2c5a7ae8a8b39d67971318c Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Sat, 28 Nov 2026 09:17:07 +0800
+Subject: [PATCH] fix: recover proved exact live shape paths on PSD import
+
+---
+ crates/io/src/vector_map.rs | 59 ++++++++++++++++++++++++++++++++++---
+ 1 file changed, 55 insertions(+), 4 deletions(-)
+
+diff --git a/crates/io/src/vector_map.rs b/crates/io/src/vector_map.rs
+index d7667d4..15dc322 100644
+--- a/crates/io/src/vector_map.rs
++++ b/crates/io/src/vector_map.rs
+@@ -506,10 +506,9 @@ pub fn vogk_bytes(s: &LiveShape, dpi: f32) -> Option<Vec<u8>> {
+ 
+ /// Fills the typed parts of a shape layer from its PSD blocks.
+ pub fn shape_from_blocks(sh: &mut ShapeLayer, block: &dyn Fn(&[u8; 4]) -> Option<Vec<u8>>, w: u32, h: u32, dpi: f32) {
+-    if let Some(d) = block(b"vsms").or_else(|| block(b"vmsk"))
+-        && let Some((p, _)) = path_from_vmsk(&d, w, h)
+-    {
+-        sh.path = p;
++    let stored_path = block(b"vsms").or_else(|| block(b"vmsk")).and_then(|d| path_from_vmsk(&d, w, h));
++    if let Some((p, _)) = &stored_path {
++        sh.path = p.clone();
+     }
+     if let Some(f) = block(b"vscg").and_then(|d| fill_from_vscg(&d)) {
+         sh.fill = Some(f);
+@@ -521,6 +520,18 @@ pub fn shape_from_blocks(sh: &mut ShapeLayer, block: &dyn Fn(&[u8; 4]) -> Option
+         }
+     }
+     sh.live = block(b"vogk").and_then(|d| live_from_vogk(&d));
++    // PSD paths have 8.24 precision. Use exact origination geometry only when
++    // encoding it proves the entire stored path, including inversion semantics.
++    // Stale origination and arbitrary custom paths must not be substituted.
++    if stored_path.is_some()
++        && let Some(live) = &sh.live
++    {
++        let exact = photocraft_vector::shapes::live_path(live);
++        let encoded = vmsk_bytes(&exact, 0, w, h);
++        if path_from_vmsk(&encoded, w, h).is_some_and(|(p, _)| p == sh.path) {
++            sh.path = exact;
++        }
++    }
+ }
+ 
+ fn has_fill_block(raw: &[([u8; 4], Vec<u8>)]) -> bool {
+@@ -747,6 +758,46 @@ mod tests {
+         assert!(vogk_bytes(&LiveShape::Polygon { rect: [0.0; 4], sides: 5, star_ratio: 1.0, corner_radius: 0.0 }, 72.0).is_none());
+     }
+ 
++    #[test]
++    fn live_shape_restores_only_proved_exact_geometry() {
++        use photocraft_color::PixelFormat;
++        use photocraft_geom::Rect;
++        for rect in [[0.0, 60.0, 500.0, 200.0], [0.125, 60.375, 499.5, 198.25]] {
++            let live = LiveShape::Rect { rect, radii: [0.0; 4] };
++            let sh = ShapeLayer {
++                path: photocraft_vector::shapes::live_path(&live),
++                live: Some(live),
++                fill: Some(Fill::Solid(Color::rgb(0.2, 0.7, 0.9))),
++                ..Default::default()
++            };
++            let mut raw = vec![(*b"vscg", vscg_bytes(sh.fill.as_ref().unwrap()))];
++            shape_blocks(&sh, &mut raw, 500, 260, 72.0);
++            let lookup = |raw: &Vec<([u8; 4], Vec<u8>)>, k: &[u8; 4]| raw.iter().find(|(key, _)| key == k).map(|(_, d)| d.clone());
++            let mut back = ShapeLayer::default();
++            shape_from_blocks(&mut back, &|k| lookup(&raw, k), 500, 260, 72.0);
++            assert_eq!(back.path, sh.path, "exact fractional geometry, without integer snapping");
++            for fmt in [PixelFormat::RGBA8, PixelFormat::RGBA16, PixelFormat::RGBA32F] {
++                let expected = photocraft_vector::render_shape(&sh, fmt, Rect::new(0, 0, 1020, 260));
++                let actual = photocraft_vector::render_shape(&back, fmt, Rect::new(0, 0, 1020, 260));
++                assert_eq!(actual.content_bounds(), expected.content_bounds());
++                let canvas = Rect::new(0, 0, 1020, 260);
++                assert_eq!(actual.to_interleaved(canvas), expected.to_interleaved(canvas));
++            }
++            let before = raw.clone();
++            shape_blocks(&back, &mut raw, 500, 260, 72.0);
++            assert_eq!(raw, before, "no stored block drift");
++            let custom = sample_path();
++            raw.iter_mut().find(|(key, _)| key == b"vmsk").unwrap().1 = vmsk_bytes(&custom, 0, 500, 260);
++            let expected = path_from_vmsk(&lookup(&raw, b"vmsk").unwrap(), 500, 260).unwrap().0;
++            shape_from_blocks(&mut back, &|k| lookup(&raw, k), 500, 260, 72.0);
++            assert_eq!(back.path, expected, "stale origination cannot replace a custom path");
++            raw.retain(|(key, _)| key != b"vmsk");
++            back.path = custom.clone();
++            shape_from_blocks(&mut back, &|k| lookup(&raw, k), 500, 260, 72.0);
++            assert_eq!(back.path, custom, "missing path is not proof");
++        }
++    }
++
+     #[test]
+     fn shape_blocks_keep_unchanged_and_regenerate_changed() {
+         let sh = ShapeLayer {
+-- 
+2.56.0.windows.4
+

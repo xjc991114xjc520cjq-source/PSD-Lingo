@@ -1,0 +1,67 @@
+From 82acf8abb0a5975dd611b263faeb45e29cd5f3ab Mon Sep 17 00:00:00 2001
+From: Codex <codex@local>
+Date: Fri, 27 Nov 2026 19:57:25 +0800
+Subject: [PATCH] fix: preserve explicit font style labels in PSD engine data
+
+---
+ crates/text/src/psd/build.rs  |  3 +++
+ crates/text/src/psd/import.rs | 25 +++++++++++++++++++++++++
+ 2 files changed, 28 insertions(+)
+
+diff --git a/crates/text/src/psd/build.rs b/crates/text/src/psd/build.rs
+index 8a4896d..84edf09 100644
+--- a/crates/text/src/psd/build.rs
++++ b/crates/text/src/psd/build.rs
+@@ -27,6 +27,9 @@ pub(crate) fn style_sheet_data(s: &CharStyle, font: usize, k: f32) -> E {
+         .collect();
+     let mut dict = vec![
+         ("Font".into(), E::Int(font as i64)),
++        // FontSet carries the PostScript identity. Keep the engine's explicit face label too:
++        // a PS name alone cannot round-trip arbitrary or localized subfamily strings.
++        ("PhotoCraftFontStyle".into(), E::String(s.font_style.clone())),
+         ("FontSize".into(), real(s.size_pt / k)),
+         ("FauxBold".into(), E::Bool(s.faux_bold)),
+         ("FauxItalic".into(), E::Bool(s.faux_italic)),
+diff --git a/crates/text/src/psd/import.rs b/crates/text/src/psd/import.rs
+index f17de4c..539f812 100644
+--- a/crates/text/src/psd/import.rs
++++ b/crates/text/src/psd/import.rs
+@@ -570,6 +570,9 @@ pub(crate) fn char_style(base: &[Option<&E>], d: &E, fonts: &[String], k: f32) -
+         s.italic = r.italic;
+         s.postscript_name = Some(ps.clone());
+     }
++    if let Some(style) = g("PhotoCraftFontStyle").and_then(E::as_str) {
++        s.font_style = style.to_string();
++    }
+     if let Some(v) = numk("FontSize", k) {
+         s.size_pt = v;
+     }
+@@ -801,3 +804,25 @@ pub const OPENTYPE_KEYS: [(&str, &str); 8] = [
+     ("Ordinals", "ordn"),
+     ("Fractions", "frac"),
+ ];
++
++#[cfg(test)]
++mod sparkit_face_label_tests {
++    use super::*;
++
++    #[test]
++    fn explicit_font_style_label_roundtrips_without_system_fonts() {
++        let source = CharStyle {
++            font_family: "Arial".into(),
++            postscript_name: Some("Arial-BoldMT".into()),
++            font_style: "Bold".into(),
++            weight: 700.0,
++            ..Default::default()
++        };
++        let data = super::super::build::style_sheet_data(&source, 0, 1.0);
++        let decoded = char_style(&[], &data, &["Arial-BoldMT".into()], 1.0);
++        assert_eq!(decoded.font_style, source.font_style);
++        assert_eq!(decoded.postscript_name, source.postscript_name);
++        assert_eq!(decoded.size_pt, source.size_pt);
++        assert_eq!(decoded.color, source.color);
++    }
++}
+-- 
+2.56.0.windows.4
+

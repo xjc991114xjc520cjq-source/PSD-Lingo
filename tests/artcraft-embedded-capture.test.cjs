@@ -1,0 +1,7 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {capture}=require('../services/artcraft/embedded-identity.cjs');
+function fixture(){const node={id:7,name:'Logo',kind:'SmartObject',smartContents:{id:3,instances:1},smartSource:{kind:'embedded',fileName:'logo.png'}};return {metadata:{raw:{layers:[node]},engineUnsupported:[{id:7}]},doc:{session:{execute:async()=>({layer:7,kind:'embedded',fileName:'logo.png',bytes:12,blake3:'a'.repeat(64)})}}};}
+test('strict capture proves every embedded object and checks unsupported inventory',async()=>{const {doc,metadata}=fixture();await capture(doc,metadata,{requireAll:true});assert.equal(metadata.raw.layers[0].embeddedIdentity.bytes,12);});
+test('strict capture refuses external, incomplete and unrelated unsupported objects',async()=>{for(const change of [m=>delete m.raw.layers[0].smartContents,m=>m.raw.layers[0].smartSource.kind='external',m=>m.engineUnsupported.push({id:99}),m=>m.raw.layers[0].smartContents.id=-1]){const {doc,metadata}=fixture();change(metadata);await assert.rejects(capture(doc,metadata,{requireAll:true}));}});
+test('capture rejects altered byte proofs; legacy callers retain inventory behavior',async()=>{for(const field of ['layer','kind','fileName','bytes','blake3']){const {doc,metadata}=fixture(),execute=doc.session.execute;doc.session.execute=async()=>({...await execute(),[field]:null});await assert.rejects(capture(doc,metadata,{requireAll:true}));}const {doc,metadata}=fixture();metadata.engineUnsupported.push({id:99});await capture(doc,metadata);});

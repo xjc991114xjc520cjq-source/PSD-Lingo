@@ -1,0 +1,44 @@
+From 3e07eb21e61d52ce29b2011db8da3e4a2f74b815 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local>
+Date: Fri, 27 Nov 2026 19:09:41 +0800
+Subject: [PATCH] fix: expose layer lock flags through inspection
+
+---
+ crates/engine/src/inspect.rs | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/crates/engine/src/inspect.rs b/crates/engine/src/inspect.rs
+index 722e8b5..8dd9819 100644
+--- a/crates/engine/src/inspect.rs
++++ b/crates/engine/src/inspect.rs
+@@ -119,6 +119,8 @@ fn layer_sel(
+         "name": l.name,
+         "kind": l.content.kind_name(),
+         "visible": l.visible,
++        "locked": l.locks.all,
++        "locks": l.locks,
+         "labelColor": l.label.id(),
+         "opacity": l.opacity,
+         "fill": l.fill_opacity,
+@@ -230,6 +232,18 @@ mod tests {
+     use photocraft_color::PixelFormat;
+     use photocraft_doc::{LayerMask, Path, VectorMask};
+ 
++    #[test]
++    fn layer_inspect_reports_all_lock_flags() {
++        let mut lyr = Layer::new("Locked text", LayerContent::Text(Default::default()));
++        lyr.locks.all = true;
++        lyr.locks.position = true;
++        let inspected = layer(&lyr);
++        assert_eq!(inspected["locked"], true);
++        assert_eq!(inspected["locks"]["all"], true);
++        assert_eq!(inspected["locks"]["position"], true);
++        assert_eq!(inspected["locks"]["pixels"], false);
++    }
++
+     #[test]
+     fn layer_inspect_reports_text_runs_and_full_effect_data() {
+         let text = photocraft_doc::TextLayer {
+-- 
+2.56.0.windows.4
+

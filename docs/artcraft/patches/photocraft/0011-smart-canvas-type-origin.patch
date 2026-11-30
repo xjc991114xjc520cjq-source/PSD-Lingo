@@ -1,0 +1,43 @@
+diff --git a/crates/engine/src/cmd/smart_cmds/placing.rs b/crates/engine/src/cmd/smart_cmds/placing.rs
+index 48cede8..44af3f1 100644
+--- a/crates/engine/src/cmd/smart_cmds/placing.rs
++++ b/crates/engine/src/cmd/smart_cmds/placing.rs
+@@ -157,6 +157,9 @@ pub(super) fn shift_layer(l: &mut Layer, dx: i32, dy: i32) {
+         LayerContent::Raster(s) => *s = mv(s),
+         LayerContent::Text(t) => {
+             t.transform = a.mul(&t.transform);
++            // Cropping the embedded canvas also moves the persisted PSD text origin.
++            // Otherwise the cached pixels move, but a later edit renders at the old origin.
++            t.psd_raw = t.psd_raw.as_deref().and_then(|raw| photocraft_text::psd::translate_tysh(raw, f64::from(dx), f64::from(dy))).map(Arc::new);
+             if let Some(c) = &mut t.cache {
+                 *c = mv(c);
+             }
+diff --git a/crates/engine/src/cmd/smart_cmds/tests.rs b/crates/engine/src/cmd/smart_cmds/tests.rs
+index 2b1af57..c172bfe 100644
+--- a/crates/engine/src/cmd/smart_cmds/tests.rs
++++ b/crates/engine/src/cmd/smart_cmds/tests.rs
+@@ -10,6 +10,24 @@ const DEPTHS: [u64; 3] = [8, 16, 32];
+ const W: i32 = 64;
+ const H: i32 = 48;
+ 
++#[test]
++fn embedded_canvas_shift_keeps_persisted_type_origin_in_sync() {
++    let mut text = photocraft_doc::TextLayer { text: "Nested 1000Hz".into(), transform: Affine::translate(30.0, 60.0), ..Default::default() };
++    let original = photocraft_text::psd::build_tysh(&text, 72.0, None);
++    text.psd_raw = Some(Arc::new(original.clone()));
++    let mut layer = Layer::new("nested text", LayerContent::Text(text));
++    super::placing::shift_layer(&mut layer, -31, -42);
++    let LayerContent::Text(text) = &layer.content else { panic!("text") };
++    let raw = text.psd_raw.as_ref().unwrap();
++    assert_eq!(photocraft_text::psd::parse_tysh(raw).unwrap().transform, text.transform);
++    assert_eq!(&raw[..34], &original[..34]);
++    assert_eq!(&raw[50..], &original[50..]);
++    assert_eq!(text.transform, Affine::translate(-1.0, 18.0));
++    super::placing::shift_layer(&mut layer, 31, 42);
++    let LayerContent::Text(text) = &layer.content else { panic!("text") };
++    assert_eq!(text.psd_raw.as_deref().unwrap(), &original);
++}
++
+ /// A partial filter strength keeps the source alpha and interpolates the filtered coverage, at every sample depth.
+ #[test]
+ fn filter_strength_preserves_alpha_and_interpolates_changed_coverage() {

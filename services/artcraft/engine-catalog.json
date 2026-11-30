@@ -1,0 +1,22 @@
+{
+  "photocraft": {
+    "name": "PhotoCraft",
+    "version": "0.23.1-sparkit.18",
+    "archive": "photocraft-0.23.1-sparkit.18-windows-x64.zip",
+    "sha256": "1f6eb03c58c0483c680088e0ed57bc1dd3eb7931bfd52a7463e4c08dc6d1c532",
+    "size": 88503790,
+    "executable": "photocraft-cli.exe",
+    "binarySha256": "1b3610edb5c6a76f2e4603326405834be551fd07d6844e35bbdf7cd226dac36c",
+    "url": "https://github.com/xjc991114xjc520cjq-source/PSD-Lingo/releases/download/sparkit-engines-20261130/photocraft-0.23.1-sparkit.18-windows-x64.zip"
+  },
+  "vectorcraft": {
+    "name": "VectorCraft",
+    "version": "0.24.1-sparkit.7",
+    "archive": "vectorcraft-0.24.1-sparkit.7-windows-x64.zip",
+    "sha256": "a2514e21551afe0173cd4268694f1dc0ed45b8e5f353cd0fe5b8fea46b00088d",
+    "size": 99346499,
+    "executable": "vectorcraft-cli.exe",
+    "binarySha256": "db8617062e5c8722fa2685b4c50e922000ac5de4c13d1e310faee0f61d50979a",
+    "url": "https://github.com/xjc991114xjc520cjq-source/PSD-Lingo/releases/download/sparkit-engines-20261130/vectorcraft-0.24.1-sparkit.7-windows-x64.zip"
+  }
+}

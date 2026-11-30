@@ -1,0 +1,358 @@
+diff --git a/crates/doc/src/text/char_style.rs b/crates/doc/src/text/char_style.rs
+index fd828c7..07cd7dc 100644
+--- a/crates/doc/src/text/char_style.rs
++++ b/crates/doc/src/text/char_style.rs
+@@ -39,6 +39,9 @@ pub struct CharStyle {
+     pub v_scale: f64,
+     #[serde(default)]
+     pub rotation: f64,
++    /// Slant glyph outlines by 12 degrees without replacing the installed font face.
++    #[serde(default, skip_serializing_if = "crate::skip::is_default")]
++    pub faux_italic: bool,
+     pub fill: Paint,
+     #[serde(default)]
+     pub stroke: Paint,
+@@ -416,6 +419,7 @@ impl Default for CharStyle {
+             h_scale: 100.0,
+             v_scale: 100.0,
+             rotation: 0.0,
++            faux_italic: false,
+             fill: Paint::solid(Color::BLACK),
+             stroke: Paint::None,
+             stroke_width: 0.0,
+diff --git a/crates/engine/src/cmd/textedit.rs b/crates/engine/src/cmd/textedit.rs
+index 2e7f9f4..7092593 100644
+--- a/crates/engine/src/cmd/textedit.rs
++++ b/crates/engine/src/cmd/textedit.rs
+@@ -40,7 +40,7 @@ pub fn specs() -> Vec<CommandSpec> {
+             "Character",
+             [],
+             None,
+-            "{id? (default: the one selected type object), start?: byte, end?: byte (default: all text), story?: bool = false (all the text of every frame of the threaded story `id` is a frame of, in one undo step; no `start` or `end`), font?, style?, size?: pt, leading?: pt|\"auto\", tracking?, kerning?: 1/1000 em|\"auto\"|\"optical\", baselineShift?: pt, hScale?: %, vScale?: %, rotation?: deg counter-clockwise (0: upright), fill?: colour|\"none\", stroke?: colour|\"none\" (#rrggbbaa and #rgba are refused in both), keepModel?: bool (fill and stroke, as paint.setFill), strokeWidth?: pt, strokeOptions?: {weight?, cap?, join?, miterLimit?, align?, dash?, dashOffset?, alignDashes?} (as stroke.set: the character stroke), underline?, strikethrough?, allCaps?: bool, smallCaps?: bool, position?: \"normal\"|\"superscript\"|\"subscript\" (sizes from Document Setup), features?: [\"dlig\", \"-liga\", …], featureChanges?: [\"tnum\", \"-onum\", …] (OpenType features turned on, or with - off, on top of each character's own; its other features are kept), charAlign?: \"romanBaseline\"|\"emBoxTop\"|\"emBoxCenter\"|\"emBoxBottom\"|\"icfTop\"|\"icfBottom\", proportionalMetrics?: bool (full-width glyphs on the font's proportional widths: `palt` in horizontal type, `vpal` in vertical type), tateChuYoko?: bool (Character panel menu › Tate-chu-yoko, with Show East Asian Options: in vertical type those characters stand side by side across one em of the column; kept on the characters and ignored in horizontal type), tcyUpDown?, tcyLeftRight?: pt -1296..1296 (Character panel menu › Tate-chu-yoko Settings: in vertical type a block of tate-chu-yoko characters moves up by a positive Up/Down and down by a negative one, right by a positive Left/Right and left by a negative one, as one piece with the values of its first character; on a vertical path a positive Up/Down moves it toward the path's start and a positive Left/Right to the path's left; 0 by default; automatic digit blocks and horizontal type do not move; neither turns tateChuYoko on), standardVerticalRoman?: bool (Character panel menu › Standard Vertical Roman Alignment, with Show East Asian Options: in vertical type those half-width characters, such as Latin letters and digits, stand upright one below the other instead of being rotated; spaces and tate-chu-yoko blocks are not changed; kept on the characters and ignored in horizontal type; off by default), noBreak?: bool (Character panel menu › No Break: these characters stay on one line, including across a space inside the run), kashidas?: bool (Character panel menu › Kashidas: selected characters allow insertion only when both joined neighbors have it on; on by default), charDirection?: \"default\"|\"leftToRight\"|\"rightToLeft\" (Character panel menu › Character Direction: the characters are set left to right or right to left inside their paragraph, as a Unicode bidi embedding; default: as the bidi algorithm sets them), digits?: \"default\"|\"arabic\"|\"hindi\"|\"farsi\"|\"devanagari\"|\"bengali\"|\"gurmukhi\"|\"gujarati\"|\"odia\"|\"tamil\"|\"telugu\"|\"kannada\"|\"malayalam\" (Character panel menu › Digits: the numeral system every digit is drawn in, whatever was typed: Western, Arabic-Indic (hindi), Eastern Arabic-Indic (farsi) or an Indic script's own digits), fontHeightReference?: \"emBox\"|\"capHeight\"|\"xHeight\"|\"icfBox\" (Character panel › Set Font Height Reference: the height of the font that size measures, the em box by default; with a font that has no such height, or one outside 0.1 to 2 em, the em box), language?: name|tag (Character panel › Language: one of Document Setup's languages by name or BCP 47 tag, case-insensitive, such as \"Turkish\" or \"tr\"; the characters are shaped in it, so the font uses that language's forms (OpenType `locl`); saved as the tag, English: USA, the default, as none; new type takes the document's language), fontAxes?: {\"wght\": 650, …} (Character panel › Variable Font: the setting of each variation axis named, in the axis's units and clamped to its range; null: back to the style's own setting; other axes keep theirs; tags the font has no axis for are left out; a font or style change clears them; text.fontList {family, style} lists the axes)} style a character range (size/leading/baselineShift are document points and hScale includes the object transform; runs are split at the range ends) → {id, runs, warning?: text (the font or style set isn't available: its type is drawn in the fallback font or the family's closest style)}",
++            "{id? (default: the one selected type object), start?: byte, end?: byte (default: all text), story?: bool = false (all the text of every frame of the threaded story `id` is a frame of, in one undo step; no `start` or `end`), font?, style?, size?: pt, leading?: pt|\"auto\", tracking?, kerning?: 1/1000 em|\"auto\"|\"optical\", baselineShift?: pt, hScale?: %, vScale?: %, rotation?: deg counter-clockwise (0: upright), fauxItalic?: bool (12-degree synthetic slant; retains font face), fill?: colour|\"none\", stroke?: colour|\"none\" (#rrggbbaa and #rgba are refused in both), keepModel?: bool (fill and stroke, as paint.setFill), strokeWidth?: pt, strokeOptions?: {weight?, cap?, join?, miterLimit?, align?, dash?, dashOffset?, alignDashes?} (as stroke.set: the character stroke), underline?, strikethrough?, allCaps?: bool, smallCaps?: bool, position?: \"normal\"|\"superscript\"|\"subscript\" (sizes from Document Setup), features?: [\"dlig\", \"-liga\", …], featureChanges?: [\"tnum\", \"-onum\", …] (OpenType features turned on, or with - off, on top of each character's own; its other features are kept), charAlign?: \"romanBaseline\"|\"emBoxTop\"|\"emBoxCenter\"|\"emBoxBottom\"|\"icfTop\"|\"icfBottom\", proportionalMetrics?: bool (full-width glyphs on the font's proportional widths: `palt` in horizontal type, `vpal` in vertical type), tateChuYoko?: bool (Character panel menu › Tate-chu-yoko, with Show East Asian Options: in vertical type those characters stand side by side across one em of the column; kept on the characters and ignored in horizontal type), tcyUpDown?, tcyLeftRight?: pt -1296..1296 (Character panel menu › Tate-chu-yoko Settings: in vertical type a block of tate-chu-yoko characters moves up by a positive Up/Down and down by a negative one, right by a positive Left/Right and left by a negative one, as one piece with the values of its first character; on a vertical path a positive Up/Down moves it toward the path's start and a positive Left/Right to the path's left; 0 by default; automatic digit blocks and horizontal type do not move; neither turns tateChuYoko on), standardVerticalRoman?: bool (Character panel menu › Standard Vertical Roman Alignment, with Show East Asian Options: in vertical type those half-width characters, such as Latin letters and digits, stand upright one below the other instead of being rotated; spaces and tate-chu-yoko blocks are not changed; kept on the characters and ignored in horizontal type; off by default), noBreak?: bool (Character panel menu › No Break: these characters stay on one line, including across a space inside the run), kashidas?: bool (Character panel menu › Kashidas: selected characters allow insertion only when both joined neighbors have it on; on by default), charDirection?: \"default\"|\"leftToRight\"|\"rightToLeft\" (Character panel menu › Character Direction: the characters are set left to right or right to left inside their paragraph, as a Unicode bidi embedding; default: as the bidi algorithm sets them), digits?: \"default\"|\"arabic\"|\"hindi\"|\"farsi\"|\"devanagari\"|\"bengali\"|\"gurmukhi\"|\"gujarati\"|\"odia\"|\"tamil\"|\"telugu\"|\"kannada\"|\"malayalam\" (Character panel menu › Digits: the numeral system every digit is drawn in, whatever was typed: Western, Arabic-Indic (hindi), Eastern Arabic-Indic (farsi) or an Indic script's own digits), fontHeightReference?: \"emBox\"|\"capHeight\"|\"xHeight\"|\"icfBox\" (Character panel › Set Font Height Reference: the height of the font that size measures, the em box by default; with a font that has no such height, or one outside 0.1 to 2 em, the em box), language?: name|tag (Character panel › Language: one of Document Setup's languages by name or BCP 47 tag, case-insensitive, such as \"Turkish\" or \"tr\"; the characters are shaped in it, so the font uses that language's forms (OpenType `locl`); saved as the tag, English: USA, the default, as none; new type takes the document's language), fontAxes?: {\"wght\": 650, …} (Character panel › Variable Font: the setting of each variation axis named, in the axis's units and clamped to its range; null: back to the style's own setting; other axes keep theirs; tags the font has no axis for are left out; a font or style change clears them; text.fontList {family, style} lists the axes)} style a character range (size/leading/baselineShift are document points and hScale includes the object transform; runs are split at the range ends) → {id, runs, warning?: text (the font or style set isn't available: its type is drawn in the fallback font or the family's closest style)}",
+             has_doc,
+             set_range_style
+         ),
+@@ -435,6 +435,7 @@ pub(crate) struct CharChange {
+     h_scale: Option<f64>,
+     v_scale: Option<f64>,
+     rotation: Option<f64>,
++    faux_italic: Option<bool>,
+     fill: Option<Paint>,
+     stroke: Option<Paint>,
+     /// Weight (`strokeWidth`), cap, join, miter limit and dashes of the character stroke.
+@@ -694,7 +695,17 @@ impl CharChange {
+         check_numbers(p, &["size", "tracking", "baselineShift", "hScale", "vScale", "rotation", "strokeWidth"], cmd)?;
+         check_switches(
+             p,
+-            &["underline", "strikethrough", "allCaps", "proportionalMetrics", "tateChuYoko", "standardVerticalRoman", "noBreak", "kashidas"],
++            &[
++                "fauxItalic",
++                "underline",
++                "strikethrough",
++                "allCaps",
++                "proportionalMetrics",
++                "tateChuYoko",
++                "standardVerticalRoman",
++                "noBreak",
++                "kashidas",
++            ],
+             cmd,
+         )?;
+         let num = |k: &str| p.get(k).and_then(Value::as_f64);
+@@ -729,6 +740,7 @@ impl CharChange {
+             h_scale: num("hScale"),
+             v_scale: num("vScale"),
+             rotation: num("rotation"),
++            faux_italic: flag("fauxItalic"),
+             fill: paint_param(p, "fill", cmd)?,
+             stroke: paint_param(p, "stroke", cmd)?,
+             stroke_opts,
+@@ -782,6 +794,7 @@ impl CharChange {
+             && self.h_scale.is_none()
+             && self.v_scale.is_none()
+             && self.rotation.is_none()
++            && self.faux_italic.is_none()
+             && self.fill.is_none()
+             && self.stroke.is_none()
+             && self.stroke_opts.is_empty()
+@@ -895,6 +908,9 @@ impl CharChange {
+         if let Some(v) = self.v_scale {
+             st.v_scale = v.clamp(1.0, 10000.0);
+         }
++        if let Some(v) = self.faux_italic {
++            st.faux_italic = v;
++        }
+         if let Some(v) = self.rotation {
+             st.rotation = (v + 180.0).rem_euclid(360.0) - 180.0;
+         }
+diff --git a/crates/engine/src/cmd/textstyles.rs b/crates/engine/src/cmd/textstyles.rs
+index d30e69d..ef51934 100644
+--- a/crates/engine/src/cmd/textstyles.rs
++++ b/crates/engine/src/cmd/textstyles.rs
+@@ -191,6 +191,7 @@ pub fn char_attrs(v: &CharStyle) -> Map<String, Value> {
+     // A chosen glyph belongs to one character, not to a reusable character style.
+     m.remove("glyphAlternate");
+     for (k, x) in [
++        ("faux_italic", json!(v.faux_italic)),
+         ("font_version", json!(v.font_version)),
+         ("fontAxes", json!(v.font_axes)),
+         ("leading", json!(v.leading)),
+diff --git a/crates/engine/src/cmd/textstyles/tests.rs b/crates/engine/src/cmd/textstyles/tests.rs
+index 87bca29..07cfe9a 100644
+--- a/crates/engine/src/cmd/textstyles/tests.rs
++++ b/crates/engine/src/cmd/textstyles/tests.rs
+@@ -1729,3 +1729,21 @@ fn paragraph_style_attributes_are_checked_before_a_definition_changes() {
+         assert!(error.contains(&format!("`{key}`")), "{attrs}: {error}");
+     }
+ }
++
++#[test]
++fn captured_faux_italic_explicitly_resets_linked_text() {
++    let (mut s, source) = session_with_text("Source");
++    let linked = s.execute("text.create", &json!({"x": 10, "y": 90, "text": "Linked"})).unwrap()["id"].as_u64().unwrap();
++    s.execute("text.setRangeStyle", &json!({"id": source, "fauxItalic": true})).unwrap();
++    s.execute("charStyle.new", &json!({"name": "Slant", "id": source})).unwrap();
++    s.execute("charStyle.apply", &json!({"name": "Slant", "ids": [source, linked]})).unwrap();
++    assert!(runs(&s, linked)[0].style.faux_italic);
++    s.execute("text.setRangeStyle", &json!({"id": source, "fauxItalic": false})).unwrap();
++    s.execute("charStyle.redefine", &json!({"name": "Slant", "id": source})).unwrap();
++    assert!(!runs(&s, linked)[0].style.faux_italic);
++    assert_eq!(s.doc().unwrap().doc.char_styles[0].attrs["faux_italic"], json!(false));
++    s.execute("edit.undo", &json!({})).unwrap();
++    assert!(runs(&s, linked)[0].style.faux_italic);
++    s.execute("edit.redo", &json!({})).unwrap();
++    assert!(!runs(&s, linked)[0].style.faux_italic);
++}
+diff --git a/crates/engine/src/tests/textedit.rs b/crates/engine/src/tests/textedit.rs
+index 9eea9cf..e451d96 100644
+--- a/crates/engine/src/tests/textedit.rs
++++ b/crates/engine/src/tests/textedit.rs
+@@ -3653,3 +3653,41 @@ fn apply_fill_to_stroke_with_characters_selected_changes_only_them() {
+     let labels = undo_labels(&s);
+     assert_eq!((labels.len(), labels.last().map(String::as_str)), (steps + 1, Some("Apply Fill to Stroke")));
+ }
++
++#[test]
++fn faux_italic_range_is_live_reversible_and_boolean_checked() {
++    let mut s = session();
++    let id = text(&mut s, "ABCD");
++    let original = obj(&s, id);
++    s.execute("text.setRangeStyle", &json!({"id":id.0,"start":1,"end":3,"fauxItalic":true})).unwrap();
++    let changed = obj(&s, id);
++    assert_eq!(changed.plain_text(), "ABCD");
++    assert_eq!(changed.runs.iter().map(|r| r.style.faux_italic).collect::<Vec<_>>(), vec![false, true, false]);
++    for r in &changed.runs {
++        let mut st = r.style.clone();
++        st.faux_italic = false;
++        assert_eq!(st, original.runs[0].style);
++    }
++    s.execute("edit.undo", &json!({})).unwrap();
++    assert_eq!(obj(&s, id), original);
++    s.execute("edit.redo", &json!({})).unwrap();
++    assert_eq!(obj(&s, id), changed);
++    s.execute("text.setRangeStyle", &json!({"id":id.0,"fauxItalic":false})).unwrap();
++    assert!(obj(&s, id).runs.iter().all(|r| !r.style.faux_italic));
++    let before = obj(&s, id);
++    assert!(s.execute("text.setRangeStyle", &json!({"id":id.0,"fauxItalic":"true"})).is_err());
++    assert_eq!(obj(&s, id), before);
++}
++
++#[test]
++fn faux_italic_serialization_is_backward_compatible() {
++    let normal = CharStyle::default();
++    let legacy = serde_json::to_value(&normal).unwrap();
++    assert!(legacy.get("faux_italic").is_none());
++    assert!(!serde_json::from_value::<CharStyle>(legacy).unwrap().faux_italic);
++    let mut slanted = normal;
++    slanted.faux_italic = true;
++    let encoded = serde_json::to_value(&slanted).unwrap();
++    assert_eq!(encoded["faux_italic"], true);
++    assert_eq!(serde_json::from_value::<CharStyle>(encoded).unwrap(), slanted);
++}
+diff --git a/crates/text/src/harakat.rs b/crates/text/src/harakat.rs
+index b7c4f10..d0407e0 100644
+--- a/crates/text/src/harakat.rs
++++ b/crates/text/src/harakat.rs
+@@ -56,6 +56,7 @@ pub(crate) fn paint_only(a: &CharStyle, b: &CharStyle) -> bool {
+         h_scale,
+         v_scale,
+         rotation,
++        faux_italic,
+         underline,
+         strikethrough,
+         all_caps,
+@@ -105,6 +106,7 @@ pub(crate) fn paint_only(a: &CharStyle, b: &CharStyle) -> bool {
+         && h_scale == &b.h_scale
+         && v_scale == &b.v_scale
+         && rotation == &b.rotation
++        && faux_italic == &b.faux_italic
+         && underline == &b.underline
+         && strikethrough == &b.strikethrough
+         && all_caps == &b.all_caps
+diff --git a/crates/text/src/layout.rs b/crates/text/src/layout.rs
+index 10c44eb..62e737d 100644
+--- a/crates/text/src/layout.rs
++++ b/crates/text/src/layout.rs
+@@ -374,6 +374,7 @@ impl Ctx<'_> {
+                 Affine::translate((g.kern_shift - lead, -g.bshift))
+                     * Affine::rotate(-g.rotation.to_radians())
+                     * Affine::translate((g.dx, g.dy))
++                    * g.faux_italic_transform()
+                     * Affine::scale_non_uniform(g.sx, g.sy)
+             }
+         };
+@@ -383,7 +384,7 @@ impl Ctx<'_> {
+             _ => Point::ZERO,
+         };
+         let unturned = if g.inline.is_none() && g.rotation != 0.0 && g.sx != 0.0 && g.sy != 0.0 {
+-            let placed = Affine::translate((g.dx, g.dy)) * Affine::scale_non_uniform(g.sx, g.sy);
++            let placed = Affine::translate((g.dx, g.dy)) * g.faux_italic_transform() * Affine::scale_non_uniform(g.sx, g.sy);
+             placed.inverse() * Affine::rotate(g.rotation.to_radians()) * placed
+         } else {
+             Affine::IDENTITY
+@@ -667,6 +668,7 @@ mod emit_kashida_mark_last {
+             sy: face.upem.recip() * 48.0,
+             bshift: 0.0,
+             rotation: 0.0,
++            faux_italic: false,
+             ascent: 40.0,
+             descent: 10.0,
+             leading: 0.0,
+@@ -728,6 +730,7 @@ mod emit_kashida_mark_last {
+             sy: face.upem.recip() * 48.0,
+             bshift: 0.0,
+             rotation: 0.0,
++            faux_italic: false,
+             ascent: 40.0,
+             descent: 10.0,
+             leading: 0.0,
+diff --git a/crates/text/src/layout/breaking.rs b/crates/text/src/layout/breaking.rs
+index a753dba..a242504 100644
+--- a/crates/text/src/layout/breaking.rs
++++ b/crates/text/src/layout/breaking.rs
+@@ -239,7 +239,10 @@ pub(super) fn leader_outline(db: &FontDb, g: &SGlyph, leader: &str, origin: f64,
+     }
+     let first = ((from - origin) / width - EPS).ceil();
+     let copies = (((to - origin) / width + EPS).floor() - first).clamp(0.0, MAX_LEADER_COPIES) as usize;
+-    let local = Affine::translate((0.0, -g.bshift)) * Affine::rotate(-g.rotation.to_radians()) * Affine::scale_non_uniform(g.sx, g.sy);
++    let local = Affine::translate((0.0, -g.bshift))
++        * Affine::rotate(-g.rotation.to_radians())
++        * g.faux_italic_transform()
++        * Affine::scale_non_uniform(g.sx, g.sy);
+     for k in 0..copies {
+         let mut pen = origin + (first + k as f64) * width;
+         for &(gid, adv) in &glyphs {
+diff --git a/crates/text/src/layout/wrapping_tests.rs b/crates/text/src/layout/wrapping_tests.rs
+index 920e802..d1f8e6d 100644
+--- a/crates/text/src/layout/wrapping_tests.rs
++++ b/crates/text/src/layout/wrapping_tests.rs
+@@ -24,6 +24,7 @@ fn synthetic_glyphs(specs: &[(usize, usize, f64, char)]) -> Vec<SGlyph> {
+             sy: 1.0,
+             bshift: 0.0,
+             rotation: 0.0,
++            faux_italic: false,
+             ascent: 8.0,
+             descent: 2.0,
+             leading: 0.0,
+diff --git a/crates/text/src/shape.rs b/crates/text/src/shape.rs
+index 3c56b2c..0698416 100644
+--- a/crates/text/src/shape.rs
++++ b/crates/text/src/shape.rs
+@@ -48,6 +48,7 @@ pub(crate) struct SGlyph {
+     pub bshift: f64,
+     /// Character rotation in degrees (counter-clockwise).
+     pub rotation: f64,
++    pub faux_italic: bool,
+     pub ascent: f64,
+     pub descent: f64,
+     pub leading: f64,
+@@ -148,6 +149,12 @@ pub(crate) struct Tcy {
+ }
+ 
+ impl SGlyph {
++    /// Synthetic oblique in glyph space (y down), leaving the font and advance unchanged.
++    pub(crate) fn faux_italic_transform(&self) -> kurbo::Affine {
++        let shear = if self.faux_italic { -12.0_f64.to_radians().tan() } else { 0.0 };
++        kurbo::Affine::new([1.0, 0.0, shear, 1.0, 0.0, 0.0])
++    }
++
+     pub fn is_space(&self) -> bool {
+         self.inline.is_none() && matches!(self.ch, ' ' | '\t' | '\u{3000}' | '\u{2002}'..='\u{200B}')
+     }
+@@ -854,6 +861,7 @@ fn shapes_alike(a: &CharStyle, b: &CharStyle) -> bool {
+         h_scale,
+         v_scale,
+         rotation: _,
++        faux_italic,
+         fill: _,
+         stroke: _,
+         stroke_width: _,
+@@ -892,6 +900,7 @@ fn shapes_alike(a: &CharStyle, b: &CharStyle) -> bool {
+         && *size == b.size
+         && *h_scale == b.h_scale
+         && *v_scale == b.v_scale
++        && *faux_italic == b.faux_italic
+         && *all_caps == b.all_caps
+         && *features == b.features
+         && *position == b.position
+@@ -1002,6 +1011,7 @@ fn inline_glyph(
+         sy: if km.is_finite() { km * vs } else { 0.0 },
+         bshift: if st.baseline_shift.is_finite() { st.baseline_shift } else { 0.0 },
+         rotation: 0.0,
++        faux_italic: false,
+         ascent: ascent.max(mid + h * 0.5),
+         descent: descent.max(h * 0.5 - mid),
+         leading: st.effective_leading(),
+@@ -1433,6 +1443,7 @@ fn shape_segment(text: &str, context: &Range<usize>, seg: &Segment, feats: &OtFe
+             sy: k * vs,
+             bshift: gst.baseline_shift + pos_shift,
+             rotation: gst.rotation,
++            faux_italic: gst.faux_italic,
+             ascent,
+             descent,
+             leading: gst.effective_leading(),
+diff --git a/crates/text/src/tests.rs b/crates/text/src/tests.rs
+index 8934090..2f6c2c7 100644
+--- a/crates/text/src/tests.rs
++++ b/crates/text/src/tests.rs
+@@ -2531,3 +2531,39 @@ fn no_break_keeps_marked_words_on_one_line() {
+     assert_eq!(kept.lines.len(), 1, "the marked words stay together");
+     assert_eq!(kept.lines[0].end, "hello world".len());
+ }
++
++#[test]
++fn faux_italic_changes_glyph_geometry_without_font_or_advance_changes() {
++    let normal = point("HII", style(40.0));
++    let plain = layout(db(), &normal);
++    let mut slanted = normal.clone();
++    slanted.runs[0].style.faux_italic = true;
++    let italic = layout(db(), &slanted);
++    assert_eq!(plain.glyphs.len(), italic.glyphs.len());
++    for (a, b) in plain.glyphs.iter().zip(&italic.glyphs) {
++        assert_eq!((a.gid, a.font_id, a.origin, a.advance), (b.gid, b.font_id, b.origin, b.advance));
++        assert_ne!(a.outline, b.outline);
++        let expected = Affine::translate(a.origin.to_vec2())
++            * Affine::new([1.0, 0.0, -12.0_f64.to_radians().tan(), 1.0, 0.0, 0.0])
++            * Affine::translate(-a.origin.to_vec2())
++            * a.xf;
++        for (actual, expected) in b.xf.as_coeffs().iter().zip(expected.as_coeffs()) {
++            assert!((actual - expected).abs() < 1e-9);
++        }
++    }
++    slanted.runs[0].style.faux_italic = false;
++    assert_eq!(layout(db(), &slanted).glyphs[0].outline, plain.glyphs[0].outline);
++}
++
++#[test]
++fn faux_italic_range_keeps_upright_runs() {
++    let regular = style(30.0);
++    let mut slanted = regular.clone();
++    slanted.faux_italic = true;
++    let mut mixed = point("", regular.clone());
++    mixed.runs = vec![TextRun::new("H", regular.clone()), TextRun::new("H", slanted.clone())];
++    let glyphs = layout(db(), &mixed).glyphs;
++    let plain = layout(db(), &point("HH", regular.clone())).glyphs;
++    assert_eq!(glyphs[0].outline, plain[0].outline);
++    assert_ne!(glyphs[1].outline, plain[1].outline);
++}

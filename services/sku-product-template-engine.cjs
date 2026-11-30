@@ -5,7 +5,11 @@ const {hashFile}=require('../photoshop-file-io.cjs');
 const {inspectScript}=require('../sku-template-native.cjs');
 const {buildTemplatePlan}=require('../sku-template-plan.cjs');
 const {mappingRecords}=require('../sku-product-copy.cjs');
-function createProductTemplateEngine({directory,helperPath,readMapping,execute=require('../photoshop-preview.cjs').executeScript,prepare=require('../photoshop-preview.cjs').preparePhotoshop,compose=require('../photoshop-artboards.cjs').composeArtboards,hash=hashFile,nativeProvider}){
+function createProductTemplateEngine({directory,helperPath,readMapping,readInventory,inventoryBackend,execute=require('../photoshop-preview.cjs').executeScript,prepare=require('../photoshop-preview.cjs').preparePhotoshop,compose,hash=hashFile,nativeProvider}){
+ if(readInventory!==undefined&&(typeof inventoryBackend!=='string'||!inventoryBackend.trim()||typeof readInventory!=='function'||typeof compose!=='function'))throw Error('独立模板提供器需要明确后端与原生执行接口');
+ if(readInventory===undefined&&inventoryBackend!==undefined)throw Error('模板后端标识需要对应的原生读取接口');
+ if(readInventory&&nativeProvider)throw Error('模板制作不能混用两个原生提供器');
+ compose??=require('../photoshop-artboards.cjs').composeArtboards;
  const native=require('./product-native-provider.cjs'),provider=nativeProvider?native.providerContract(nativeProvider,['inspectInventory','compose']):undefined;
  const pending=new Map(),sourceCache=new Map();
  const base=()=>typeof directory==='function'?directory():directory;
@@ -23,16 +27,16 @@ function createProductTemplateEngine({directory,helperPath,readMapping,execute=r
  }
  async function inspect({source,mapping,template,metadata}){
   assertInputs(source,mapping,template);
-  const sourceKey=digest(['use-and-skip-1',source,mapping.id,mapping.approved.approvalDigest,...(provider?[provider]:[])]);
-  const id=digest([4,source,template,mapping.id,mapping.approved.approvalDigest,...(provider?[provider]:[])]);
+  const sourceKey=digest(['use-and-skip-1',source,mapping.id,mapping.approved.approvalDigest,...(provider?[provider]:readInventory?[inventoryBackend]:[])]);
+  const id=digest([4,source,template,mapping.id,mapping.approved.approvalDigest,...(provider?[provider]:readInventory?[inventoryBackend]:[])]);
   if(pending.has(id))return pending.get(id);
   const job=(async()=>{
    await inputs(source,mapping,template);
    const dir=location(id),file=path.join(dir,'scan.json');
    try{const envelope=JSON.parse(await fs.readFile(file,'utf8'));if(envelope.digest!==digest(envelope.scan)||envelope.scan.id!==id||JSON.stringify(envelope.scan.provider)!==JSON.stringify(provider))throw Error('模板扫描记录损坏');if(envelope.scan.sourceScope==='use-and-skip-1'){sourceCache.set(sourceKey,envelope.scan.sourceInventory);return envelope.scan;}}catch(e){if(e.code!=='ENOENT')throw e;}
    if(!metadata?.artboards?.length||mapping.source.boards.length!==metadata.artboards.length||mapping.source.boards.some(b=>!metadata.artboards.some(a=>a.id===b.id&&a.name===b.name&&JSON.stringify(a.box)===JSON.stringify(b.box))))throw Error('原生画板与当前产品批准不一致');
-   await fs.mkdir(dir,{recursive:true});if(provider){await nativeProvider.prepare?.();}else await prepare(helperPath);
-   const read=async(input,name,deep)=>{if(provider){await fs.mkdir(path.join(dir,name),{recursive:true});const inventory=await nativeProvider.inspectInventory({path:input,directory:path.join(dir,name),role:name,deep,image:deep?path.join(dir,'template.jpg'):undefined,boardIds:deep?undefined:mapping.approved.boards.filter(b=>b.action==='use'||b.action==='skip').map(b=>b.boardId)});if(!inventory||!Number.isFinite(inventory.width)||inventory.width<=0||!Number.isFinite(inventory.height)||inventory.height<=0||!Array.isArray(inventory.objects)||!Array.isArray(inventory.issues))throw Error('AI template inventory incomplete');return {...inventory,format:'AI',backend:provider.backend,engine:provider.engine};}const output=path.join(dir,name+'.json');await execute(path.join(dir,name),inspectScript(input,output,{deep,image:deep?path.join(dir,'template.jpg'):undefined,boardIds:deep?undefined:mapping.approved.boards.filter(b=>b.action==='use'||b.action==='skip').map(b=>b.boardId)}));return JSON.parse((await fs.readFile(output,'utf8')).replace(/^\uFEFF/,''));};
+   await fs.mkdir(dir,{recursive:true});if(provider){await nativeProvider.prepare?.();}else if(!readInventory)await prepare(helperPath);
+   const read=async(input,name,deep)=>{if(provider){await fs.mkdir(path.join(dir,name),{recursive:true});const inventory=await nativeProvider.inspectInventory({path:input,directory:path.join(dir,name),role:name,deep,image:deep?path.join(dir,'template.jpg'):undefined,boardIds:deep?undefined:mapping.approved.boards.filter(b=>b.action==='use'||b.action==='skip').map(b=>b.boardId)});if(!inventory||!Number.isFinite(inventory.width)||inventory.width<=0||!Number.isFinite(inventory.height)||inventory.height<=0||!Array.isArray(inventory.objects)||!Array.isArray(inventory.issues))throw Error('AI template inventory incomplete');return {...inventory,format:'AI',backend:provider.backend,engine:provider.engine};}if(readInventory)return readInventory(input,{deep,image:deep?path.join(dir,'template.jpg'):undefined,boardIds:deep?undefined:mapping.approved.boards.filter(b=>b.action==='use'||b.action==='skip').map(b=>b.boardId)});const output=path.join(dir,name+'.json');await execute(path.join(dir,name),inspectScript(input,output,{deep,image:deep?path.join(dir,'template.jpg'):undefined,boardIds:deep?undefined:mapping.approved.boards.filter(b=>b.action==='use'||b.action==='skip').map(b=>b.boardId)}));return JSON.parse((await fs.readFile(output,'utf8')).replace(/^\uFEFF/,''));};
    const sourceInventory=sourceCache.get(sourceKey)||await read(source.path,'source',false),templateInventory=await read(template.path,'template',true);
    sourceCache.set(sourceKey,sourceInventory);if(sourceCache.size>8)sourceCache.delete(sourceCache.keys().next().value);
    await inputs(source,mapping,template);

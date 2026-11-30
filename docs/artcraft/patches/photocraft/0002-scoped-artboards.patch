@@ -1,0 +1,152 @@
+From fd0ab98323b569d33c2c401e069a1da705777f9f Mon Sep 17 00:00:00 2001
+From: Codex <codex@local>
+Date: Fri, 27 Nov 2026 19:38:49 +0800
+Subject: [PATCH] feat: add capability-scoped headless artboard export
+
+---
+ crates/automation/src/headless.rs  | 57 ++++++++++++++++++++++++++++++
+ crates/automation/src/rpc.rs       | 11 ++++--
+ crates/automation/src/rpc/tests.rs | 28 +++++++++++++++
+ 3 files changed, 94 insertions(+), 2 deletions(-)
+
+diff --git a/crates/automation/src/headless.rs b/crates/automation/src/headless.rs
+index 99ff360..0c13057 100644
+--- a/crates/automation/src/headless.rs
++++ b/crates/automation/src/headless.rs
+@@ -297,6 +297,63 @@ impl Headless {
+         })
+     }
+ 
++    /// Export artboards through directory capabilities, preserving ambient command refusal.
++    pub fn export_artboards(&mut self, index: Option<usize>, dir: &str, params: &Value) -> Result<Value, AutomationError> {
++        self.on_doc(index, |this| {
++            let format = params.get("format").and_then(Value::as_str).unwrap_or("png");
++            if !matches!(format, "png" | "jpg") {
++                return Err(AutomationError::BadRequest("artboard format must be png or jpg".into()));
++            }
++            this.sync_jobs();
++            let doc = &this.session.active().ok_or(photocraft_engine::EngineError::NoDocument)?.doc;
++            let wanted = params
++                .get("artboards")
++                .map(|v| {
++                    let a = v.as_array().ok_or_else(|| AutomationError::BadRequest("artboards must be a nonempty array of ids".into()))?;
++                    if a.is_empty() {
++                        return Err(AutomationError::BadRequest("artboards must be nonempty".into()));
++                    }
++                    a.iter()
++                        .map(|id| id.as_u64().ok_or_else(|| AutomationError::BadRequest("artboard id must be an unsigned integer".into())))
++                        .collect::<Result<Vec<_>, _>>()
++                })
++                .transpose()?;
++            let all = doc.artboards();
++            if wanted.as_ref().is_some_and(|ids| ids.iter().any(|id| !all.iter().any(|b| b.0.0 == *id))) {
++                return Err(AutomationError::BadRequest("no such artboard".into()));
++            }
++            let mut planned = Vec::new();
++            for (id, _, _) in all.into_iter().rev() {
++                if wanted.as_ref().is_some_and(|ids| !ids.contains(&id.0)) {
++                    continue;
++                }
++                let one = photocraft_engine::artboard_cmds::artboard_document(doc, id)?.ok_or(photocraft_engine::EngineError::NoLayer(id))?;
++                let name = format!("{:04}_{}.{}", planned.len(), id.0, format);
++                let opts = ExportOptions { read_linked_files: false, ..Default::default() };
++                let (bytes, warnings) = files::save_bytes_with_renderer(&one, &name, Some(format), &opts, None)?;
++                planned.push((name, bytes, warnings));
++            }
++            if planned.is_empty() {
++                return Err(AutomationError::BadRequest("no matching artboards".into()));
++            }
++            let workspace = match &this.filesystem {
++                Filesystem::Workspace(workspace) => workspace,
++                _ => return Err(AutomationError::BadRequest("artboard export requires a write root".into())),
++            };
++            let mut outputs = workspace.export_sequence(dir)?;
++            let mut names = Vec::new();
++            let mut warnings = Vec::new();
++            for (name, bytes, notices) in planned {
++                outputs.write(&name, &bytes)?;
++                names.push(name);
++                warnings.extend(notices);
++            }
++            let mut result = exported(dir, Ok(names), &mut outputs)?;
++            result["warnings"] = json!(warnings);
++            Ok(result)
++        })
++    }
++
+     /// Export each data set of a document as its own flattened file beneath the write root: the
+     /// capability-scoped `file.export.dataSetsAsFiles` (#3216). As in the command, the whole
+     /// batch is planned first and colliding names are refused before any file is written; the
+diff --git a/crates/automation/src/rpc.rs b/crates/automation/src/rpc.rs
+index 404891f..a419bc9 100644
+--- a/crates/automation/src/rpc.rs
++++ b/crates/automation/src/rpc.rs
+@@ -51,6 +51,7 @@ pub const METHODS: &[&str] = &[
+     "doc.new",
+     "doc.save",
+     "doc.exportLayers",
++    "doc.exportArtboards",
+     "doc.exportDataSets",
+     "doc.importDataSets",
+     "doc.inspect",
+@@ -206,13 +207,19 @@ impl Headless {
+                 let path = str_of(&p, "path").map(PathBuf::from);
+                 self.save(index_of(&p)?, path.as_deref(), str_of(&p, "format"), &opts)
+             }
+-            "doc.exportLayers" | "doc.exportDataSets" => {
++            "doc.exportLayers" | "doc.exportDataSets" | "doc.exportArtboards" => {
+                 let dir = str_of(&p, "dir").ok_or_else(|| bad(format!("{method} needs `dir`")))?;
+                 let mut opts = p.as_object().cloned().unwrap_or_default();
+                 opts.remove("dir");
+                 opts.remove("index");
+                 let opts = Value::Object(opts);
+-                if method == "doc.exportLayers" { self.export_layers(index_of(&p)?, dir, &opts) } else { self.export_data_sets(index_of(&p)?, dir, &opts) }
++                if method == "doc.exportArtboards" {
++                    self.export_artboards(index_of(&p)?, dir, &opts)
++                } else if method == "doc.exportLayers" {
++                    self.export_layers(index_of(&p)?, dir, &opts)
++                } else {
++                    self.export_data_sets(index_of(&p)?, dir, &opts)
++                }
+             }
+             "doc.importDataSets" => {
+                 let path = str_of(&p, "path").ok_or_else(|| bad("doc.importDataSets needs `path`"))?;
+diff --git a/crates/automation/src/rpc/tests.rs b/crates/automation/src/rpc/tests.rs
+index 3db0960..d8828d6 100644
+--- a/crates/automation/src/rpc/tests.rs
++++ b/crates/automation/src/rpc/tests.rs
+@@ -1184,3 +1184,31 @@ fn doc_place_forwards_high_memory_approval() {
+     drop(t);
+     std::fs::remove_dir_all(root).unwrap();
+ }
++
++#[test]
++fn doc_export_artboards_preserves_dimensions_and_write_authority() {
++    let base = std::env::temp_dir().join(format!("pc-sparkit-boards-{}", std::process::id()));
++    let root = base.join("workspace");
++    std::fs::create_dir_all(&root).unwrap();
++    let mut h = Headless::with_workspace(crate::AuthorizedWorkspace::new(Some(&root), Some(&root)).unwrap());
++    h.handle("doc.new", json!({"width": 64, "height": 32})).unwrap();
++    for (x, w) in [(0, 12), (30, 18)] {
++        h.handle("engine.execute", json!({"command": "layer.new.artboard", "params": {"name": "Same", "rect": [x, 0, w, 8]}})).unwrap();
++    }
++    let out = root.join("out");
++    let p = json!({"dir": out.to_string_lossy(), "format": "png"});
++    let r = h.handle("doc.exportArtboards", p.clone()).unwrap();
++    assert_eq!(r["count"], 2);
++    let mut sizes: Vec<_> =
++        r["files"].as_array().unwrap().iter().map(|f| photocraft_codecs::decode(&std::fs::read(f.as_str().unwrap()).unwrap()).unwrap().dimensions()).collect();
++    sizes.sort();
++    assert_eq!(sizes, vec![(12, 8), (18, 8)]);
++    assert!(h.handle("doc.exportArtboards", p).is_err());
++    assert_eq!(std::fs::read_dir(&out).unwrap().count(), 2);
++    let escaped = base.join("escaped");
++    assert!(h.handle("doc.exportArtboards", json!({"dir": escaped.to_string_lossy()})).is_err());
++    assert!(!escaped.exists());
++    assert!(h.handle("engine.execute", json!({"command": "file.export.artboardsToFiles", "params": {"dir": out.to_string_lossy()}})).is_err());
++    drop(h);
++    std::fs::remove_dir_all(base).unwrap();
++}
+-- 
+2.56.0.windows.4
+

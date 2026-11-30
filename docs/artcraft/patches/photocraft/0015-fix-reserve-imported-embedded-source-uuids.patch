@@ -1,0 +1,118 @@
+From 26646aa3bfd0860021603bb9516288173bea3d73 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Sat, 28 Nov 2026 10:15:00 +0800
+Subject: [PATCH] fix: reserve imported UUIDs when embedding new smart sources
+
+---
+ crates/io/src/psd_export.rs                   | 14 +++-
+ crates/io/tests/it/smart_contents_identity.rs | 69 +++++++++++++++++++
+ 2 files changed, 82 insertions(+), 1 deletion(-)
+
+diff --git a/crates/io/src/psd_export.rs b/crates/io/src/psd_export.rs
+index 6b21745..42ef7fb 100644
+--- a/crates/io/src/psd_export.rs
++++ b/crates/io/src/psd_export.rs
+@@ -982,7 +982,19 @@ impl Ex<'_> {
+             };
+             (file_name.to_string(), bytes.to_vec(), size, dpi, None)
+         };
+-        let uuid = contents_uuid(contents_id, &data);
++        let candidate = contents_uuid(contents_id, &data);
++        // Imported global UUIDs were allocated in another process. Even identical bytes can
++        // belong to a different contents identity and file name (including a deleted source).
++        // Never let a new embedded source silently reuse that preserved record.
++        let occupied = |id: &str| self.smart.known.contains(id) || self.smart.add.iter().any(|f| f.uuid == id);
++        let uuid = if !occupied(&candidate) {
++            candidate
++        } else {
++            (0..=self.smart.known.len().saturating_add(self.smart.add.len()))
++                .map(|suffix| crate::smart_map::uuid_from(format!("{candidate}:embedded:{suffix}").as_bytes()))
++                .find(|id| !occupied(id))
++                .ok_or_else(|| "embedded source UUID space is exhausted".to_string())?
++        };
+         if let Some(d) = nested {
+             self.smart.docs.insert(uuid.clone(), d);
+         }
+diff --git a/crates/io/tests/it/smart_contents_identity.rs b/crates/io/tests/it/smart_contents_identity.rs
+index 5a0714b..b521e7e 100644
+--- a/crates/io/tests/it/smart_contents_identity.rs
++++ b/crates/io/tests/it/smart_contents_identity.rs
+@@ -55,6 +55,75 @@ fn gaussian(radius: f64) -> SmartFilter {
+     }
+ }
+ 
++#[test]
++fn new_embedded_contents_cannot_reuse_a_preserved_uuid_from_another_allocator() {
++    for extension in ["psd", "psb"] {
++        for keep_original in [false, true] {
++            let (mut file, _) = round_trip(&fixture(), extension);
++            let block = file.global_blocks.iter_mut().find(|b| &b.key == b"lnk2").unwrap();
++            let mut payload = linked::parse_linked_files(&block.data).remove(0);
++            let mut replacement = Layer::new(
++                "replacement",
++                LayerContent::Smart(SmartObject::new(
++                    SmartSource::Embedded { file_name: "replacement.psb".into(), bytes: Arc::new(payload.bytes.clone()) },
++                    Affine::IDENTITY,
++                    None,
++                )),
++            );
++            let contents = smart_mut(&mut replacement).contents_id;
++            // Simulate a file written by an earlier allocator lifetime whose UUID equals the
++            // new embedded object's first candidate. The old payload may already be deleted.
++            let mut identity = blake3::Hasher::new();
++            identity.update(&contents.0.to_le_bytes());
++            identity.update(&payload.bytes);
++            let collision = smart_map::uuid_from(identity.finalize().as_bytes());
++            payload.uuid = collision.clone();
++            block.data = linked::encode_linked_file(&payload);
++            let fallback_collision = smart_map::uuid_from(format!("{collision}:embedded:0").as_bytes());
++            let mut stale = payload.clone();
++            stale.uuid = fallback_collision.clone();
++            block.data.extend(linked::encode_linked_file(&stale));
++            let spec = smart_map::PlacedSpec {
++                idnt: &collision,
++                placed: "original-placement",
++                transform: Affine::IDENTITY,
++                perspective: None,
++                size: (2.0, 2.0),
++                dpi: 72.0,
++                warp: None,
++                filter_fx: None,
++            };
++            let record = &mut file.layers_mut()[0];
++            record.blocks.retain(|b| !matches!(&b.key, b"SoLd" | b"SoLE" | b"PlLd"));
++            record.blocks.push(TaggedBlock::new(*b"SoLd", smart_map::sold_bytes(None, &spec, &mut Vec::new())));
++            let (mut doc, _) = photocraft_io::psd_to_document(&file);
++            if !keep_original {
++                doc.layers.clear();
++            }
++            let mut shared = replacement.duplicate();
++            shared.name = "shared replacement".into();
++            doc.layers.extend([replacement, shared]);
++            let (saved, back) = round_trip(&doc, extension);
++            let new_id = sold(&saved, "replacement").idnt;
++            assert_ne!(new_id, collision, "new contents must not alias a preserved source UUID");
++            assert_ne!(new_id, fallback_collision, "fallback candidates must also avoid preserved UUIDs");
++            assert_eq!(new_id, sold(&saved, "shared replacement").idnt);
++            let files: Vec<_> = saved.global_blocks.iter().filter(|b| &b.key == b"lnk2").flat_map(|b| linked::parse_linked_files(&b.data)).collect();
++            let actual = files.iter().find(|p| p.uuid == new_id).unwrap();
++            assert_eq!(actual.file_name, "replacement.psb");
++            assert_eq!(actual.bytes, payload.bytes);
++            assert_eq!(smart(&back, "replacement").contents_id, smart(&back, "shared replacement").contents_id);
++            if keep_original {
++                assert_eq!(sold(&saved, "original").idnt, collision);
++                let original = files.iter().find(|p| p.uuid == collision).unwrap();
++                assert_eq!(original.file_name, payload.file_name);
++                assert_eq!(original.bytes, payload.bytes);
++                assert_ne!(smart(&back, "original").contents_id, smart(&back, "replacement").contents_id);
++            }
++        }
++    }
++}
++
+ #[test]
+ fn psd_and_psb_keep_shared_contents_and_identical_independent_copies_distinct() {
+     let mut doc = fixture();
+-- 
+2.56.0.windows.4
+

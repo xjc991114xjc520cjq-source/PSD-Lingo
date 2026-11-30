@@ -1,0 +1,1990 @@
+{
+  "schema": 1,
+  "baseline": {
+    "commit": "fa555d7257b213775784f7019068d88965f44ec7",
+    "version": "0.3.111"
+  },
+  "adobeBackends": "retained-default",
+  "tools": [
+    {
+      "id": "typography_fonts",
+      "photocraft": "bounded-PSD-PSB-depth2-real-renderer-native-workflow-verified",
+      "vectorcraft": "bounded-AI-grouped-mixed-and-ordinary-demand-plus-typography-real-renderer-task-native-recovery-delivery-verified",
+      "productWorkflow": "Photo-deep-text-only;all-other-combinations-pending;Vector-bounded-font-and-demand-combination-verified",
+      "evidence": [
+        "work/evidence/craft-native-text-1795823004173/psd/ui-verified.json",
+        "work/evidence/craft-native-text-1795823004173/psb/ui-verified.json",
+        "work/evidence/vector-request-typography-1795851107526/request-flow/verified.json"
+      ]
+    },
+    {
+      "id": "configure_typography",
+      "photocraft": "bounded-PSD-PSB-depth2-real-renderer-native-workflow-verified",
+      "vectorcraft": "bounded-AI-grouped-mixed-and-ordinary-demand-plus-typography-real-renderer-task-native-recovery-delivery-verified",
+      "productWorkflow": "Photo-deep-text-only;all-other-combinations-pending;Vector-bounded-font-and-demand-combination-verified",
+      "evidence": [
+        "work/evidence/craft-native-text-1795823004173/psd/ui-verified.json",
+        "work/evidence/craft-native-text-1795823004173/psb/ui-verified.json",
+        "work/evidence/vector-request-typography-1795851107526/request-flow/verified.json"
+      ]
+    },
+    {
+      "id": "audit_images",
+      "photocraft": "bounded-actual-PSD-PSB-output-JPG-real-local-model-advanced-audit-verified",
+      "vectorcraft": "bounded-actual-two-board-AI-output-JPG-real-local-model-advanced-audit-verified",
+      "productWorkflow": "four-output-images-production-main-actual-authorization-local-model-readonly-hashes-and-distinct-attachment-reports-verified",
+      "evidence": ["work/evidence/craft-full-main-1795862308237/audit-verified.json"]
+    },
+    {
+      "id": "prepare_text_replacements",
+      "photocraft": "bounded-real-PSD-PSB-demand-native-task-workflow-verified",
+      "vectorcraft": "bounded-real-AI-grouped-mixed-ordinary-and-multiline-demand-task-verified",
+      "productWorkflow": "bounded-Photo-PSD-PSB-and-Vector-AI-demand-workflows;all-other-combinations-pending",
+      "evidence": [
+        "work/evidence/craft-native-text-1795823459155/psd/request-flow/verified.json",
+        "work/evidence/craft-native-text-1795823459155/psb/request-flow/verified.json",
+        "work/evidence/vector-request-1795823899034/request-flow/verified.json"
+      ],
+      "realModelEvidence": {
+        "vectorcraft": "work/evidence/craft-full-main-1795861389042/agent-state.json",
+        "photocraft": "work/evidence/craft-full-main-1795861748916/agent-state.json"
+      }
+    },
+    {
+      "id": "inspect_product_gifts",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "inspect_product_template",
+      "photocraft": "bounded-PSD-PSB-group-template-real-renderer-native-workflow-verified",
+      "vectorcraft": "bounded-same-name-two-board-AI-group-template-real-renderer-preload-main-functions-native-delivery-verified",
+      "productWorkflow": "same-name-two-product-group-template-with-gift-caption;full-startup-and-complex-combinations-pending;Vector-group-template-without-gifts-verified;full-scope-incomplete",
+      "evidence": [
+        "work/evidence/template-ui-psd-1795828611007/verified.json",
+        "work/evidence/template-ui-psb-1795828646276/verified.json",
+        "work/evidence/vector-template-ui-1795838220078/verified.json"
+      ]
+    },
+    {
+      "id": "configure_product_template",
+      "photocraft": "bounded-PSD-PSB-group-template-real-renderer-native-workflow-verified",
+      "vectorcraft": "bounded-same-name-two-board-AI-group-template-real-renderer-preload-main-functions-native-delivery-verified",
+      "productWorkflow": "same-name-two-product-group-template-with-gift-caption;full-startup-and-complex-combinations-pending;Vector-group-template-without-gifts-verified;full-scope-incomplete",
+      "evidence": [
+        "work/evidence/template-ui-psd-1795828611007/verified.json",
+        "work/evidence/template-ui-psb-1795828646276/verified.json",
+        "work/evidence/vector-template-ui-1795838220078/verified.json"
+      ]
+    },
+    {
+      "id": "inspect_product_copy",
+      "photocraft": "bounded-approved-native-board-product-copy-verified",
+      "vectorcraft": "bounded-AI-same-name-mixed-price-native-main-function-renderer-recovery-delivery-verified",
+      "productWorkflow": "bounded-in-place-copy-history-recovery-delivery;full-startup-model-and-complex-combinations-pending",
+      "evidence": [
+        "work/evidence/craft-product-copy-1795816495726/psd/ui-verified.json",
+        "work/evidence/craft-product-copy-1795816495726/psd/duplicate-ui/ui-verified.json",
+        "work/evidence/vector-product-copy-1795852033784/verified.json"
+      ]
+    },
+    {
+      "id": "import_product_mapping",
+      "photocraft": "bounded-approved-native-board-product-copy-verified",
+      "vectorcraft": "bounded-same-name-two-board-AI-group-template-real-renderer-preload-main-functions-native-delivery-verified",
+      "productWorkflow": "bounded-copy-history-recovery-delivery;templates-gifts-pending;Vector-group-template-without-gifts-verified;full-scope-incomplete",
+      "evidence": [
+        "work/evidence/craft-product-copy-1795816495726/psd/ui-verified.json",
+        "work/evidence/craft-product-copy-1795816495726/psd/duplicate-ui/ui-verified.json",
+        "work/evidence/vector-template-ui-1795838220078/verified.json"
+      ]
+    },
+    {
+      "id": "configure_product_copy",
+      "photocraft": "bounded-approved-native-board-product-copy-verified",
+      "vectorcraft": "bounded-AI-same-name-mixed-price-native-main-function-renderer-recovery-delivery-verified",
+      "productWorkflow": "bounded-in-place-copy-history-recovery-delivery;full-startup-model-and-complex-combinations-pending",
+      "evidence": [
+        "work/evidence/craft-product-copy-1795816495726/psd/ui-verified.json",
+        "work/evidence/craft-product-copy-1795816495726/psd/duplicate-ui/ui-verified.json",
+        "work/evidence/vector-product-copy-1795852033784/verified.json"
+      ]
+    },
+    {
+      "id": "match_product_boards",
+      "photocraft": "bounded-real-native-PSB-index-installAgent-confirmation-recovery-verified",
+      "vectorcraft": "bounded-real-native-AI-provider-index-installAgent-confirmation-recovery-verified",
+      "productWorkflow": "matching-approval-and-task-attachment-only;renderer-import-execution-stub;native-editing-verified-separately",
+      "evidence": [
+        "work/evidence/agent-product-review-vectorcraft-1795852604189/verified.json",
+        "work/evidence/agent-product-review-photocraft-1795852612383/verified.json"
+      ]
+    },
+    {
+      "id": "confirm_product_mapping",
+      "photocraft": "bounded-real-native-PSB-index-installAgent-confirmation-recovery-verified",
+      "vectorcraft": "bounded-real-native-AI-provider-index-installAgent-confirmation-recovery-verified",
+      "productWorkflow": "matching-approval-and-task-attachment-only;renderer-import-execution-stub;native-editing-verified-separately",
+      "evidence": [
+        "work/evidence/agent-product-review-vectorcraft-1795852604189/verified.json",
+        "work/evidence/agent-product-review-photocraft-1795852612383/verified.json"
+      ]
+    },
+    {
+      "id": "read_product_mapping",
+      "photocraft": "bounded-real-native-PSB-index-installAgent-confirmation-recovery-verified",
+      "vectorcraft": "bounded-real-native-AI-provider-index-installAgent-confirmation-recovery-verified",
+      "productWorkflow": "matching-approval-and-task-attachment-only;renderer-import-execution-stub;native-editing-verified-separately",
+      "evidence": [
+        "work/evidence/agent-product-review-vectorcraft-1795852604189/verified.json",
+        "work/evidence/agent-product-review-photocraft-1795852612383/verified.json"
+      ]
+    },
+    {
+      "id": "inspect_native_text",
+      "photocraft": "bounded-PSD-PSB-depth2-real-renderer-native-workflow-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "Photo-deep-text-only;all-other-combinations-pending",
+      "evidence": [
+        "work/evidence/craft-native-text-1795823004173/psd/ui-verified.json",
+        "work/evidence/craft-native-text-1795823004173/psb/ui-verified.json"
+      ],
+      "realModelEvidence": {
+        "photocraft": "work/evidence/craft-full-main-1795861748916/agent-state.json"
+      }
+    },
+    {
+      "id": "configure_native_text",
+      "photocraft": "bounded-PSD-PSB-depth2-real-renderer-native-workflow-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "Photo-deep-text-only;all-other-combinations-pending",
+      "evidence": [
+        "work/evidence/craft-native-text-1795823004173/psd/ui-verified.json",
+        "work/evidence/craft-native-text-1795823004173/psb/ui-verified.json"
+      ],
+      "realModelEvidence": {
+        "photocraft": "work/evidence/craft-full-main-1795861748916/agent-state.json"
+      }
+    },
+    {
+      "id": "inspect_artboards",
+      "photocraft": "bounded-real-board-and-whole-canvas-PSD-PSB-verified",
+      "vectorcraft": "bounded-real-AI-native-and-full-renderer-workflow-verified",
+      "productWorkflow": "ordinary-artboards-only;SKU-template-pending",
+      "evidence": [
+        "work/evidence/craft-artboards-native-psd-1795816471338/ui-verified.json",
+        "work/evidence/craft-artboards-native-psb-1795816495686/ui-verified.json",
+        "work/evidence/craft-artboard-canvas-psd-1795817036097/ui-verified.json",
+        "work/evidence/craft-artboard-canvas-complex-psb-1795817055307/ui-verified.json",
+        "work/evidence/vector-artboard-native-1795820103890/ui-verified.json",
+        "work/evidence/vector-artboard-native-1795820184144/ui-verified.json"
+      ],
+      "realModelEvidence": {
+        "vectorcraft": "work/evidence/craft-full-main-1795861389042/agent-state.json"
+      }
+    },
+    {
+      "id": "arrange_artboards",
+      "photocraft": "bounded-real-top-level-PSD-PSB-verified",
+      "vectorcraft": "bounded-real-AI-native-and-full-renderer-workflow-verified",
+      "productWorkflow": "ordinary-artboards-only;SKU-template-pending",
+      "evidence": [
+        "work/evidence/craft-artboards-native-psd-1795816471338/ui-verified.json",
+        "work/evidence/craft-artboards-native-psb-1795816495686/ui-verified.json",
+        "work/evidence/vector-artboard-native-1795820103890/ui-verified.json",
+        "work/evidence/vector-artboard-native-1795820184144/ui-verified.json"
+      ]
+    },
+    {
+      "id": "rename_artboards",
+      "photocraft": "bounded-real-top-level-PSD-PSB-verified",
+      "vectorcraft": "bounded-real-AI-native-and-full-renderer-workflow-verified",
+      "productWorkflow": "ordinary-artboards-only;SKU-template-pending",
+      "evidence": [
+        "work/evidence/craft-artboards-native-psd-1795816471338/ui-verified.json",
+        "work/evidence/craft-artboards-native-psb-1795816495686/ui-verified.json",
+        "work/evidence/vector-artboard-native-1795820103890/ui-verified.json",
+        "work/evidence/vector-artboard-native-1795820184144/ui-verified.json"
+      ]
+    },
+    {
+      "id": "configure_artboards",
+      "photocraft": "bounded-real-board-and-whole-canvas-PSD-PSB-verified",
+      "vectorcraft": "bounded-real-AI-native-and-full-renderer-workflow-verified",
+      "productWorkflow": "ordinary-artboards-only;SKU-template-pending",
+      "evidence": [
+        "work/evidence/craft-artboards-native-psd-1795816471338/ui-verified.json",
+        "work/evidence/craft-artboards-native-psb-1795816495686/ui-verified.json",
+        "work/evidence/craft-artboard-canvas-psd-1795817036097/ui-verified.json",
+        "work/evidence/craft-artboard-canvas-complex-psb-1795817055307/ui-verified.json",
+        "work/evidence/vector-artboard-native-1795820103890/ui-verified.json",
+        "work/evidence/vector-artboard-native-1795820184144/ui-verified.json"
+      ]
+    },
+    {
+      "id": "create_text",
+      "photocraft": "patched-source-cli-ordinary-ui-recovery-and-combined-assistant-native-save-reopen-jpeg-passed;full-scope-incomplete",
+      "vectorcraft": "actual-assistant-native-roundtrip-delivery-tested",
+      "productWorkflow": "both-engines-synthetic-creation-native-delivery-passed;full-scope-incomplete",
+      "evidence": [
+        "practice-records/2026-11-27-artcraft-creation/实施与验收.md",
+        "work/evidence/combined-preview-1795802847082/verified.json",
+        "work/evidence/creation-ui-1795803076791/verified.json",
+        "work/evidence/assistant-patched-photo-1795803229381/verified.json",
+        "work/evidence/creation-workflow/photocraft-jdDoH9/verified.json"
+      ]
+    },
+    {
+      "id": "set_text_presence",
+      "photocraft": "bounded-real-PSD-PSB-UI-hide-restore-clear-undo-recovery-main-native-delivery-verified",
+      "vectorcraft": "bounded-real-AI-UI-hide-restore-clear-undo-recovery-main-native-delivery-verified",
+      "productWorkflow": "two-same-name-boards-pure-actions-no-copy-jobs;restricted-and-complex-combinations-pending",
+      "evidence": [
+        "work/evidence/presence-ui-ai-1795853104057/verified.json",
+        "work/evidence/presence-ui-psd-1795853108545/verified.json",
+        "work/evidence/presence-ui-psb-1795853112840/verified.json"
+      ]
+    },
+    {
+      "id": "read_batch",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "artwork_objects",
+      "photocraft": "not-verified",
+      "vectorcraft": "bounded-native-catalogue-and-real-ui-tested",
+      "productWorkflow": "synthetic-workflow-tested-customer-acceptance-pending",
+      "evidence": [
+        "work/evidence/artwork-ui-1795805363270/verified.json"
+      ]
+    },
+    {
+      "id": "inspect_artwork",
+      "photocraft": "not-verified",
+      "vectorcraft": "real-local-before-after-pixels-tested",
+      "productWorkflow": "synthetic-workflow-tested-customer-acceptance-pending",
+      "evidence": [
+        "work/evidence/artwork-1795805129947/verified.json",
+        "work/evidence/artwork-ui-1795805363270/verified.json"
+      ]
+    },
+    {
+      "id": "set_artwork_visibility",
+      "photocraft": "not-verified",
+      "vectorcraft": "hide-restore-undo-project-recovery-reopen-delivery-tested",
+      "productWorkflow": "synthetic-workflow-tested-customer-acceptance-pending",
+      "evidence": [
+        "work/evidence/artwork-ui-1795805363270/verified.json"
+      ]
+    },
+    {
+      "id": "workspace",
+      "photocraft": "bounded-PSD-PSB-group-template-real-renderer-native-workflow-verified",
+      "vectorcraft": "bounded-real-installAgent-renderer-main-native-demand-typography-recovery-delivery-verified",
+      "productWorkflow": "Photo-group-template-workflow-only;other-combinations-pending;Vector-bounded-demand-typography-combination-verified",
+      "evidence": [
+        "work/evidence/template-ui-psd-1795828611007/verified.json",
+        "work/evidence/template-ui-psb-1795828646276/verified.json",
+        "work/evidence/vector-request-typography-1795852665695/request-flow/verified.json"
+      ]
+    },
+    {
+      "id": "attachments",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "list_folder",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "read_document",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "import_source",
+      "photocraft": "bounded-PSD-PSB-group-template-real-renderer-native-workflow-verified",
+      "vectorcraft": "bounded-real-installAgent-renderer-main-native-demand-typography-recovery-delivery-verified",
+      "productWorkflow": "Photo-group-template-workflow-only;other-combinations-pending;Vector-bounded-demand-typography-combination-verified",
+      "evidence": [
+        "work/evidence/template-ui-psd-1795828611007/verified.json",
+        "work/evidence/template-ui-psb-1795828646276/verified.json",
+        "work/evidence/vector-request-typography-1795852665695/request-flow/verified.json"
+      ],
+      "realModelEvidence": {
+        "vectorcraft": "work/evidence/craft-full-main-1795861389042/agent-state.json",
+        "photocraft": "work/evidence/craft-full-main-1795861748916/agent-state.json"
+      }
+    },
+    {
+      "id": "import_document",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "bind_copy",
+      "photocraft": "not-verified",
+      "vectorcraft": "bounded-real-installAgent-renderer-main-native-demand-typography-recovery-delivery-verified",
+      "productWorkflow": "not-connected;Vector-bounded-demand-typography-combination-verified",
+      "evidence": [
+        "work/evidence/vector-request-typography-1795852665695/request-flow/verified.json"
+      ],
+      "realModelEvidence": {
+        "vectorcraft": "work/evidence/craft-full-main-1795861389042/agent-state.json"
+      }
+    },
+    {
+      "id": "auto_bind",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "edit_mixed_text",
+      "photocraft": "not-verified",
+      "vectorcraft": "bounded-point-area-native-and-real-UI-delivery-verified;full-workflow-incomplete",
+      "productWorkflow": "vectorcraft-assistant-undo-redo-recovery-preview-ordinary-button-native-roundtrip-JPG-tested;photocraft-not-connected",
+      "evidence": [
+        "work/evidence/mixed-text-1795811686196/verified.json",
+        "work/evidence/mixed-restrictions-1795812158541/verified.json",
+        "work/evidence/mixed-ui-1795811805799/failure-state.json",
+        "work/evidence/mixed-ui-1795812457165/verified.json"
+      ]
+    },
+    {
+      "id": "edit_text",
+      "photocraft": "not-verified",
+      "vectorcraft": "not-verified",
+      "productWorkflow": "not-connected",
+      "evidence": []
+    },
+    {
+      "id": "design_layout",
+      "photocraft": "bounded-new-text-real-native-candidate-accept-reject-stop-recovery-production-reopen-JPG-verified;full-workflow-incomplete",
+      "vectorcraft": "bounded-new-text-real-native-candidate-accept-reject-stop-recovery-production-reopen-JPG-verified;full-workflow-incomplete",
+      "productWorkflow": "real-renderer-preload-IPC-deterministic-proposal-and-review;single-board-new-text;no-external-model-design-acceptance",
+      "evidence": [
+        "work/evidence/craft-design-layout-1795801475994/verified.json",
+        "work/evidence/craft-design-layout-1795812899299/verified.json",
+        "work/evidence/craft-design-layout-1795812909492/verified.json"
+      ]
+    },
+    {
+      "id": "preview",
+      "photocraft": "bounded-PSD-PSB-group-template-real-renderer-native-workflow-verified",
+      "vectorcraft": "bounded-same-name-two-board-AI-group-template-real-renderer-preload-main-functions-native-delivery-verified",
+      "productWorkflow": "Photo-group-template-workflow-only;other-combinations-pending;Vector-group-template-without-gifts-verified;full-scope-incomplete",
+      "evidence": [
+        "work/evidence/template-ui-psd-1795828611007/verified.json",
+        "work/evidence/template-ui-psb-1795828646276/verified.json",
+        "work/evidence/vector-template-ui-1795838220078/verified.json"
+      ],
+      "realModelEvidence": {
+        "vectorcraft": "work/evidence/craft-full-main-1795861389042/agent-state.json",
+        "photocraft": "work/evidence/craft-full-main-1795861748916/agent-state.json"
+      }
+    },
+    {
+      "id": "export_files",
+      "photocraft": "single-canvas-synthetic-sidebar-pass",
+      "vectorcraft": "bounded-same-name-two-board-AI-group-template-real-renderer-preload-main-functions-native-delivery-verified",
+      "productWorkflow": "partially-connected-full-scope-incomplete;Vector-group-template-without-gifts-verified;full-scope-incomplete",
+      "evidence": [
+        "work/evidence/assistant-photocraft-0d853e3775d347309b07d2dfcab3a44c/verified.json",
+        "work/evidence/assistant-vectorcraft-0a0650b7d7ee40a7b64e35a04630e79b/verified.json",
+        "work/evidence/vector-template-ui-1795838220078/verified.json"
+      ],
+      "realModelEvidence": {
+        "vectorcraft": "work/evidence/craft-full-main-1795861389042/agent-state.json",
+        "photocraft": "work/evidence/craft-full-main-1795861748916/agent-state.json"
+      }
+    }
+  ],
+  "sharedBoundaries": [
+    {
+      "id": "import_source",
+      "status": "synthetic-structural-pass",
+      "productUi": "synthetic-electron-import-bind-save-restore-export-pass"
+    },
+    {
+      "id": "background_preview",
+      "status": "generated",
+      "visualAcceptance": "pending"
+    },
+    {
+      "id": "approved_text_replace",
+      "status": "synthetic-save-reopen-pass",
+      "visualAcceptance": "pending"
+    },
+    {
+      "id": "text_hide_clear",
+      "status": "synthetic-save-reopen-pass",
+      "visualAcceptance": "pending"
+    },
+    {
+      "id": "all_current_workflows",
+      "status": "incomplete"
+    },
+    {
+      "id": "adobe_authored_small_files",
+      "photocraft": "structural-roundtrip-pass",
+      "vectorcraft": "format-loss-warnings-not-accepted",
+      "adobeReopen": "not-run",
+      "evidence": [
+        "work/evidence/adobe/photocraft-1795779000668",
+        "work/evidence/adobe/vectorcraft-1795779001012"
+      ]
+    },
+    {
+      "id": "all_board_export",
+      "photocraft": "patched-cli-two-duplicate-name-positive-integer-boards-reopen-scoped-jpeg-and-delivery-visual-passed",
+      "vectorcraft": "synthetic-two-board-native-reopen-jpeg-hash-and-delivery-visual-pass",
+      "productWorkflow": "positive-integer-disjoint-vector-ui-and-sidebar-pass-full-scope-incomplete",
+      "visualAcceptance": "synthetic-output-viewed-customer-not-tested",
+      "evidence": [
+        "work/evidence/overview/vectorcraft-0zr5Go/verified.json",
+        "work/evidence/ui-1795782225204/verified.json",
+        "work/evidence/assistant-vectorcraft-0a0650b7d7ee40a7b64e35a04630e79b/verified.json",
+        "work/evidence/creation-workflow/photocraft-jdDoH9/verified.json"
+      ]
+    },
+    {
+      "id": "font_catalog_and_panel",
+      "photocraft": "patched-cli-real-font-panel-bold-preview-save-and-ui-project-recovery-passed",
+      "vectorcraft": "two-duplicate-name-board-electron-preview-switch-cache-save-pass",
+      "fullWorkflow": "incomplete",
+      "visualAcceptance": "synthetic-vector-panel-viewed-after-core-fix-full-acceptance-pending",
+      "evidence": [
+        "work/evidence/ui-1795781149747/verified.json",
+        "work/evidence/ui-1795791360336/verified.json",
+        "work/evidence/ui-1795803949146/verified.json"
+      ]
+    },
+    {
+      "id": "scaled_centered_color_text",
+      "status": "both-engines-save-reopen-pass",
+      "scope": "synthetic-point-text-only",
+      "evidence": [
+        "work/evidence/layout/photocraft-EBrGl2",
+        "work/evidence/layout/vectorcraft-HZw5bY"
+      ]
+    },
+    {
+      "id": "large-raster-delivery",
+      "scope": "synthetic-2600x200-single-canvas",
+      "status": "both-engines-verified-2400x185-delivery-pass",
+      "evidence": [
+        "work/evidence/delivery/photocraft-Zf5iJd/verified.json",
+        "work/evidence/delivery/vectorcraft-c4giRE/verified.json"
+      ]
+    },
+    {
+      "id": "assistant-final-delivery-transport",
+      "status": "real-sidebar-and-engines-pass-deterministic-audit",
+      "scope": "photocraft-single-canvas-vectorcraft-two-duplicate-name-boards",
+      "visualAcceptance": "not-model-or-customer-design-acceptance",
+      "evidence": [
+        "work/evidence/assistant-photocraft-identity-9b383d369ce74ce89a632d153048bacf/verified.json",
+        "work/evidence/assistant-vectorcraft-duplicate-48c1b9de372045ca86be664d21034583/verified.json"
+      ]
+    },
+    {
+      "id": "native-creation-glyph-preview-proposal",
+      "status": "both-engines-real-backend-measurement-tested",
+      "productWorkflow": "photocraft-sidebar-existing-plus-new-text-native-pixel-match;other-combinations-backend-only",
+      "photocraftProduction": "patched-cli-ordinary-ui-and-assistant-native-roundtrip-passed;official-binary-still-fails",
+      "vectorcraftProduction": "measured-layout-native-roundtrip-passes",
+      "evidence": [
+        "work/evidence/creation-measurement-1795797142056/verified.json",
+        "work/evidence/assistant-vectorcraft-measurement-regression-cf7f4c587ba5429b96a8195f3a51f8ad/verified.json",
+        "work/evidence/assistant-photocraft-native-preview-7c510370a70646718421240a506f4a88/verified.json",
+        "work/evidence/creation-ui-1795799384136/verified.json",
+        "work/evidence/combined-preview-1795799921110/verified.json",
+        "work/evidence/assistant-photocraft-combined-preview-4fc37c7aa58641d8b75a2bcc07f50084/verified.json",
+        "work/evidence/combined-preview-1795802847082/verified.json",
+        "work/evidence/creation-ui-1795803076791/verified.json",
+        "work/evidence/assistant-patched-photo-1795803229381/verified.json"
+      ],
+      "scope": "new-text-plus-existing-copy-font-hide-clear;vector-mixed-spans-backend-tested;other-workflows-incomplete"
+    },
+    {
+      "id": "photocraft-cross-session-layer-identities",
+      "status": "patched-cli-combined-and-multi-board-runtime-passed",
+      "persistentPsdIds": "verified-present-and-retained-for-existing-objects",
+      "adapterMapping": "complete-persistent-table-and-full-file-snapshot-check;session-selection-excluded;six-identity-plus-selection-contract-tests",
+      "nativeDelivery": "synthetic-reopen-and-jpeg-passed",
+      "evidence": [
+        "work/evidence/combined-preview-1795799921110/verified.json",
+        "work/evidence/combined-preview-1795799921110/photocraft/persistent-psd-ids.json",
+        "work/evidence/combined-preview-1795802847082/verified.json",
+        "work/evidence/creation-workflow/photocraft-jdDoH9/verified.json"
+      ]
+    },
+    {
+      "id": "raster-container-extraction",
+      "photocraft": "bounded-pure-background-native-and-real-ui-undo-recovery-preview-save-reopen-jpeg-passed",
+      "vectorcraft": "unsupported-ai-extraction",
+      "scope": "PSD-and-PSB;canvas-and-disjoint-positive-integer-duplicate-name-boards;pure-solid-rectangles-with-original-editable-text;page-and-native-pointer-region-selection",
+      "newTextCombination": "real-ui-both-creation-orders-and-actual-legacy-collision-project-recovery-native-preview-save-reopen-jpeg-passed",
+      "evidence": [
+        "work/evidence/extraction-ui-1795810070232/verified.json",
+        "work/evidence/extraction-ui-1795810119451/verified.json",
+        "work/evidence/extraction-1795810126793/verified.json",
+        "work/evidence/extraction-ui-1795810452174/verified.json",
+        "work/evidence/extraction-ui-1795810513447/verified.json",
+        "work/evidence/extraction-ui-1795810477941/verified.json",
+        "work/evidence/extraction-ui-1795810915602/verified.json"
+      ],
+      "failureEvidence": [
+        "work/evidence/extraction-ui-1795809878908/error.txt",
+        "work/evidence/extraction-ui-1795809878908/new-text-project.json"
+      ],
+      "fullWorkflow": "incomplete",
+      "adobeInvoked": false,
+      "sharedFix": "9ae022d -> 1f18fb4",
+      "nodeRegression": 1139,
+      "failureStatus": "historical-reproduced-before-shared-fix;retained"
+    }
+  ],
+  "enginePatches": [
+    {
+      "engine": "photocraft",
+      "id": "inspect-locks",
+      "status": "gnu-development-cli-runtime-tested;library-tests-and-layers-pass;full-gates-incomplete",
+      "blocker": null
+    },
+    {
+      "engine": "photocraft",
+      "id": "scoped-artboard-export",
+      "commit": "fd0ab98323b569d33c2c401e069a1da705777f9f",
+      "status": "gnu-development-cli-runtime-tested;library-tests-and-layers-pass;full-gates-incomplete",
+      "blocker": null,
+      "runtime": "patched-cli-two-duplicate-name-board-export-passed;official-binary-missing-rpc"
+    },
+    {
+      "engine": "photocraft",
+      "id": "psd-font-style-label",
+      "commit": "82acf8abb0a5975dd611b263faeb45e29cd5f3ab",
+      "status": "gnu-development-cli-runtime-tested;library-tests-and-layers-pass;full-gates-incomplete",
+      "blocker": null,
+      "runtime": "patched-cli-bold-font-style-roundtrip-passed;official-binary-still-fails"
+    },
+    {
+      "engine": "photocraft",
+      "id": "persistent-psd-layer-allocation",
+      "commit": "2f6d87605ef6435d30144f4abab5b065ae1ca0e0",
+      "status": "gnu-development-cli-runtime-tested;library-tests-and-layers-pass;full-gates-incomplete",
+      "runtime": "patched-cli-combined-clear-create-and-two-board-roundtrip-passed",
+      "evidence": [
+        "work/photocraft-identity-gnu-test-linked.log"
+      ]
+    }
+  ],
+  "integratedBaseline": {
+    "version": "0.3.112",
+    "developmentCommit": "4c6b4f1",
+    "localCommit": "c5adf8f"
+  },
+  "coreDefects": [
+    {
+      "id": "transparent-typography-proof-background",
+      "status": "integrated-and-retested",
+      "threadId": "01a21bc2-d20b-7022-8ebf-6d653bbddc55",
+      "evidence": [
+        "work/typography-transparency/verified.json",
+        "work/evidence/ui-1795781149747/verified.json",
+        "work/evidence/ui-1795781149747/vectorcraft/typography.png"
+      ],
+      "developmentCommit": "a95fd5897eaecc6ff981dffd30fc446a12589ecb",
+      "localCommit": "4a84eb1"
+    },
+    {
+      "id": "duplicate-board-names-collapse-delivery-and-audit",
+      "status": "integrated-and-real-vectorcraft-sidebar-retested",
+      "threadId": "01a21bc2-d20b-7022-8ebf-6d653bbddc55",
+      "evidence": [
+        "work/evidence/core-board-delivery-438d7a9f7e434496aaf7beb4651db17e/verified.json",
+        "work/evidence/assistant-vectorcraft-duplicate-48c1b9de372045ca86be664d21034583/verified.json"
+      ],
+      "integrationGuard": "reject-delivery-not-covering-every-edited-board",
+      "developmentCommit": "13a8931",
+      "localCommit": "722a1b6"
+    },
+    {
+      "id": "typography-panel-duplicate-board-switch",
+      "status": "integrated-and-real-vectorcraft-retested",
+      "developmentCommit": "ef8cf0b",
+      "localCommit": "49587f2",
+      "evidence": [
+        "work/typography-boards/verified.json",
+        "work/evidence/ui-1795791360336/verified.json",
+        "work/evidence/ui-1795791360336/vectorcraft/font-preview-requests.json",
+        "work/evidence/ui-1795792283971/verified.json",
+        "work/evidence/ui-1795792283971/vectorcraft/font-preview-requests.json"
+      ],
+      "observationFailure": {
+        "evidence": "work/evidence/ui-1795791655679/verified.json",
+        "status": "project-restore-toast-wait-timeout-root-cause-unconfirmed",
+        "followup": "added-toast-event-history-and-failure-state-capture-later-complete-run-passed"
+      }
+    },
+    {
+      "id": "work-record-action-session-race",
+      "status": "integrated-and-real-vectorcraft-project-recovery-retested",
+      "developmentCommit": "a27eff07bf50720494376daefba45074148a198a",
+      "localCommit": "23bf3b7",
+      "evidence": [
+        "work/work-record-race-ui/verified.json",
+        "work/evidence/creation-ui-1795795825041/verified.json"
+      ]
+    },
+    {
+      "id": "canvas-board-key-dropped-by-grouping",
+      "status": "integrated-and-real-photocraft-ordinary-sidebar-retested",
+      "developmentCommit": "a804fd8d2f85a74c69f203b7142c16bf0cf4ab43",
+      "localCommit": "ec6562b",
+      "evidence": [
+        "work/evidence/assistant-photocraft-canvas-180d2626f2a946ee8e02e2bc76a64aff/verified.json",
+        "work/evidence/assistant-photocraft-creation-diagnostic-47d4c709e4ce4e01becaba16191745fa/error.txt"
+      ]
+    },
+    {
+      "id": "workspace-summary-drops-explicit-canvas-key",
+      "status": "integrated-and-real-photocraft-project-recovery-workspace-key-preview-retested",
+      "developmentCommit": "0bc93b9ea4214639e82a788401b0461cdc516c2d",
+      "localCommit": "14ba0a2",
+      "evidence": [
+        "work/evidence/creation-ui-1795798816539/error.txt",
+        "work/evidence/creation-ui-1795799384136/verified.json"
+      ]
+    }
+  ],
+  "sourceTrial": {
+    "profile": "development-cpu-no-default-features",
+    "sourceCommit": "c82ca171673f0dda09b0c9a78f86916db349f076",
+    "sha256": "97B7CEDB502F46D9EBD4D12B87D1B4A3C3525BA4E72BAEC2EFDDDF63E0E2DA1F",
+    "installedOfficialReplaced": false,
+    "fullSourceGates": "strict-clippy-pass;final-wasm-and-heif-pass;panic-hunt-pass;complete-6287-pass-42-ignored;release-corpus-7361-pass-43-ignored",
+    "evidence": [
+      "work/evidence/combined-preview-1795805966691/verified.json",
+      "work/evidence/creation-ui-1795805966701/verified.json",
+      "work/evidence/assistant-final-photo-1795805993810/verified.json"
+    ],
+    "sourceTestCommit": "a986beea8668cac1a08fa675f111071d260cd800",
+    "libraryTests": {
+      "io": 685,
+      "text": 348,
+      "engine": 3643,
+      "automation": 139,
+      "ignored": 23
+    },
+    "latestSourceCommit": "a986beea8668cac1a08fa675f111071d260cd800",
+    "trialArtifactIncludesLatestPredicateChanges": true,
+    "predicateTests": {
+      "codepage": 37,
+      "nefc": 19,
+      "smartMap": 101,
+      "smartMapIgnored": 1
+    },
+    "sourceValidation": {
+      "completeFirstRun": {
+        "passed": 6286,
+        "failed": 1,
+        "ignored": 42,
+        "targets": 45,
+        "log": "work/photocraft-source-complete-tests.log"
+      },
+      "fixedAutomationIt": {
+        "passed": 109,
+        "failed": 0,
+        "ignored": 0,
+        "log": "work/photocraft-automation-junction-tests.log"
+      },
+      "clippy": "work/photocraft-final-cancel-clippy.log",
+      "wasm": "work/photocraft-after-cancel-wasm.log",
+      "panicHunt": "work/photocraft-final-panic-hunt.log",
+      "corpus": {
+        "exitCode": 0,
+        "targets": 45,
+        "passed": 7361,
+        "failed": 0,
+        "ignored": 43,
+        "sourceCommit": "a986beea8668cac1a08fa675f111071d260cd800",
+        "log": "work/photocraft-release-corpus.log",
+        "scope": "original long-running GNU thin-LTO release corpus command; not all-package test substitute",
+        "verification": "work/photocraft-release-corpus-verified.json"
+      },
+      "cli": "built-and-native-combined-ui-assistant-regressions-passed",
+      "latestCompleteRun": {
+        "passed": 6287,
+        "failed": 0,
+        "ignored": 42,
+        "targets": 45,
+        "exitCode": 0,
+        "sourceCommit": "a986beea8668cac1a08fa675f111071d260cd800",
+        "log": "work/photocraft-after-cancel-complete-tests.log",
+        "verification": "work/photocraft-after-cancel-complete-verified.json"
+      },
+      "fixedAutomationLib": {
+        "passed": 139,
+        "failed": 0,
+        "ignored": 0,
+        "consecutiveRuns": 6,
+        "log": "work/photocraft-automation-cancel-deterministic.log",
+        "stabilityLogs": "work/photocraft-cancel-stability-1.log through -5.log"
+      },
+      "patchReplay": "10-patches-reproduce-608729c4eabdcbb2160c7f3bb6c72d7394f47e70",
+      "previousCompleteRun": {
+        "passed": 6286,
+        "failed": 1,
+        "ignored": 42,
+        "targets": 45,
+        "log": "work/photocraft-final-complete-tests.log",
+        "failure": "dropping_a_waited_command_cancels_its_job timing assumption"
+      }
+    },
+    "explicitEngineRouting": "main-settings-and-workflow-share-absolute-exe-path-resolution;defaults-retained;full-main-process-acceptance-incomplete"
+  },
+  "vectorCraftManualContainers": {
+    "status": "verified-bounded-existing-and-created-text-rectangle",
+    "sourceShape": "four-straight-corners-solid-fill-no-stroke-effects-or-mask",
+    "nodeRegression": 1131,
+    "evidence": [
+      "work/evidence/containers-1795807490547/verified.json",
+      "work/evidence/containers-ui-1795807626863/verified.json",
+      "work/evidence/containers-ui-1795807825622/automatic.json",
+      "work/evidence/containers-ui-1795808464627/verified.json",
+      "work/evidence/containers-1795808002244/verified.json"
+    ],
+    "pending": [
+      "extracted-containers",
+      "recovery-auto-display-without-refresh"
+    ],
+    "adobe": "retained",
+    "sharedRecoveryFix": "4451c7f -> 90cd7e3; real Vector UI restored negative text owner"
+  },
+  "photoCraftContainers": {
+    "status": "verified-bounded-native-rectangles-and-rounded-rectangles-PSD-PSB-canvas-and-disjoint-boards",
+    "source": "explicit-source-built-CLI-c82ca17",
+    "nodeRegression": 1133,
+    "evidence": [
+      "work/evidence/photo-containers-1795809105832/verified.json",
+      "work/evidence/containers-ui-1795809062831/verified.json",
+      "work/evidence/photo-container-boards-1795809259784/verified.json",
+      "work/evidence/containers-ui-1795809364699/verified.json",
+      "work/evidence/containers-ui-1795809374891/verified.json"
+    ],
+    "verified": [
+      "automatic-sibling-association-and-expansion",
+      "manual-resize-and-independent-corners",
+      "undo-redo",
+      "project-recovery",
+      "created-text-owner-recovery",
+      "native-preview-and-save-reopen-JPG",
+      "full-shape-snapshot-with-persistent-layer-identity",
+      "bounded-raster-extraction-and-negative-text-owner-with-legacy-recovery"
+    ],
+    "pending": [
+      "customer-visual-acceptance"
+    ]
+  },
+  "vectorCraftMixedText": {
+    "status": "bounded-native-and-real-UI-delivery-verified",
+    "sourceKinds": [
+      "point",
+      "area"
+    ],
+    "anchors": [
+      "left",
+      "center",
+      "right"
+    ],
+    "scales": [
+      0.75,
+      1.25,
+      1.6
+    ],
+    "verified": [
+      "complete-character-style-source-mapping",
+      "font-face-preflight",
+      "native-ink-horizontal-anchor",
+      "unchanged-baseline",
+      "background-reopened-PNG-pixel-equality",
+      "duplicate-board-native-delivery-JPG",
+      "other-board-preservation",
+      "actual-thread-refusal",
+      "actual-overflow-refusal",
+      "assistant-edit-undo-redo-project-recovery-preview",
+      "actual-run-confirmation-native-save-reopen-two-board-JPG",
+      "undo-disables-redo-and-recovery-enable-generation"
+    ],
+    "pending": [
+      "customer-visual-acceptance",
+      "unsupported-path-transformed-threaded-types"
+    ],
+    "adobe": "retained",
+    "evidence": [
+      "work/evidence/mixed-text-1795811686196/verified.json",
+      "work/evidence/mixed-restrictions-1795812158541/verified.json",
+      "work/evidence/mixed-ui-1795811805799/failure-state.json",
+      "work/evidence/mixed-ui-1795812457165/verified.json"
+    ],
+    "sharedEntryFix": "a90c1ba -> ca885ee",
+    "nodeRegression": 1147,
+    "nodeLog": "work/mixed-integrated-node.log",
+    "latestAffectedRegressions": [
+      "work/evidence/combined-preview-1795812028414/verified.json",
+      "work/evidence/containers-ui-1795812090847/verified.json",
+      "work/evidence/containers-ui-1795812162195/verified.json",
+      "work/evidence/extraction-ui-1795812333985/verified.json"
+    ],
+    "previewCopy": {
+      "sharedFix": "7103969 -> 651aec1",
+      "status": "actual-vector-UI-text-and-native-delivery-verified",
+      "evidence": "work/evidence/mixed-ui-1795812586353/verified.json",
+      "screenshot": "work/evidence/mixed-ui-1795812586353/page.png",
+      "nodeTargeted": 12
+    }
+  },
+  "nativeDesignCandidateDelivery": {
+    "status": "bounded-both-engines-verified",
+    "scope": "single-600x400-board-approved-new-text-right-align-shrunk-expanded-frame",
+    "nodeRegression": 1147,
+    "nodeLog": "work/design-vector-native-node.log",
+    "verified": [
+      "native-draft-review-images",
+      "unmodified-live-controls-during-review",
+      "approved-frame-contains-actual-ink",
+      "right-edge-follows-current-frame",
+      "accept-commit",
+      "reject-rollback",
+      "stopped-inflight-result-discard",
+      "saved-project-recovery-identical-PNG",
+      "ordinary-button-native-save-reopen-identical-PNG",
+      "actual-JPEG-signature-and-600x400-decode",
+      "unchanged-source-and-approved-copy"
+    ],
+    "pending": [
+      "all-business-workflows",
+      "external-model-and-customer-design-acceptance",
+      "all-source-types-and-board-arrangements"
+    ],
+    "evidence": [
+      "work/evidence/craft-design-layout-1795812899299/verified.json",
+      "work/evidence/craft-design-layout-1795812909492/verified.json"
+    ],
+    "regressionEvidence": [
+      "work/evidence/creation-ui-1795812833468/verified.json",
+      "work/evidence/assistant-vector-native-design-1795812865097/verified.json"
+    ],
+    "integrationChange": "VectorCraft standalone native creations now use the same native-measured proposal as PhotoCraft and container-linked Vector creations"
+  },
+  "photoCraftProductCopy": {
+    "status": "bounded-native-renderer-delivery-history-recovery-and-duplicate-name-verified",
+    "completeWorkflow": false,
+    "scope": "8-bit-RGB-PSD-PSB-native-board-owned-horizontal-RGB-text;approved-product-fields-only",
+    "nodeRegression": 1165,
+    "nodeLog": "work/craft-artboard-final-node.log",
+    "evidence": [
+      "work/evidence/craft-product-copy-1795816495726/verified.json",
+      "work/evidence/craft-product-copy-1795816495726/psd/ui-verified.json",
+      "work/evidence/craft-product-copy-1795816495726/psd/duplicate-name-verified.json",
+      "work/evidence/craft-product-copy-1795816495726/psd/duplicate-ui/ui-verified.json"
+    ],
+    "verified": [
+      "persistent-board-and-layer-identity",
+      "rebuild-plan-from-current-approval",
+      "source-hash-unchanged",
+      "all-character-source-style-mapping",
+      "left-center-right-ink-anchors",
+      "actual-glyph-contained-in-approved-region",
+      "preserve-layer-names-and-untargeted-structure",
+      "save-reopen-full-snapshot",
+      "three-board-JPEG-delivery",
+      "skipped-board-identical-JPEG",
+      "product-imagery-identical-pixels",
+      "serialized-scan-restoration",
+      "forged-plan-and-stale-workbook-rejected",
+      "prepared-copy-hashes-and-current-approval-rechecked",
+      "real-renderer-preload-IPC-configure-preview-and-delivered-visual"
+    ],
+    "sharedPatch": "e5d261a→2b2662a;9f21270→178add7;8b0ad1d→c72c769",
+    "recoveryVerified": [
+      "undo-original-directory",
+      "redo-stable-scan-and-plan",
+      "actual-ordinary-open-rebuilds-approved-regional-scan-with-new-ID",
+      "restored-preview-identical-pixels",
+      "changed-workbook-open-refused-and-workspace-preserved",
+      "tampered-restored-native-layer-id-rejected"
+    ],
+    "regressionEvidence": [
+      "work/evidence/creation-ui-1795815206482/verified.json"
+    ],
+    "failed": [],
+    "reportedTo": "01a21bc2-d20b-7022-8ebf-6d653bbddc55",
+    "pending": [
+      "full-main-process-licensing-and-settings",
+      "nested-smart-object-copy",
+      "product-templates-and-gifts",
+      "full-SKU-and-customer-visual-acceptance"
+    ],
+    "adobe": "original-provider-and-legacy-continuations-retained"
+  },
+  "photoCraftProductMappingPreview": {
+    "status": "native-store-and-component-preload-IPC-verified;full-main-and-SKU-production-incomplete",
+    "scope": "PSD-PSB-real-product-mapping-approval-and-full-source-board-viewer",
+    "identity": "binary-PSD-persistent-board-id-to-unique-PhotoCraft-runtime-id;name-and-full-box-must-match",
+    "nodeRegression": 1149,
+    "nodeLog": "work/product-preview-node.log",
+    "evidence": [
+      "work/evidence/craft-product-board-1795813506730/verified.json"
+    ],
+    "verified": [
+      "real-XLSX-and-source-index-matching",
+      "real-store-approval-persistence",
+      "same-name-boards-different-bounds-and-colors",
+      "full-resolution-JPEG",
+      "actual-component-click-and-display",
+      "concurrent-deduplication-and-cache",
+      "damaged-cache-rebuild",
+      "busy-uncached-refusal",
+      "changed-workbook-invalidates-cache-use",
+      "source-hash-unchanged"
+    ],
+    "pending": [
+      "full-main-process-licensing-and-settings-route",
+      "product-copy-and-template-production",
+      "gifts",
+      "all-business-SKU-flow"
+    ],
+    "adobe": "original-provider-retained"
+  },
+  "photoCraftArtboards": {
+    "status": "bounded-PSD-PSB-main-functions-renderer-and-export-review-verified",
+    "completeWorkflow": false,
+    "scope": "8bit-RGB-real-top-level-boards-or-full-native-canvas;independent-horizontal-text-shapes-groups",
+    "evidence": [
+      "work/evidence/craft-artboards-native-psd-1795816471338/verified.json",
+      "work/evidence/craft-artboards-native-psd-1795816471338/integration-verified.json",
+      "work/evidence/craft-artboards-native-psd-1795816471338/ui-verified.json",
+      "work/evidence/craft-artboards-native-psb-1795816495686/verified.json",
+      "work/evidence/craft-artboards-native-psb-1795816495686/integration-verified.json",
+      "work/evidence/craft-artboards-native-psb-1795816495686/ui-verified.json",
+      "work/evidence/craft-artboard-canvas-psd-1795817036097/verified.json",
+      "work/evidence/craft-artboard-canvas-psd-1795817036097/ui-verified.json",
+      "work/evidence/craft-artboard-canvas-complex-psb-1795817055307/verified.json",
+      "work/evidence/craft-artboard-canvas-complex-psb-1795817055307/ui-verified.json"
+    ],
+    "verified": [
+      "native-subtree-duplicate-in-place",
+      "rename-and-reversed-arrange",
+      "compose-same-template-with-distinct-approved-copy",
+      "white-blank-board",
+      "explicit-PSD-PSB-cross-format",
+      "untouched-outside-board-objects-retained-on-rename-arrange",
+      "move-and-save-reopen-board-PNG-identical",
+      "all-visible-source-font-preflight",
+      "source-hash-unchanged",
+      "prepared-artifact-tampering-rejected",
+      "actual-main-run-and-hydrate-functions",
+      "renderer-inspect-rename-arrange-configure-preview",
+      "undo-redo",
+      "ordinary-save-open-and-identical-preview",
+      "export_files-all-three-final-JPEGs-reviewed-with-exact-delivered-bytes",
+      "native-canvas-to-artboards-with-transparent-background",
+      "whole-canvas-root-order-properties-and-locks-preserved",
+      "pre-edit-source-PNG-identical-after-grouping",
+      "transparent-source-group-opacity-and-hidden-locked-shape",
+      "auto-30001px-output-promoted-to-PSB"
+    ],
+    "reviewVerdict": "deterministic; no external-model or customer-visual acceptance",
+    "pending": [
+      "nested-smart-object-preservation",
+      "all-character-styles-and-geometry",
+      "full-main-licensing-settings-and-task-authorization",
+      "all-cancel-pause-resume",
+      "customer-and-performance-acceptance",
+      "all-layer-effects-mask-blend-and-geometry-combinations"
+    ],
+    "adobe": "original-provider-retained",
+    "nodeRegression": 1166,
+    "nodeLog": "work/craft-canvas-final-node.log"
+  },
+  "bulkReplacement": {
+    "scope": "bounded-ordinary-and-mixed-character-style-native-text;8bit-RGB",
+    "photocraft": "real-PSD-and-PSB-provider-and-renderer-save-open-export-passed",
+    "vectorcraft": "source-CLI-real-AI-provider-and-renderer-save-open-export-passed;empty-native-object-and-refill-verified",
+    "evidence": [
+      "work/evidence/craft-bulk-psd-1795818102087/verified.json",
+      "work/evidence/craft-bulk-psb-1795818139444/verified.json",
+      "work/bulk-edit-conflicts-ui/verified.json",
+      "work/evidence/craft-bulk-ai-1795818233892/verified.json",
+      "work/evidence/craft-bulk-ai-1795818233892/empty-target-failed.json",
+      "work/evidence/craft-bulk-ai-1795819327317/verified.json",
+      "work/evidence/vector-empty-1795819291407/verified.json",
+      "work/evidence/craft-bulk-psd-1795855248419/verified.json",
+      "work/evidence/craft-bulk-psb-1795855402098/verified.json",
+      "work/evidence/craft-bulk-ai-1795855402093/verified.json"
+    ],
+    "verified": [
+      "same-name-board-ID-ownership",
+      "trial-apply-undo-redo",
+      "project-save-open-and-identical-preview",
+      "source-fingerprint-and-baseline-revalidation",
+      "exclusive-native-output-and-independent-reopen",
+      "all-board-JPEG-receipts",
+      "live-engine-cancellation-and-recovery",
+      "source-backend-routing-and-pinned-scan-owner",
+      "shared-conflicting-edit-guard-retained",
+      "mixed-source-character-correspondence-and-per-character-native-style-check",
+      "original-text-transform-preserved",
+      "partial-edit-other-same-name-board-pixel-identical",
+      "complete-unedited-object-scope-check",
+      "native-Vector-name-preserved-without-copying-generic-display-name"
+    ],
+    "pending": [
+      "nested-smart-objects",
+      "multilingual-template-batch",
+      "full-main-licensing-settings-task-authorization",
+      "customer-visual-and-performance",
+      "whitespace-only-threaded-text"
+    ],
+    "nodeRegression": 1221,
+    "nodeLog": "work/craft-bulk-mixed-all-node-final.log",
+    "adobe": "original-provider-retained"
+  },
+  "vectorcraftSourceBuild": {
+    "version": "0.24.1",
+    "archiveDirectory": "work/engines/vectorcraft-0.24.1",
+    "patches": [
+      "docs/artcraft/patches/vectorcraft/0001-empty-whitespace-native-text.patch",
+      "docs/artcraft/patches/vectorcraft/0002-baseless-reencoding-font-name.patch"
+    ],
+    "executable": "D:/PSD-Lingo/work/artcraft-target/vectorcraft-gnu/debug/vectorcraft-cli.exe",
+    "sha256": "B8DD0BE04AEF3DD97CE2361DAF2CC7443704AA0226BC1AC298908C6CE07DEC0D",
+    "profile": "dev-optimized-debuginfo;explicit-env-only",
+    "installedOfficialReplaced": false,
+    "epsLib": {
+      "passed": 1405,
+      "failed": 0,
+      "ignored": 0,
+      "log": "work/vector-empty-eps-final.log"
+    },
+    "fullSourceGates": "not-complete;eps-lib-and-format-only;no-whole-workspace-clippy-wasm-or-corpus-proof",
+    "cliBuild": "work/vector-empty-cli-build.log",
+    "failureHistory": [
+      "work/vector-empty-source-test.log",
+      "work/vector-empty-eps-regression-fixed.log",
+      "work/vector-empty-native.log"
+    ]
+  },
+  "photoCraftNestedTextNative": {
+    "status": "bounded-Photo-deep-native-workflow-verified",
+    "scope": "PSD-PSB;two-embedded-levels;mixed-size-color;root-and-deep-typography;shared-instances;affine-perspective",
+    "sourceCommit": "fb60ca56c86afe67aba38cc5537311770bcbec25",
+    "cliSha256": "AA071A1C1D8E4CE434CBF7D8F203873C26EF4FA8CA7FC2E684D0ED759D3F2873",
+    "evidence": "work/evidence/craft-native-text-1795823004173",
+    "invalidatedEarlierEvidence": "work/evidence/photo-nested-text-1795820534280/invalidated.json",
+    "failureEvidence": "work/evidence/photo-nested-text-1795820622276/error.txt",
+    "engineLib": {
+      "passed": 3645,
+      "failed": 0,
+      "ignored": 16,
+      "log": "work/photo-native-placement-engine-lib.log"
+    },
+    "photoArtboardRegression": "work/evidence/craft-artboards-native-psd-1795821179085/ui-verified.json",
+    "pending": [
+      "embedded-AI-linked-Warp-hidden-locked-editing",
+      "all-effect-style-mask-combinations",
+      "all-pause-cancel-resume",
+      "full-main-startup-licensing-task-authorization",
+      "new-source-full-IO-automation-corpus-Wasm-gates",
+      "customer-performance-and-visual-acceptance"
+    ],
+    "adobe": "retained;not-invoked",
+    "patches": [
+      "docs/artcraft/patches/photocraft/0011-smart-canvas-type-origin.patch",
+      "docs/artcraft/patches/photocraft/0012-smart-placement-inspection.patch"
+    ],
+    "nodeRegression": {
+      "passed": 1181,
+      "failed": 0,
+      "log": "work/craft-native-text-font-node.log"
+    },
+    "verified": [
+      "stable-native-identities",
+      "real-placement-and-intermediate-clipping",
+      "shared-partial-approval-refused",
+      "cross-board-incremental-scan",
+      "source-preservation",
+      "native-save-independent-reopen-snapshot-and-parent-PNG",
+      "renderer-preload-IPC-actual-main-functions",
+      "scan-plan-undo-redo",
+      "new-font-SHA256-and-restricted-legacy-migration",
+      "tampered-legacy-refused-workspace-preserved",
+      "ordinary-save-open-new-scan-identical-preview",
+      "export_files-final-JPEG-exact-byte-audit-transport"
+    ],
+    "sharedFontPatch": "4497f34 (source c59f0b8)",
+    "reviewVerdict": "deterministic;not-customer-visual-acceptance"
+  },
+  "vectorCraftArtboards": {
+    "scope": "ordinary-8bit-RGB-AI;native-two-board-source-and-three-board-composition;groups-opacity-hidden-locks-and-outside-objects",
+    "evidence": [
+      "work/evidence/vector-artboard-native-1795820103890/ui-verified.json",
+      "work/evidence/vector-artboard-native-1795820184144/ui-verified.json"
+    ],
+    "providerEvidence": "work/evidence/vector-artboard-native-1795820184144/integration-verified.json",
+    "verified": [
+      "explicit-AI-backend-and-engine-shared-contract",
+      "duplicate-native-objects-with-independent-source-transform-verification",
+      "all-non-ID-native-properties-and-recursive-path-map",
+      "rename-preserves-all-native-objects",
+      "arrange-with-original-content-and-reverse-order",
+      "two-independent-approved-copy-records",
+      "native-transparent-blank-board-and-white-final-JPEG",
+      "outside-objects-retained-on-rename-arrange",
+      "hidden-locked-shapes-and-opacity65-group",
+      "source-and-duplicate-PNG-identical-before-changes",
+      "native-save-independent-reopen-full-snapshot-and-PNG-identical",
+      "prepared-output-and-image-tampering-refused",
+      "renderer-preload-IPC-inspect-rename-arrange-configure-preview",
+      "undo-redo-project-save-open-identical-preview",
+      "export_files-delivered-JPEG-exact-byte-review-transport"
+    ],
+    "sharedCommit": "68a73c7",
+    "nodeRegression": 1175,
+    "nodeLog": "work/vector-artboard-node.log",
+    "photoRegression": "work/evidence/craft-artboards-native-psd-1795820048591/ui-verified.json",
+    "reviewVerdict": "deterministic;not-external-model-or-customer-visual-approval",
+    "pending": [
+      "SKU-product-template-and-deep-native-text",
+      "all-character-styles-effects-masks-and-overlapping-board-combinations",
+      "all-cancel-pause-resume",
+      "full-main-licensing-settings-startup-and-task-authorization",
+      "full-Vector-source-gates",
+      "customer-performance-and-visual-acceptance"
+    ],
+    "adobe": "existing-providers-retained;Adobe-not-invoked"
+  },
+  "photoCraftRequestReplacements": {
+    "scope": "PSD-PSB;two-embedded-levels;root-ordinary-text;single-and-multiline-date;no-document",
+    "evidence": [
+      "work/evidence/craft-native-text-1795823459155/psd/request-flow/verified.json",
+      "work/evidence/craft-native-text-1795823459155/psb/request-flow/verified.json"
+    ],
+    "verified": [
+      "actual-installAgent-and-AgentTask-production-path",
+      "independent-workspace-reset",
+      "actual-renderer-preload-IPC-main-functions",
+      "request-origin-validation-and-generated-provenance",
+      "repeated-prepare-reuses-records",
+      "native-metadata-outside-active-tool-refused",
+      "native-save-independent-reopen",
+      "pause-before-export-does-not-start-tool-and-resumes-same-task",
+      "actual-save-open-disk-project-new-native-scan",
+      "same-task-followup-workspace-and-actual-preview-dataURL-identical",
+      "second-final-JPEG-byte-identical",
+      "source-fingerprint-unchanged"
+    ],
+    "externalModel": false,
+    "adobe": "retained;not-invoked",
+    "fullMainStartup": false,
+    "licensingGuard": "fixture;not-full-main-license-proof",
+    "reviewVerdict": "deterministic;not-customer-visual-acceptance",
+    "pending": [
+      "all-pause-cancel-resume-and-process-restart-cases",
+      "full-main-startup-licensing-settings",
+      "all-source-formats-effects-and-object-combinations",
+      "SKU-template-and-multilingual-workflows",
+      "customer-performance-and-visual-acceptance"
+    ]
+  },
+  "vectorCraftRequestReplacements": {
+    "scope": "8bit-RGB-AI;two-nested-groups;mixed-single-line-and-three-ordinary-including-multiline-date",
+    "evidence": [
+      "work/evidence/vector-request-1795823899034/request-flow/verified.json",
+      "work/evidence/vector-request-1795823899034/native-reopened.json"
+    ],
+    "cliSha256": "B8DD0BE04AEF3DD97CE2361DAF2CC7443704AA0226BC1AC298908C6CE07DEC0D",
+    "verified": [
+      "actual-installAgent-and-AgentTask-independent-task-attachment-validation",
+      "user-demand-origin-and-provenance-generated-by-main-service",
+      "four-records-and-repeated-prepare-does-not-duplicate",
+      "ordinary-bind_copy-and-native-edit_mixed_text-combined",
+      "actual-main-checkPlan-and-runPhotoshop-Craft-routing",
+      "complete-mixed-style-properties-and-original-object-and-nested-group-path-after-independent-reopen",
+      "single-and-multiline-date-replacements-keep-source-format",
+      "ordinary-project-save-open-disk-JSON-keeps-explicit-Craft-engine",
+      "same-task-followup-actual-preview-dataURL-and-final-JPEG-byte-identical",
+      "pause-before-export-blocks-tool-and-resumes-same-task",
+      "unauthorized-metadata-rejected",
+      "final-JPEG-exact-byte-audit-transport",
+      "source-hash-unchanged",
+      "shared-brand-copy-patch-cfb4c4-to-20762cf-rebuilt-and-actual-tool-result-verified"
+    ],
+    "node": {
+      "passed": 83,
+      "failed": 0,
+      "log": "work/vector-request-node.log"
+    },
+    "photoRegression": "work/evidence/craft-native-text-1795823848350",
+    "fullMainStartup": false,
+    "licensingGuard": "fixture;not-full-main-license-proof",
+    "externalModel": false,
+    "reviewVerdict": "deterministic;not-customer-visual-acceptance",
+    "adobe": "retained;not-invoked",
+    "pending": [
+      "transformed-mixed-text-thread-path-and-all-character-style-combinations",
+      "all-multiple-board-and-cancel-pause-restart-combinations",
+      "SKU-template-gifts-product-and-multilingual-workflows",
+      "full-main-license-settings-startup",
+      "full-Vector-source-gates",
+      "customer-performance-and-visual-acceptance"
+    ]
+  },
+  "photoTemplateInventory": {
+    "status": "native-inventory-and-shared-plan-only;main-template-route-not-connected",
+    "evidence": "work/evidence/template-inventory-1795824646525/verified.json",
+    "formats": [
+      "PSD",
+      "PSB"
+    ],
+    "groupBounds": "native-layer.list-stored-content;not-final-effect-extents",
+    "verified": [
+      "same-name-stable-board-identities",
+      "adopted-board-filter",
+      "embedded-affine-text-coordinates-and-styles",
+      "actual-reference-JPEG-colors-and-hash",
+      "shared-configure-and-revalidate",
+      "source-hashes-unchanged",
+      "pre-cancel",
+      "explicit-composition-refusal"
+    ],
+    "node": {
+      "passed": 1182,
+      "failed": 0,
+      "log": "work/craft-template-inventory-full-node.log"
+    },
+    "pending": [
+      "native-composition",
+      "price-reflow",
+      "gifts",
+      "multi-template-routing",
+      "native-delivery-and-reopen",
+      "main-renderer-task-project-workflow"
+    ],
+    "adobe": "retained;not-invoked",
+    "externalModel": false
+  },
+  "photoTemplateComposition": {
+    "status": "bounded-native-provider-verified;main-UI-template-route-pending",
+    "evidence": [
+      "work/evidence/template-inventory-1795825392341/verified.json",
+      "work/evidence/template-price-1795825329564/verified.json"
+    ],
+    "formats": [
+      "PSD",
+      "PSB"
+    ],
+    "verified": [
+      "plain-group-cross-document-native-copy",
+      "all-character-styles-and-shapes-preserved-during-copy",
+      "same-name-boards-independent-approved-values",
+      "approved-old-footer-and-clipping-closure-removal",
+      "explicit-native-board-deletion",
+      "skip-board-source-PNG-identical",
+      "missing-price-and-obsolete-operator-removal",
+      "live-price-reflow-and-valid-operator-position",
+      "explicit-layout-and-faux-italic",
+      "half-scale-approved-placement",
+      "persistent-identity-full-snapshot-reopen",
+      "full-board-PNG-reopen-equality",
+      "final-JPEG-delivery",
+      "mid-preparation-cancel-without-delivery",
+      "source-and-template-hashes-unchanged"
+    ],
+    "node": {
+      "passed": 1187,
+      "failed": 0,
+      "log": "work/craft-template-compose-full-node.log"
+    },
+    "pending": [
+      "main-renderer-task-project-workflow",
+      "embedded-smart-template",
+      "document-root",
+      "gifts-and-image-notes",
+      "multiple-file-template-routing",
+      "cross-resolution-and-locked-template",
+      "all-mask-effect-combinations",
+      "Vector-template-workflow"
+    ],
+    "adobe": "retained;not-invoked",
+    "externalModel": false,
+    "customerVisualAcceptance": false
+  },
+  "photoDynamicGifts": {
+    "status": "bounded-native-provider-verified;main-UI-template-route-pending",
+    "evidence": "work/evidence/template-gifts-1795827169817/verified.json",
+    "formats": [
+      "PSD",
+      "PSB"
+    ],
+    "verified": [
+      "single-gift-with-caption",
+      "single-gift-without-caption",
+      "two-gifts",
+      "empty-gift-removal",
+      "native-embedded-source-bytes-and-instance-topology",
+      "cross-document-copy-without-UUID-collision",
+      "full-snapshot-and-board-PNG-reopen",
+      "final-JPEG-actual-gift-pixels",
+      "caption-center-and-gap",
+      "mid-gift-cancel-no-delivery",
+      "changed-asset-rejected-no-delivery",
+      "source-and-template-hashes-unchanged"
+    ],
+    "node": {
+      "passed": 1190,
+      "failed": 0,
+      "log": "work/craft-template-gifts-full-node.log"
+    },
+    "engineSource": "b27dc6b5c5391b8fa47a08f3fcca5bbb5371982b",
+    "pending": [
+      "main-renderer-task-project-workflow",
+      "template-slots",
+      "multi-product-caption-ownership",
+      "embedded-smart-template",
+      "multiple-file-template-routing",
+      "all-mask-effect-and-lock-combinations",
+      "Vector-template-workflow",
+      "full-final-source-gates"
+    ],
+    "adobe": "retained;not-invoked",
+    "externalModel": false,
+    "customerVisualAcceptance": false
+  },
+  "photoTemplateUi": {
+    "status": "bounded-real-renderer-preload-ipc-main-functions-native-verified",
+    "formats": [
+      "PSD",
+      "PSB"
+    ],
+    "evidence": [
+      "work/evidence/template-ui-psd-1795828611007/verified.json",
+      "work/evidence/template-ui-psb-1795828646276/verified.json"
+    ],
+    "verified": [
+      "same-name-independent-prices",
+      "caption-only-on-approved-product",
+      "undo-redo",
+      "disk-project-recovery",
+      "stale-workbook-rejected",
+      "every-board-gift-and-footer-actual-pixels",
+      "final-JPEG-exact-review-transport",
+      "source-unchanged"
+    ],
+    "supersededInsufficientEvidence": [
+      "template-ui-psd-1795828367897",
+      "template-ui-psb-1795828420018"
+    ],
+    "engineSource": "452a7c04c732318cd2c5a7ae8a8b39d67971318c",
+    "cliSha256": "4623450077F93732F8C6DEF478692EE801EA5AD299E8EF4AE60B918A7312E40F",
+    "node": {
+      "passed": 1190,
+      "failed": 0,
+      "log": "work/craft-template-main-full-node.log"
+    },
+    "pending": [
+      "full-main-AgentIntegration-startup",
+      "templateSlots",
+      "embedded-template",
+      "document-root",
+      "multiple-file-template-routing",
+      "all-masks-effects-locks-resolutions",
+      "Vector-templates",
+      "full-SKU-multilingual",
+      "final-source-corpus-and-Adobe-compatibility"
+    ],
+    "externalModel": false,
+    "customerVisualAcceptance": false,
+    "adobe": "retained;not-invoked"
+  },
+  "photoTemplateSlots": {
+    "status": "bounded-pixel-slot-template-native-and-renderer-workflow-verified",
+    "formats": [
+      "PSD",
+      "PSB"
+    ],
+    "evidence": [
+      "work/evidence/template-slots-1795830359024/verified.json",
+      "work/evidence/template-ui-psd-slots-1795829977790/verified.json",
+      "work/evidence/template-ui-psb-slots-1795830128396/verified.json"
+    ],
+    "verified": [
+      "approved-native-slot-identities-before-insertion",
+      "in-place-name-value-and-original-layer-names",
+      "actual-image-pixels-in-each-slot",
+      "original-separator-position",
+      "first-or-second-gift-caption-only",
+      "single-gift-compact-fallback",
+      "empty-gift-cleanup",
+      "second-slot-cancel-no-delivery",
+      "second-asset-tamper-no-delivery",
+      "caption-overflow-rejected-no-delivery",
+      "same-name-independent-prices",
+      "undo-redo-disk-project-recovery",
+      "final-JPEG-exact-review-transport",
+      "stale-workbook-rejected"
+    ],
+    "node": {
+      "passed": 1190,
+      "failed": 0,
+      "log": "work/craft-template-slots-node.log"
+    },
+    "nativeCases": 12,
+    "guardRecords": 4,
+    "engineSource": "452a7c04c732318cd2c5a7ae8a8b39d67971318c",
+    "pending": [
+      "full-main-AgentIntegration-startup",
+      "smart-source-documents-and-embedded-templates",
+      "document-root",
+      "multiple-file-template-routing",
+      "all-masks-effects-locks-resolutions",
+      "Vector-templates",
+      "full-SKU-multilingual",
+      "final-source-corpus-and-Adobe-compatibility"
+    ],
+    "externalModel": false,
+    "customerVisualAcceptance": false,
+    "adobe": "retained;not-invoked"
+  },
+  "photoTemplateEmbedded": {
+    "status": "bounded-unchanged-embedded-objects-in-ordinary-groups-native-and-renderer-verified",
+    "formats": [
+      "PSD",
+      "PSB"
+    ],
+    "engineSource": "26646aa3bfd0860021603bb9516288173bea3d73",
+    "cliSha256": "D9F0FF23F766D8BF784354F757C4ABA9DB6DFDC3131390EC21F1F0EBE95D83A7",
+    "evidence": [
+      "work/evidence/template-slots-embedded-1795831974259/verified.json",
+      "work/evidence/template-ui-psd-slots-embedded-1795832028134/verified.json",
+      "work/evidence/template-ui-psb-slots-embedded-1795832059544/verified.json"
+    ],
+    "verified": [
+      "source-and-brand-embedded-bytes-name-length-blake3",
+      "independent-source-vs-brand-identities",
+      "shared-instances-remain-shared-after-crossdoc-and-reopen",
+      "source-header-PNG-pixels-unchanged",
+      "actual-retained-and-gift-JPG-pixels",
+      "native-12-gift-variants-and-4-guard-records",
+      "same-name-two-board-prices-captions-undo-redo-recovery-delivery",
+      "old-UUID-collision-reproduced-before-and-fixed-after",
+      "plain-template-UI-regression"
+    ],
+    "node": {
+      "passed": 1193,
+      "failed": 0,
+      "log": "work/craft-template-embedded-node.log"
+    },
+    "sourceGates": {
+      "ioPassed": 1280,
+      "ioIgnored": 12,
+      "clippy": "passed",
+      "layers": "30-passed",
+      "wasm": "23-plus-heif-passed",
+      "corpus": "failed-vector-block-roundtrip;fix-pending"
+    },
+    "pending": [
+      "nested-smart-template-editing",
+      "document-root",
+      "multiple-file-template-routing",
+      "all-masks-effects-locks-resolutions",
+      "Vector-templates",
+      "full-SKU-multilingual",
+      "full-main-AgentIntegration-startup",
+      "final-source-corpus-and-Adobe-compatibility"
+    ],
+    "fullMainStartup": false,
+    "externalModel": false,
+    "customerVisualAcceptance": false,
+    "adobe": "retained;not-invoked"
+  },
+  "photoTemplateNested": {
+    "pending": [
+      "empty-gifts-PSB-and-remaining-combinations",
+      "document-root",
+      "multiple-file-template-routing",
+      "all-masks-effects-locks-resolutions",
+      "Vector-templates",
+      "full-SKU-multilingual",
+      "full-main-AgentIntegration-startup",
+      "final-source-corpus-and-Adobe-compatibility"
+    ],
+    "sourceGates": {
+      "automationPassed": 141,
+      "ioEngineCorpus": "failed-vector-block-roundtrip;fix-pending",
+      "patchReplay": "passed",
+      "clippy": "passed",
+      "layers": "30-passed",
+      "format": "passed",
+      "automationIgnored": 0
+    },
+    "verified": [
+      "two-level-shared-two-gift-PSD-and-PSB",
+      "three-level-shared-single-gift-PSD",
+      "approved-instance-isolated-with-outside-snapshot-preserved",
+      "child-independent-PSB-reopen-snapshot-and-PNG-pixels-before-embedding",
+      "same-name-two-board-prices-captions-undo-redo-recovery-delivery",
+      "actual-per-board-retained-product-brand-gift-footer-JPG-pixels",
+      "mid-nested-second-slot-cancelled-without-delivery",
+      "mid-nested-second-asset-change-rejected-without-delivery",
+      "source-and-shared-template-hashes-unchanged-after-guards",
+      "two-level-shared-empty-gifts-PSD",
+      "one-representative-preview-and-both-final-board-JPGs-without-old-gift-pixels"
+    ],
+    "engineSource": "17dff2b24c9addd4dbd3e2b926c3e46561a8bf57",
+    "adobe": "retained;not-invoked",
+    "status": "bounded-nested-shared-template-native-and-renderer-verified",
+    "node": {
+      "failed": 0,
+      "log": "work/craft-template-nested-final-node.log",
+      "passed": 1196
+    },
+    "formats": [
+      "PSD",
+      "PSB"
+    ],
+    "fullMainStartup": false,
+    "externalModel": false,
+    "cliSha256": "AED7B6A72A00653164BE42919255E7F993CF4221405F734BA279709A083341A7",
+    "evidence": [
+      "work/evidence/template-ui-psd-slots-embedded-nested2-shared-1795833710884/verified.json",
+      "work/evidence/template-ui-psb-slots-embedded-nested2-shared-1795833729643/verified.json",
+      "work/evidence/template-ui-psd-embedded-nested3-shared-1795833867830/verified.json",
+      "work/evidence/template-ui-psb-slots-embedded-nested2-shared-1795833936524/verified.json",
+      "work/evidence/template-ui-psd-slots-embedded-nested2-shared-empty-1795834268121/verified.json"
+    ],
+    "customerVisualAcceptance": false
+  },
+  "photoTemplateDocument": {
+    "node": {
+      "log": "work/craft-template-document-node.log",
+      "failed": 0,
+      "passed": 1196
+    },
+    "evidence": [
+      "work/evidence/template-ui-psd-slots-embedded-nested1-document-1795834643494/verified.json",
+      "work/evidence/template-ui-psb-slots-embedded-nested1-document-1795834664042/verified.json",
+      "work/evidence/template-ui-psd-1795834806151/verified.json"
+    ],
+    "customerVisualAcceptance": false,
+    "pending": [
+      "templates-with-artboards-all-masks-effects-locks-resolutions",
+      "multiple-template-routing",
+      "Vector-templates",
+      "full-main-AgentIntegration-startup",
+      "source-corpus-and-Adobe-compatibility"
+    ],
+    "fullMainStartup": false,
+    "status": "bounded-whole-document-template-PSD-PSB-native-and-renderer-verified",
+    "verified": [
+      "multiple-native-roots-including-independent-loose-marker",
+      "pass-through-root-group-with-all-native-children-and-order-preserved",
+      "exact-PNG-before-after-grouping",
+      "nested-double-gifts-and-embedded-brand",
+      "same-name-board-independent-prices-caption-undo-redo-project-recovery",
+      "both-final-board-JPG-marker-product-brand-gift-pixels",
+      "plain-template-renderer-preload-main-recovery-delivery-regression"
+    ],
+    "externalModel": false,
+    "adobe": "retained;not-invoked"
+  },
+  "photoTemplateMulti": {
+    "externalModel": false,
+    "adobe": "retained;not-invoked",
+    "pending": [
+      "multiple-templates-with-nested-document-and-multiple-source-files",
+      "all-masks-effects-locks-resolutions",
+      "Vector-templates",
+      "full-main-AgentIntegration-startup",
+      "source-corpus-failure-and-Adobe-compatibility"
+    ],
+    "status": "bounded-multiple-roots-and-files-PSD-PSB-native-renderer-verified",
+    "evidence": [
+      "work/evidence/template-ui-psd-slots-embedded-multi-roots-1795835691875/verified.json",
+      "work/evidence/template-ui-psb-slots-embedded-multi-roots-1795835691874/verified.json",
+      "work/evidence/template-ui-psd-slots-embedded-multi-files-1795835691878/verified.json",
+      "work/evidence/template-ui-psb-slots-embedded-multi-files-1795835691873/verified.json",
+      "work/evidence/template-ui-psb-slots-embedded-nested2-shared-1795835567225/verified.json"
+    ],
+    "node": {
+      "log": "work/craft-template-multi-node.log",
+      "passed": 1196,
+      "failed": 0
+    },
+    "customerVisualAcceptance": false,
+    "fullMainStartup": false,
+    "verified": [
+      "separate-native-marker-pixels-per-source-board-and-approved-price",
+      "approved-root-reference-count-deltas-only",
+      "cross-document-copy-local-sharing-and-new-source-scope",
+      "same-name-boards-undo-redo-project-recovery",
+      "cached-preview-stale-second-template-rejected",
+      "source-and-all-template-hashes-unchanged"
+    ]
+  },
+  "photoVectorSourcePadding": {
+    "status": "source-fix-and-final-full-release-corpus-passed;full-goal-incomplete",
+    "sourceGates": {
+      "clippy": "passed",
+      "ioPassed": 1281,
+      "layers": "30-passed",
+      "format": "passed",
+      "patchReplay": "passed",
+      "ioIgnored": 12,
+      "wasm": "23-plus-heif-passed",
+      "corpus": "passed;7368-pass-43-ignored-45-suites"
+    },
+    "beforeFailure": "work/photo-embed-uuid-corpus.log",
+    "syntheticBeforeFailure": "work/photo-vector-padding-before.log",
+    "engineSource": "1fae83482e39d5f10d7129a4e51eb7059f137f1a",
+    "pending": [
+      "remaining-entire-goal"
+    ],
+    "cliSha256": "0920CC31D89538F8B368476B84D2F07644E5550A3C469172C201049B26B36185",
+    "adobe": "retained;not-invoked",
+    "evidence": [
+      "work/evidence/template-ui-psb-slots-embedded-nested1-document-1795835977701/verified.json",
+      "work/evidence/template-ui-psd-slots-embedded-multi-roots-1795835977881/verified.json"
+    ],
+    "corpusLog": "work/photo-vector-padding-corpus.log"
+  },
+  "vectorProductTemplate": {
+    "status": "bounded-real-UI-native-group-layer-document-template-verified;full-goal-incomplete",
+    "evidence": [
+      "work/evidence/vector-template-ui-1795838220078/verified.json",
+      "work/evidence/vector-template-native-1795837621465/verified.json",
+      "work/evidence/vector-template-ui-gifts-1795839514095/verified.json",
+      "work/evidence/vector-template-gifts-1795839536154/verified.json",
+      "work/evidence/vector-template-gifts-slots-1795839503926/verified.json",
+      "work/evidence/vector-template-ui-slots-1795839830466/verified.json",
+      "work/evidence/vector-template-price-1795840055871/verified.json",
+      "work/evidence/vector-template-native-layer-1795841152741/verified.json",
+      "work/evidence/vector-template-native-document-1795841152741/verified.json",
+      "work/evidence/vector-template-ui-layer-slots-1795841179023/verified.json",
+      "work/evidence/vector-template-ui-document-slots-1795841320012/verified.json",
+      "work/evidence/vector-template-ui-group-price-auto-1795842266029/verified.json",
+      "work/evidence/vector-template-ui-group-price-manual-1795842266060/verified.json",
+      "work/evidence/vector-template-ui-group-multi-files-1795842632394/verified.json",
+      "work/evidence/vector-template-ui-group-multi-roots-1795842721272/verified.json",
+      "work/evidence/vector-template-ui-layer-slots-1795842987817/verified.json",
+      "work/evidence/vector-template-ui-document-slots-1795842987818/verified.json",
+      "work/evidence/vector-template-ui-group-price-auto-1795843033010/verified.json",
+      "work/evidence/vector-template-ui-group-price-manual-1795843033009/verified.json",
+      "work/evidence/vector-template-ui-group-multi-roots-1795843091294/verified.json",
+      "work/evidence/vector-template-ui-group-multi-files-1795843091270/verified.json"
+    ],
+    "gates": {
+      "nodePassed": 1203,
+      "sourceProductPreviews": "two-stable-IDs-and-real-cache",
+      "projectRecovery": "passed;workbook-drift-rejected",
+      "agentCapability": "trusted-callback-only;forged-tool-provider-rejected",
+      "fullMainStartup": "not-verified",
+      "review": "deterministic-transport-not-customer-visual-acceptance",
+      "homeFileList": "058ccfc;real-Craft-UI-after-agent-and-restoration-visible",
+      "gifts": "real-XLSX-native-dynamic-single-double-empty-note-and-transparent-PNG;real-UI-two-boards-recovery-export",
+      "priceReflowLayout": "real-native-XLSX-approved-auto-cleanup-reflow/manual-half-scale;real-auto-and-manual-UI-recovery-preview-export-at-original-scale",
+      "layerAndDocumentRoots": "native-complete-layers;full-snapshot-and-PNG-reopen;80-percent-scale;real-slots-UI-recovery-export",
+      "multiTemplates": "real-same-AI-two-roots-and-independent-two-AI-files;slots;stable-board-ID;recovery;final-marker-JPG;cached-template-drift-rejected"
+    },
+    "pending": [
+      "appearance",
+      "board-deletion",
+      "full-SKU-multilingual",
+      "full-main-agent-model-adobe-regression",
+      "entire-goal",
+      "complex-nested-and-shared-resource-template-combinations",
+      "all-layer-appearance-effects-and-document-guides-combinations",
+      "full-Vector-source-quality-gates",
+      "price-layout-all-scaling-and-nested-combinations",
+      "multi-template-all-nested-layer-document-and-multi-source-combinations"
+    ],
+    "adobe": "retained;not-invoked",
+    "layerRootFailure": {
+      "status": "fixed-in-patch0003;bounded-real-native-and-UI-passed",
+      "log": "work/vector-template-layer-root.log",
+      "cause": "edit.dropSelection roots_of filtered native layers",
+      "patch": "docs/artcraft/patches/vectorcraft/0003-complete-native-layer-copy.patch"
+    }
+  },
+  "vectorTemplateGifts": {
+    "status": "bounded-dynamic-native-and-UI-verified;slots-native-verified;full-goal-incomplete",
+    "gates": {
+      "dynamic": "single,single-no-note,multiple,empty",
+      "slots": "real-native-two-slots-Chinese-value-copy-plus-separator",
+      "assets": "embedded-transparent-PNG;hash-before-after;changed-assets-rejected",
+      "cancellation": "during-gift-production;no-delivery-created",
+      "savedReopen": "full-native-snapshot-and-each-board-PNG-exact",
+      "UI": "renderer-preload-IPC-actual-main-functions;undo-redo-save-recover-preview-export",
+      "photoRegression": [
+        "work/evidence/template-gifts-1795839194225/verified.json",
+        "work/evidence/template-slots-1795839355838/verified.json"
+      ],
+      "finalGlyphs": "every-native-fixture-text-has-visible-dark-pixels-in-final-JPG",
+      "nodePassed": 1203,
+      "slotsUI": "work/evidence/vector-template-ui-slots-1795839830466/verified.json"
+    },
+    "pending": [
+      "nested-group-transforms",
+      "retained-shared-image-resources",
+      "remaining-entire-goal"
+    ],
+    "adobe": "retained;not-invoked",
+    "customerVisualAcceptance": false,
+    "fullMainStartup": false,
+    "evidence": [
+      "work/evidence/vector-template-ui-gifts-1795839514095/verified.json",
+      "work/evidence/vector-template-gifts-1795839536154/verified.json",
+      "work/evidence/vector-template-gifts-slots-1795839503926/verified.json"
+    ]
+  },
+  "vectorCompleteLayerCopy": {
+    "status": "bounded-native-and-UI-verified;source-CI-13-steps-passed",
+    "binarySha256": "3AC7D077132F7620DFE63750F852BCB6F678520475C3F6E0855972F7699A5785",
+    "gates": {
+      "engineLibPassed": 5535,
+      "engineLibIgnored": 2,
+      "clipboardPassed": 44,
+      "patchReplay": "byte-exact-and-reverse-check",
+      "nodePassed": 1203,
+      "sourceCi": "all-13-steps-passed;84-workspace-test-suites-18266-passed-0-failed-20-ignored;Wasm-compile-check-only",
+      "groupRegression": "work/evidence/vector-template-ui-group-slots-1795841320024/verified.json",
+      "sourceCiLog": "work/vector-source-ci-round-final.log",
+      "testFixturePatch": "docs/artcraft/patches/vectorcraft/0005-deterministic-japanese-composition-tests.patch",
+      "sourceCiReceipt": "work/vector-source-ci-final-verified.json",
+      "roundingTestPatch": "docs/artcraft/patches/vectorcraft/0006-platform-independent-rounding-oracle.patch"
+    },
+    "fullMainStartup": false,
+    "customerVisualAcceptance": false,
+    "adobe": "retained;not-invoked",
+    "pinnedBinary": "D:/PSD-Lingo/work/artcraft-tested/vectorcraft-0004-3ac7d077.exe",
+    "finalBusinessRegression": "six-real-UI-scenarios-passed;work/vector-final-cli-provenance.json"
+  },
+  "sourceValidationLatest": {
+    "photocraft": {
+      "corpus": "45-suites-7368-passed-0-failed-43-ignored",
+      "log": "work/photo-vector-padding-corpus.log",
+      "sourceCommit": "1fae83482e39d5f10d7129a4e51eb7059f137f1a"
+    },
+    "vectorcraft": {
+      "status": "all-13-CI-steps-passed",
+      "log": "work/vector-source-ci-round-final.log",
+      "indexedNativeSourceFiles": 2765,
+      "isolatedTemporaryGitIndex": true,
+      "installedEngineReplaced": false,
+      "receipt": "work/vector-source-ci-final-verified.json",
+      "sourceIndexTree": "6a4344d2bcc1b029ec38ff261c5df7f68bbca534",
+      "workspaceTestPassed": 18266,
+      "workspaceTestIgnored": 20,
+      "wasm": "compile-check-only",
+      "externalCorpora": "not-fully-verified",
+      "validatedThroughPatch": "0006",
+      "currentCandidate": {
+        "patch": "0007-native-faux-italic.patch",
+        "sourceIndexTree": "64d68018862c03858ec761a85615a1ce420cf49a",
+        "status": "all-13-CI-steps-passed;18271-tests-passed-20-ignored;AI-external-editing-data-still-failed",
+        "receipt": "work/vector-faux-source-ci-final-verified.json",
+        "log": "work/vector-faux-source-ci-capture-final.log",
+        "targetedLog": "work/vector-faux-style-capture.log",
+        "installedEngineReplaced": false
+      }
+    },
+    "entireGoalComplete": false
+  },
+  "vectorTemplateDeletion": {
+    "status": "bounded-native-and-real-UI-verified",
+    "nativeEvidence": "work/evidence/vector-template-delete-1795847364374/verified.json",
+    "nodePassed": 1210,
+    "UIFailure": "work/vector-template-delete-ui.log",
+    "sharedDefectReported": true,
+    "fullUI": true,
+    "entireGoalComplete": false,
+    "sharedDefectFix": "5c3db30",
+    "UIEvidence": "work/evidence/vector-template-ui-group-1795847761846/verified.json",
+    "visibleSkipNativeEvidence": "work/evidence/vector-template-delete-1795847710523/verified.json",
+    "sourceToOutputMapping": "source2-output1-blue;source3-output2-green",
+    "fullMainStartup": false,
+    "customerVisualAcceptance": false
+  },
+  "photoNestedSharedEmptyPsb": {
+    "status": "bounded-real-UI-recovery-native-JPG-verified",
+    "evidence": "work/evidence/template-ui-psb-slots-embedded-nested2-shared-empty-1795847816434/verified.json",
+    "binarySha256": "0920CC31D89538F8B368476B84D2F07644E5550A3C469172C201049B26B36185",
+    "entireGoalComplete": false
+  },
+  "vectorTemplateAppearance": {
+    "status": "native-project-format-only-verified;AI-export-blocked",
+    "nativeProjectEvidence": "work/evidence/vector-appearance-1795852644940/verified.json",
+    "testedBinary": "D:/PSD-Lingo/work/artcraft-tested/vectorcraft-0007-db861706.exe",
+    "testedBinarySha256": "DB8617062E5C8722FA2685B4C50E922000AC5DE4C13D1E310FAEE0F61D50979A",
+    "testedBinarySource": "64d68018862c03858ec761a85615a1ce420cf49a;full-13-step-CI-passed",
+    "sourcePatch": "docs/artcraft/patches/vectorcraft/0007-native-faux-italic.patch",
+    "patchReplay": "work/vector-faux-patch-replay.json",
+    "nativePixelSlant": true,
+    "nativeProjectPixelReopen": true,
+    "nativePixelReset": true,
+    "aiExternalEditingData": false,
+    "aiWarningSuppressed": false,
+    "fullTemplateUI": false,
+    "adobeCompatibility": false,
+    "nodePassed": 1212,
+    "entireGoalComplete": false,
+    "sourceCI": "work/vector-faux-source-ci-final-verified.json",
+    "aiFailure": "work/vector-faux-final-binary-ai-boundary.log"
+  },
+  "vectorTypographyCombination": {
+    "status": "bounded-real-renderer-task-main-functions-native-recovery-delivery-verified",
+    "evidence": "work/evidence/vector-request-typography-1795851107526/request-flow/verified.json",
+    "nativeEvidence": "work/evidence/vector-request-typography-1795851107526/native-reopened.json",
+    "actualNativeExportQualityPassed": true,
+    "taskCompleted": true,
+    "typographyUndoRedo": true,
+    "projectRecovery": true,
+    "restoredPreviewAndJpegIdentical": true,
+    "nodePassed": 1215,
+    "sharedFix": "a392dc2",
+    "fullMainStartup": false,
+    "externalModel": false,
+    "adobe": false,
+    "entireGoalComplete": false,
+    "explicitApprovedRequestEvidence": "work/evidence/vector-request-typography-1795851301841/request-flow/verified.json",
+    "ordinaryDemandRegression": "work/evidence/vector-request-1795851242601/request-flow/verified.json"
+  },
+  "vectorFinalBinaryRegression": [
+    "work/evidence/vector-product-copy-1795852645964/verified.json",
+    "work/evidence/vector-request-typography-1795852665695/request-flow/verified.json"
+  ],
+  "photoSkuPageWorkflow": {
+    "status": "bounded-PSD-PSB-real-page-main-factory-native-delivery-verified",
+    "evidence": "work/evidence/craft-sku-1795854677336/verified.json",
+    "fullMainStartup": false,
+    "externalModel": false,
+    "adobeFactoryRetained": true,
+    "adobeExecuted": false,
+    "vectorSkuPage": "unsupported-PSD-PSB-only",
+    "visual": "real-tiles-deterministic-recognizer-full-native-catalogue-no-speed-claim",
+    "entireGoalComplete": false
+  },
+  "vectorLanguageReference": {
+    "status": "bounded-native-and-production-app-renderer-preload-main-handlers-project-and-work-record-workflow-verified",
+    "evidence": "work/evidence/vector-language-reference-1795857330563/verified.json",
+    "nativeExplicitSameNameIndexes": true,
+    "uniqueNameComponentUi": true,
+    "sameNameComponentUi": "manual-cross-mapping-target-refresh-duplicate-exclusion-verified",
+    "ordinaryProjectFile": "actual-save-load-handlers-disk-main-hydrate-private-provider-new-instance-native-delivery-verified",
+    "privatePlanRecovery": "full-native-catalogue-and-fingerprint-revalidated",
+    "workRecordRuntime": "actual-service-main-private-plan-recovery-production-renderer-verified",
+    "fullMainStartup": false,
+    "externalModel": false,
+    "adobeExecuted": false,
+    "nodePassed": 1223,
+    "entireGoalComplete": false,
+    "uiEvidence": "work/evidence/vector-language-reference-1795857330563/ui-verified.json",
+    "productionAppRenderer": true,
+    "authorizationFixture": true,
+    "sharedFix": "f4e4c92"
+  },
+  "fullSourceMain": {
+    "status": "bounded-actual-authorization-three-format-import-bind-native-dialog-project-save-load-export-and-work-record-UI-restore-verified",
+    "evidence": "work/evidence/craft-full-main-1795860316539/verified.json",
+    "nativeDeliveryEvidence": "work/evidence/craft-full-main-1795860316539/native-delivery-verified.json",
+    "sourceHashes": "work/evidence/craft-full-main-1795860316539/source-hashes.json",
+    "productionMainUnmodified": true,
+    "authorizationFixture": false,
+    "authorizationActive": true,
+    "adobeDefaultAndCraftSwitch": true,
+    "importedOwnerAfterDefaultAdobe": "preserved",
+    "packaged": false,
+    "ordinaryProjectSaveDialog": "actual-native-dialog-save-disk-reload-three-bindings-preserved",
+    "export": "production-run-confirm-native-output-dialog-protectedAction-three-formats-saved-reopened-four-JPGs-decoded-and-viewed",
+    "externalModel": false,
+    "adobeExecuted": false,
+    "entireGoalComplete": false
+  },
+  "fullSourceMainAssistant": {
+    "status": "bounded-real-local-model-AI-three-replacements-two-same-name-boards-preview-native-reopen-JPG-final-review-verified",
+    "evidence": "work/evidence/craft-full-main-1795861389042/agent-verified.json",
+    "taskEvidence": "work/evidence/craft-full-main-1795861389042/agent-state.json",
+    "priorFailureEvidence": "work/evidence/craft-full-main-1795860956069/error.txt",
+    "fullSourceMain": true,
+    "authorizationFixture": false,
+    "actualNativeOutputDialog": true,
+    "externalModelStarted": true,
+    "nativeSessionCreated": true,
+    "sharedRegistrationFix": "f351443",
+    "actualFinalJpgReview": true,
+    "actualOutputMainReimport": true,
+    "sourceHashUnchanged": true,
+    "packaged": false,
+    "photoDeep": "bounded-real-local-model-PSD-PSB-depth2-mixed-replacement-preview-native-reopen-JPG-final-review-verified",
+    "photoEvidence": "work/evidence/craft-full-main-1795861748916/agent-verified.json",
+    "photoDeepReopenEvidence": "work/evidence/craft-full-main-1795861748916/agent-deep-verified.json",
+    "photoDeliveredJpgBytes": "equal-reviewed-native-receipts",
+    "adobeExecuted": false,
+    "entireGoalComplete": false
+  },
+  "fullSourceMainAdvancedAudit": {
+    "status": "bounded-four-Craft-output-images-real-local-model-readonly-report-verified",
+    "evidence": "work/evidence/craft-full-main-1795862308237/audit-verified.json",
+    "taskEvidence": "work/evidence/craft-full-main-1795862308237/audit-state.json",
+    "authorizationFixture": false,
+    "externalModel": true,
+    "sameNameAttachmentsDistinct": true,
+    "originalImageHashesUnchanged": true,
+    "reusedTrustedTestProject": true,
+    "freshRootRegistrationFailure": "work/evidence/craft-full-main-1795862165559/error.txt",
+    "reportUiSeparatelyVerified": false,
+    "adobe": false,
+    "entireGoalComplete": false
+  },
+  "vectorLanguageRecipe": {
+    "status": "bounded-five-relations-production-renderer-private-project-and-work-record-recovery-native-delivery-verified",
+    "evidence": "work/evidence/vector-language-recipe-1795858577862/verified.json",
+    "uiEvidence": "work/evidence/vector-language-recipe-1795858577862/ui-verified.json",
+    "legacySchema": true,
+    "ordinaryProjectRecovery": "actual-save-load-disk-main-hydrate-new-private-provider-and-native-delivery-verified",
+    "workRecordRecovery": "actual-service-main-private-provider-and-native-delivery-verified",
+    "gradientTextExternalEditingData": "failed-outline-warning-refused-no-output",
+    "gradientHighlight": "bounded-linear-angled-radial-native-provider-reopen-pixels-JPG-verified",
+    "gradientHighlightEvidence": "work/evidence/vector-recipe-gradient-1795859047045/verified.json",
+    "gradientHighlightProductionUi": "bounded-radial-mirrored-nonuniform-highlight-production-renderer-project-and-work-record-recovery-native-reopen-JPG-verified",
+    "gradientHighlightUiEvidence": "work/evidence/vector-recipe-gradient-1795861209457/ui-verified.json",
+    "fullMainStartup": false,
+    "authorizationFixture": true,
+    "externalModel": false,
+    "adobeExecuted": false,
+    "nodePassed": 1231,
+    "entireGoalComplete": false,
+    "sharedRecoveryFix": "73e1958",
+    "referenceRegression": "work/evidence/vector-language-reference-1795858658877/verified.json",
+    "adobeProducedRecipeCompatibility": "not-verified-with-Adobe-generated-snapshot"
+  }
+}

@@ -1,0 +1,185 @@
+diff --git a/crates/engine/src/cmd/edit.rs b/crates/engine/src/cmd/edit.rs
+index 67ea3d7..f65a5b7 100644
+--- a/crates/engine/src/cmd/edit.rs
++++ b/crates/engine/src/cmd/edit.rs
+@@ -110,7 +110,7 @@ pub fn specs() -> Vec<CommandSpec> {
+             "Drop Artwork",
+             [],
+             None,
+-            "{sourceDocument: uid, ids: [id…], grab: [x,y], at: [x,y]} copy 1–10000 editable source objects from an open document to the active document, preserving the grab point and clipboard, as one undo step",
++            "{sourceDocument: uid, ids: [id…], grab: [x,y], at: [x,y], preserveLayers?: false} copy 1–10000 source objects from an open document to the active document, preserving the grab point and clipboard, as one undo step; preserveLayers accepts complete layer roots only, copying them in source paint order as complete top-level layers with their properties and resources",
+             has_doc,
+             drop_selection
+         ),
+@@ -1192,7 +1192,19 @@ fn drop_selection(s: &mut Session, p: &Value) -> Result<Value> {
+     if let Some(id) = ids.iter().find(|id| !paths.contains_key(id)) {
+         return Err(EngineError::NoNode(*id));
+     }
+-    let clip = Clipboard::copy(source, &roots_of(&source.doc, ids), false);
++    let preserve_layers = switch_or(p, "preserveLayers", false, CMD)?;
++    let roots = if preserve_layers {
++        let mut roots = outermost(&source.doc, ids);
++        if roots.iter().any(|id| !source.doc.node(*id).is_some_and(Node::is_layer)) {
++            return Err(bad(CMD, "preserveLayers requires complete native layer roots"));
++        }
++        roots.sort_by_key(|id| paths.get(id));
++        roots.dedup();
++        roots
++    } else {
++        roots_of(&source.doc, ids)
++    };
++    let clip = Clipboard::copy(source, &roots, false);
+     let bounds = clip.bounds().ok_or_else(|| bad(CMD, "the art has no bounds"))?;
+     let center = bounds.center() + Vec2::new(at[0] - grab[0], at[1] - grab[1]);
+     if !center.x.is_finite() || !center.y.is_finite() {
+@@ -1200,7 +1212,7 @@ fn drop_selection(s: &mut Session, p: &Value) -> Result<Value> {
+     }
+     // A drop preserves the source colours even when the flyer has same-named swatches.
+     let choices = SwatchChoices::parse(PasteMode::Drag.label(), &json!({"swatchConflict": "add"}))?;
+-    paste_clip(s, &json!({"center": [center.x, center.y]}), PasteMode::Drag, &clip, &choices)
++    paste_clip(s, &json!({"center": [center.x, center.y], "preserveLayers": preserve_layers}), PasteMode::Drag, &clip, &choices)
+ }
+ 
+ #[derive(Clone, Copy, PartialEq, Eq)]
+@@ -1344,7 +1356,15 @@ fn paste_clip(s: &mut Session, p: &Value, mode: PasteMode, clip: &Clipboard, cho
+     };
+     let st = s.doc()?;
+     let same_doc = clip.source_doc == Some(st.uid);
+-    let parent = st.target_parent_for_path()?;
++    let preserve_layers = mode == PasteMode::Drag && switch_or(p, "preserveLayers", false, "edit.dropSelection")?;
++    let parent = if preserve_layers {
++        if st.isolation.is_some() || clip.nodes.iter().any(|n| !n.is_layer()) {
++            return Err(bad("edit.dropSelection", "complete layers require the top-level document context"));
++        }
++        None
++    } else {
++        st.target_parent_for_path()?
++    };
+     // Copied artboards come back with their art: together right of the last artboard, as they lay,
+     // or centered on `artboardsAt`, or where they were (Paste in Place, in Front, in Back). Paste on
+     // All Artboards pastes only the art.
+diff --git a/crates/engine/src/tests/clipboard.rs b/crates/engine/src/tests/clipboard.rs
+index b5ebf08..713a5d1 100644
+--- a/crates/engine/src/tests/clipboard.rs
++++ b/crates/engine/src/tests/clipboard.rs
+@@ -86,17 +86,17 @@ fn renamed(v: &Value) -> Vec<(String, String, String)> {
+ /// Verify ordinary paste retains image, symbol and pattern resources and their rendered appearance.
+ #[test]
+ fn an_image_symbol_and_pattern_rect_pasted_into_a_new_document_render_the_same() {
+-    resource_transfer(false);
++    resource_transfer(false, false);
+ }
+ 
+ /// Verify a translated artwork drop preserves editable resources, pattern phase, opacity and clipboard contents.
+ #[test]
+ fn dropped_artwork_preserves_editable_images_symbols_patterns_and_clipboard() {
+-    resource_transfer(true);
++    resource_transfer(true, false);
+ }
+ 
+ /// Exercise paste or tab-drop resource transfer and compare source and destination rendering.
+-fn resource_transfer(drag: bool) {
++fn resource_transfer(drag: bool, preserve_layers: bool) {
+     let mut s = session();
+     // Pattern "Dots" painting a rectangle.
+     let dot = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
+@@ -125,12 +125,16 @@ fn resource_transfer(drag: bool) {
+     assert_eq!((s.clipboard.symbols.len(), s.clipboard.patterns.len(), s.clipboard.images.len()), (1, 1, 1));
+     let before = render(&s);
+     let source = s.doc().unwrap().clone();
+-    let ids = source.selection.objects.clone();
++    let ids = if preserve_layers { source.doc.layers.iter().map(|n| n.id).collect() } else { source.selection.objects.clone() };
+     new_doc(&mut s);
+     assert!(before != render(&s));
+     let r = if drag {
+         s.clipboard = Clipboard::default();
+-        s.execute("edit.dropSelection", &json!({"sourceDocument": source.uid, "ids": ids, "grab": [0,0], "at": [13,17]})).unwrap()
++        s.execute(
++            "edit.dropSelection",
++            &json!({"sourceDocument": source.uid, "ids": ids, "grab": [0,0], "at": [13,17], "preserveLayers":preserve_layers}),
++        )
++        .unwrap()
+     } else {
+         s.execute("edit.pasteInPlace", &json!({})).unwrap()
+     };
+@@ -1110,3 +1114,80 @@ fn a_symbol_without_a_recorded_natural_size_is_pasted_without_one() {
+     assert_eq!(doc(&s).unknown.get(vectorcraft_doc::SYMBOL_SIZES).and_then(|m| m.get("Plain")), None, "no size is made up for it");
+     assert!(before == render(&s), "the pasted instance draws as in the source");
+ }
++
++#[test]
++fn complete_layer_drop_preserves_images_symbols_patterns_and_rendering() {
++    resource_transfer(true, true);
++}
++
++#[test]
++fn complete_layer_drop_preserves_hierarchy_properties_paint_order_and_undo() {
++    let mut s = session();
++    let r = rect(&mut s, 20.0, 20.0, 50.0, 30.0);
++    let first = doc(&s).layers[0].id;
++    s.execute("layer.setProps", &json!({"id":first,"name":"First","color":"#123456","preview":false,"dimImages":37})).unwrap();
++    let second = id_of(&s.execute("layer.new", &json!({"name":"Second","printable":false})).unwrap());
++    let child = id_of(&s.execute("layer.newSublayer", &json!({"parent":second,"name":"Child"})).unwrap());
++    rect(&mut s, 100.0, 100.0, 30.0, 20.0);
++    s.execute("layer.setProps", &json!({"id":child,"visible":false,"locked":true})).unwrap();
++    let source = s.doc().unwrap().clone();
++    let mut expected: Vec<Value> = source.doc.layers.iter().map(|n| serde_json::to_value(n).unwrap()).collect();
++    fn no_ids(v: &mut Value) {
++        if let Some(o) = v.as_object_mut() {
++            o.remove("id");
++            for v in o.values_mut() {
++                no_ids(v);
++            }
++        } else if let Some(a) = v.as_array_mut() {
++            for v in a {
++                no_ids(v);
++            }
++        }
++    }
++    for v in &mut expected {
++        no_ids(v);
++    }
++    new_doc(&mut s);
++    let old = doc(&s).clone();
++    let result = s
++        .execute(
++            "edit.dropSelection",
++            &json!({"sourceDocument":source.uid,"ids":[second,first,r,first],"grab":[0,0],"at":[0,0],"preserveLayers":true}),
++        )
++        .unwrap();
++    let ids = ids_of(&result);
++    assert_eq!(ids.len(), 2);
++    assert!(ids.iter().all(|id| doc(&s).parent_of(*id).is_none()));
++    let mut actual: Vec<Value> = ids.iter().map(|id| serde_json::to_value(node(&s, *id)).unwrap()).collect();
++    for v in &mut actual {
++        no_ids(v);
++    }
++    assert_eq!(expected, actual);
++    assert_eq!(s.documents()[0].doc, source.doc);
++    let after = doc(&s).clone();
++    s.execute("edit.undo", &json!({})).unwrap();
++    assert_eq!(doc(&s), &old);
++    s.execute("edit.redo", &json!({})).unwrap();
++    assert_eq!(doc(&s), &after);
++    let reopened = vectorcraft_format::load(&vectorcraft_format::save(doc(&s), false)).unwrap();
++    assert_eq!(&reopened, doc(&s));
++}
++
++#[test]
++fn complete_layer_drop_invalid_inputs_are_atomic_and_default_filters_layers() {
++    let mut s = session();
++    let r = rect(&mut s, 20.0, 20.0, 50.0, 30.0);
++    let layer = doc(&s).layers[0].id;
++    let uid = s.doc().unwrap().uid;
++    new_doc(&mut s);
++    let before = doc(&s).clone();
++    for args in [
++        json!({"sourceDocument":uid,"ids":[r],"grab":[0,0],"at":[0,0],"preserveLayers":true}),
++        json!({"sourceDocument":uid,"ids":[layer],"grab":[0,0],"at":[0,0],"preserveLayers":"true"}),
++        json!({"sourceDocument":uid,"ids":[layer],"grab":[0,0],"at":[0,0]}),
++        json!({"sourceDocument":uid,"ids":[999999],"grab":[0,0],"at":[0,0],"preserveLayers":true}),
++    ] {
++        assert!(s.execute("edit.dropSelection", &args).is_err());
++        assert_eq!(doc(&s), &before);
++    }
++}

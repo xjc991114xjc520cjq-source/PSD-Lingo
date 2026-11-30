@@ -1,0 +1,37 @@
+diff --git a/crates/engine/src/inspect.rs b/crates/engine/src/inspect.rs
+index 19d6953..bae4d98 100644
+--- a/crates/engine/src/inspect.rs
++++ b/crates/engine/src/inspect.rs
+@@ -159,6 +159,9 @@ fn layer_sel(
+             }
+         }
+         LayerContent::Smart(sm) => {
++            // The placed bounds alone cannot locate editable nested objects after rotation
++            // or scaling. Report the actual source-to-document mapping, never infer it.
++            v["smartPlacement"] = json!({"transform": sm.transform.m, "perspective": sm.perspective, "warp": sm.warp});
+             v["smartFilters"] = Value::Array(
+                 sm.smart_filters
+                     .iter()
+@@ -238,6 +241,22 @@ mod tests {
+     use photocraft_color::PixelFormat;
+     use photocraft_doc::{LayerMask, Path, VectorMask};
+ 
++    #[test]
++    fn smart_inspection_reports_actual_source_placement() {
++        use photocraft_doc::{SmartObject, SmartSource};
++        use photocraft_geom::Affine;
++        let mut smart = SmartObject::new(
++            SmartSource::Embedded { file_name: "inner.pcraft".into(), bytes: std::sync::Arc::new(Vec::new()) },
++            Affine { m: [2.0, 0.5, -0.25, 3.0, 40.0, 60.0] },
++            None,
++        );
++        smart.perspective = Some([2.0, -0.25, 40.0, 0.5, 3.0, 60.0, 0.001, 0.0, 1.0]);
++        let inspected = layer(&Layer::new("placed", LayerContent::Smart(smart.clone())));
++        assert_eq!(inspected["smartPlacement"]["transform"], json!(smart.transform.m));
++        assert_eq!(inspected["smartPlacement"]["perspective"], json!(smart.perspective));
++        assert_eq!(inspected["smartPlacement"]["warp"], Value::Null);
++    }
++
+     #[test]
+     fn inspection_distinguishes_runtime_handle_and_persistent_psd_id() {
+         let mut imported = Layer::new("Same name", LayerContent::Text(Default::default()));

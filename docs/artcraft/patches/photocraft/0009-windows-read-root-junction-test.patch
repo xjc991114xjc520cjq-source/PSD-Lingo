@@ -1,0 +1,46 @@
+From c82ca171673f0dda09b0c9a78f86916db349f076 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Sat, 28 Nov 2026 02:55:30 +0800
+Subject: [PATCH] Exercise Windows read-root escape checks without symlink
+ privilege
+
+---
+ crates/automation/tests/it/read_roots.rs | 22 +++++++++++++++++-----
+ 1 file changed, 17 insertions(+), 5 deletions(-)
+
+diff --git a/crates/automation/tests/it/read_roots.rs b/crates/automation/tests/it/read_roots.rs
+index c9247f2..e01c5da 100644
+--- a/crates/automation/tests/it/read_roots.rs
++++ b/crates/automation/tests/it/read_roots.rs
+@@ -238,11 +238,23 @@ fn a_work_directory_symlink_cannot_write_into_another_read_root() {
+     std::os::unix::fs::symlink(&roots.library, roots.work.join("library-link")).unwrap();
+     #[cfg(windows)]
+     if let Err(error) = std::os::windows::fs::symlink_dir(&roots.library, roots.work.join("library-link")) {
+-        if error.kind() == std::io::ErrorKind::PermissionDenied {
+-            eprintln!("symlink regression requires Windows symlink permission: {error}");
+-            return;
+-        }
+-        panic!("create test symlink: {error}");
++        // Windows can refuse symlinks with ERROR_PRIVILEGE_NOT_HELD (1314),
++        // which is not classified as PermissionDenied on every Rust host.
++        // A directory junction exercises the same canonical-path escape
++        // without requiring elevation; never skip the write-authority checks.
++        assert!(error.kind() == std::io::ErrorKind::PermissionDenied || error.raw_os_error() == Some(1314), "create test symlink: {error}");
++        let status = std::process::Command::new("C:/Program Files/PowerShell/7/pwsh.exe")
++            .args([
++                "-NoProfile",
++                "-NonInteractive",
++                "-Command",
++                "New-Item -ItemType Junction -Path $env:PC_TEST_LINK -Target $env:PC_TEST_TARGET -ErrorAction Stop | Out-Null",
++            ])
++            .env("PC_TEST_LINK", roots.work.join("library-link"))
++            .env("PC_TEST_TARGET", &roots.library)
++            .status()
++            .expect("run junction fixture setup");
++        assert!(status.success(), "create test directory junction");
+     }
+     let mut headless = roots.headless();
+     headless.open(Path::new("same.pcraft")).unwrap();
+-- 
+2.56.0.windows.4
+

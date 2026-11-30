@@ -6,7 +6,7 @@ function memoryError(error,{kind,method}={}){
  const match=/^PSD import needs an estimated (\d+) bytes of pixel memory; limit is (\d+) bytes\./.exec(error.message);
  if(!match)return error;
  const estimatedBytes=Number(match[1]),budgetBytes=Number(match[2]);
- if(!Number.isSafeInteger(estimatedBytes)||!Number.isSafeInteger(budgetBytes)||estimatedBytes<=0||budgetBytes<=0)return error;
+ if(!Number.isSafeInteger(estimatedBytes)||!Number.isSafeInteger(budgetBytes)||estimatedBytes<=0||budgetBytes<0)return error;
  const resourceMemory={estimatedBytes,budgetBytes,measurement:'engine-admission',limitingResource:'unknown'};
  const native=error.details?.resourceMemory;
  if(native?.measurement==='engine-admission'&&native.estimatedBytes===estimatedBytes&&native.budgetBytes===budgetBytes){

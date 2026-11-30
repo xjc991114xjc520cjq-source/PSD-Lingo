@@ -24,5 +24,10 @@ test('invalid, stale, post-failure and unrelated metrics never become the import
  const wire=errorDetails({resourceMemory:{estimatedBytes:NaN,budgetBytes:-1,availablePhysicalBytes:Infinity,commitHeadroomBytes:'10',measurement:'now',limitingResource:'guess',secret:'bad'}});
  assert.equal(wire.resourceMemory,undefined);
  for(const s of [{kind:'vectorcraft',method:'doc.open'},{kind:'photocraft',method:'engine.execute'}]){const e=Error(raw);assert.equal(memoryError(e,s),e);assert.equal(e.code,undefined);}
- for(const m of ['out of memory','PSD import needs an estimated 9999999999999999999 bytes of pixel memory; limit is 10 bytes.']){const e=Error(m);assert.equal(memoryError(e,scope).message,m);}
+ for(const m of ['out of memory','PSD import needs an estimated 9999999999999999999 bytes of pixel memory; limit is 10 bytes.','PSD import needs an estimated 0 bytes of pixel memory; limit is 0 bytes.','PSD import needs an estimated 1024 bytes of pixel memory; limit is -1 bytes.']){const e=Error(m);assert.equal(memoryError(e,scope).message,m);}
+});
+test('zero hard budget and measured minimum survive the bounded IPC contract exactly',()=>{
+ let e=memoryError(Object.assign(Error('PSD import needs an estimated 1024 bytes of pixel memory; limit is 0 bytes.'),{details:{resourceMemory:{estimatedBytes:1024,budgetBytes:0,measurement:'engine-admission',limitingResource:'unknown',measuredFreeBytes:0}}}),scope);
+ for(let i=0;i<3;i++)e=restoreError(JSON.parse(JSON.stringify({error:e.message,...errorDetails(e)})));
+ assert.equal(e.code,'ARTCRAFT_MEMORY_BUDGET');assert.equal(e.resourceMemory.budgetBytes,0);assert.equal(e.resourceMemory.measuredFreeBytes,0);assert.equal(e.resourceMemory.estimatedBytes,1024);
 });

@@ -20,6 +20,13 @@ test('actual JSONL doc.open refusal gains bounded admission diagnostics, with no
   assert.equal(e.code,'ARTCRAFT_MEMORY_BUDGET');assert.equal(e.resourceMemory.budgetBytes,2935910400);assert.equal(e.resourceMemory.availablePhysicalBytes,undefined);assert.equal(e.details.error,error);return true;
  });assert.equal(calls.length,1);assert.deepEqual(calls[0].params,{path:'C:/large.psb',approveHighMemory:true});}finally{session.close();}
 });
+test('zero native safety budget is a valid resource refusal and never causes a second open',async()=>{
+ const error='PSD import needs an estimated 1048576 bytes of pixel memory; limit is 0 bytes. About 0 B of memory is free. Close other apps and try again';
+ const {session,calls}=harness('photocraft',call=>({id:call.id,ok:false,error,resourceMemory:{estimatedBytes:1048576,budgetBytes:0,measurement:'engine-admission',limitingResource:'unknown',measuredFreeBytes:0}}));
+ try{await assert.rejects(session.request('doc.open',{path:'C:/source.psb'}),e=>{
+  assert.equal(e.code,'ARTCRAFT_MEMORY_BUDGET');assert.equal(e.resourceMemory.budgetBytes,0);assert.equal(e.resourceMemory.measuredFreeBytes,0);assert.equal(e.details.resourceMemory.budgetBytes,0);assert.match(e.message,/0.0 GiB/);return true;
+ });assert.equal(calls.length,1);}finally{session.close();}
+});
 test('Photo non-open methods retain exact arguments and receive no memory permission',async()=>{
  const {session,calls}=harness();try{await session.request('doc.inspect',{});await session.execute('layer.smartObjects.editContents',{layer:7});assert.deepEqual(calls.map(c=>c.params),[{}, {command:'layer.smartObjects.editContents',params:{layer:7}}]);}finally{session.close();}
 });

@@ -209,6 +209,13 @@ test('reconsider-products IPC reopens confirmed skip choices in the current task
  const reopened=await f.invoke('agent-reconsider-products',{taskId});assert.equal(reopened.ok,true,reopened.error);assert.equal(reopened.value.state.question.kind,'product_mapping');assert.equal(reopened.value.mapping.approved.boards[0].action,'skip');
  const q=reopened.value.state.question;const approved=await f.invoke('agent-product-approve',{taskId,questionId:q.id,mappingId:'actual',identityDigest:'proof',choices:[{boardId:1,action:'use',rowId:'product'}]});assert.equal(approved.ok,true,approved.error);await finished(f);assert.equal(f.last.status,'completed',f.last.error);assert.equal(analyses,1);assert.equal(f.last.id,taskId);assert.equal(f.last.history.find(h=>h.type==='product_mapping_updated').mapping.approved.boards[0].action,'use');
 });
+
+test('metadata progress is visible during current RPC and late callbacks cannot overwrite its successor',async t=>{
+ let entered,release,oldProgress;const ready=new Promise(r=>entered=r),hold=new Promise(r=>release=r);
+ const f=await fixture(t,{onCommand:async(data,invoke)=>{if(data.tool==='inspect_artboards')return invoke('agent-artboards',{action:'metadata',source:{path:'source.psd',fingerprint:'fixture'}});if(data.tool==='workspace'){oldProgress({label:'STALE_METADATA'});assert.notEqual(f.last.phase,'STALE_METADATA');return {ok:true,value:{files:[]}};}return {ok:true,value:{}};},runArtboards:async input=>{oldProgress=input.onProgress;input.onProgress({label:'读取当前引擎模板目录'});entered();await hold;return {artboards:[],layers:[]};}});
+ const op=tool=>({kind:'tool',tool,arguments:JSON.stringify(tool==='inspect_artboards'?{fileIndex:0}:{}),message:tool,questions:[]});f.steps.push(op('inspect_artboards'),op('workspace'));
+ await f.invoke('agent-start',{request:'Inspect current file',fileIds:[]});await ready;assert.equal(f.last.progress.label,'读取当前引擎模板目录');assert.equal(f.last.phase,'读取当前引擎模板目录');release();await finished(f);assert.equal(f.last.status,'completed',f.last.error);assert.notEqual(f.last.phase,'STALE_METADATA');
+});
 test('software RPC accepts native-size subframe placement without a false canvas-size confirmation',async t=>{
  let mapping,delivered=false;const plan={productTemplate:{scanId:'scan',template:{path:'template.psb'},requests:[{boardId:1,templateCanvas:[1440,1440],frame:[40,1100,1200,220],placement:[2040,2500,1200,220]}]}};
  const f=await fixture(t,{productMappings:{read:async()=>mapping},runArtboards:async()=>({plan}),onCommand:async(data,invoke)=>{const result=await invoke('agent-artboards',{action:'metadata',source:{path:source,fingerprint:'source'},productMapping:'mapping',templateArgs:data.args});delivered=result.ok;return result;}});

@@ -114,6 +114,6 @@ class AgentTask{
    await this.performTool(s);
   }
   if(t.stopping){t.status='stopped';t.phase='已终止；已完成的修改与副本保留，未执行后续操作';}else throw Error('已达到本次任务步骤上限，完整上下文和成果已保留');
- }catch(e){t.status='failed';t.error=String(e.message||e);t.phase='任务未完成，请查看原因与已完成操作';}finally{t.controller=null;this.executing=false;this.emit();await this.pending;}}
+ }catch(e){this.add('assistant_error',{error:String(e.message||e),phase:t.phase,code:typeof e.code==='string'||typeof e.code==='number'?String(e.code).slice(0,100):'',nativePhase:typeof e.nativePhase==='string'?e.nativePhase.slice(0,40):'',uncertain:e.uncertain===true});t.status='failed';t.error=String(e.message||e);t.phase='任务未完成，请查看原因与已完成操作';}finally{t.controller=null;this.executing=false;this.emit();await this.pending;}}
 }
 module.exports={AgentTask,TOOLS,schema,parseStep,promptFor};

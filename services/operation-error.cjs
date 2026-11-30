@@ -1,4 +1,4 @@
-const codes=new Set(['TASK_INTERRUPTED','NATIVE_PLAN_WORKFLOW','TASK_RUN_LIMIT','adobe_preflight_timeout','adobe_preflight_failed','TOOL_ARGUMENTS','GEOMETRY_BOUNDS']);
+const codes=new Set(['TASK_INTERRUPTED','NATIVE_PLAN_WORKFLOW','TASK_RUN_LIMIT','adobe_preflight_timeout','adobe_preflight_failed','TOOL_ARGUMENTS','GEOMETRY_BOUNDS','CODEX_INITIALIZE_FAILED','CODEX_PROCESS_EXIT','CODEX_CONNECT_FAILED']);
 // Only this data contract crosses IPC/model boundaries; never serialize an Error wholesale.
 const box=v=>Array.isArray(v)&&v.length===4&&v.every(Number.isFinite)?[...v]:undefined;
 function geometry(v){
@@ -21,7 +21,7 @@ function structuredDetails(error){
  if(Array.isArray(error?.availableFiles))out.availableFiles=error.availableFiles.filter(v=>Number.isInteger(v?.fileIndex)&&typeof v.name==='string').map(v=>({fileIndex:v.fileIndex,name:v.name,...(typeof v.format==='string'?{format:v.format}:{})}));
  return out;
 }
-function errorDetails(error){return {...structuredDetails(error),...(/^[a-f0-9-]{36}$/.test(error?.reportId||'')?{reportId:error.reportId}:{}),...(error?.uncertain===true?{uncertain:true}:{}),...(codes.has(error?.code)?{errorCode:error.code}:{}),...(['preflight','connection','script'].includes(error?.nativePhase)?{nativePhase:error.nativePhase}:{}),...(Number.isInteger(error?.fileIndex)?{fileIndex:error.fileIndex}:{})};}
+function errorDetails(error){return {...structuredDetails(error),...(/^[a-f0-9-]{36}$/.test(error?.reportId||'')?{reportId:error.reportId}:{}),...(error?.uncertain===true?{uncertain:true}:{}),...(codes.has(error?.code)?{errorCode:error.code}:{}),...(['preflight','connection','script','initialize','config-read','project-prepare','thread-prepare','audit-initialize','audit-config-read','audit-project-prepare','audit-thread-start','audit-audit-turn','audit-audit-validation'].includes(error?.nativePhase)?{nativePhase:error.nativePhase}:{}),...(Number.isInteger(error?.fileIndex)?{fileIndex:error.fileIndex}:{})};}
 function restoreError(value){const error=Error(String(value?.error||'软件操作失败'));return Object.assign(error,errorDetails({...value,code:value?.errorCode}),codes.has(value?.errorCode)?{code:value.errorCode}:{});}
 function interrupted(message='任务已暂停、终止或收到新说明，未应用过期结果'){return Object.assign(Error(message),{code:'TASK_INTERRUPTED'});}
 module.exports={errorDetails,restoreError,interrupted};

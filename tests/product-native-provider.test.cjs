@@ -46,3 +46,20 @@ test('AI template engine uses injected inventory and composition with strict sca
  await fs.appendFile(template.path,'changed');await assert.rejects(engine.run({source,plan:configured.plan}),/已变化/);assert.equal(composed,1);
  await assert.rejects(engine.inspect({source:{...source,path:dir+'/source.psd'},mapping:{...f.mapping,source:{...f.mapping.source,path:dir+'/source.psd'}},template,metadata}),/仅支持AI/);
 });
+
+test('mapping reads reuse XLSX parsing only, while fresh native index bytes and approval stay authoritative',async t=>{
+ const dir=await temp(t),source=dir+'/source.ai',book=dir+'/Products.xlsx';await fs.writeFile(source,'vector');await workbook(book);
+ let indices=0,parses=0;const provider={...capability(),readBoardIndex:async()=>{indices++;return {format:'AI',width:100,height:100,boards:[{id:1,name:'N9 White',box:[0,0,100,100]}]};}},store=createProductMappings(()=>dir+'/maps',{nativeProvider:provider,parseWorkbook:bytes=>{parses++;return require('../translation-workbook.cjs').readTranslationWorkbook(bytes);}});
+ const r=await store.analyze({source,workbook:book,selection:{sheet:'Products',fields:[{key:'price',column:'C'}]}}),row=r.report.rows[0].id;
+ await store.approve({id:r.id,identityDigest:r.report.identityDigest,choices:[{boardId:1,rowId:row,action:'use',reason:'User approved'}]});
+ const a=await store.read(r.id);a.report.rows[0].name='MUTATED RETURN';assert.notEqual((await store.read(r.id)).report.rows[0].name,'MUTATED RETURN');
+ assert.equal(indices,4);assert.equal(parses,1);
+ const file=dir+'/maps/'+r.id+'.json',record=await fs.readFile(file,'utf8'),tampered=JSON.parse(record);tampered.approved.approvalDigest='invalid';await fs.writeFile(file,JSON.stringify(tampered));await assert.rejects(store.read(r.id),/确认记录/);await fs.writeFile(file,record);
+ const original=await fs.readFile(book);await fs.appendFile(book,'drift');await assert.rejects(store.read(r.id),/已变化/);await fs.writeFile(book,original);assert.equal((await store.read(r.id)).approved.approvalDigest,a.approved.approvalDigest);assert.equal(parses,1);
+ await fs.appendFile(source,'drift');await assert.rejects(store.read(r.id),/已变化/);
+});
+test('failed workbook parsing is not reused on retry',async t=>{
+ const dir=await temp(t),source=dir+'/source.ai',book=dir+'/Products.xlsx';await fs.writeFile(source,'vector');await workbook(book);let parses=0;
+ const provider={...capability(),readBoardIndex:async()=>({format:'AI',width:100,height:100,boards:[{id:1,name:'N9 White',box:[0,0,100,100]}]})},store=createProductMappings(()=>dir+'/maps',{nativeProvider:provider,parseWorkbook:bytes=>{if(++parses===1)throw Error('parser failed');return require('../translation-workbook.cjs').readTranslationWorkbook(bytes);}}),args={source,workbook:book,selection:{sheet:'Products',fields:[{key:'price',column:'C'}]}};
+ await assert.rejects(store.analyze(args),/parser failed/);await store.analyze(args);assert.equal(parses,2);
+});

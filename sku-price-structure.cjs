@@ -1,3 +1,4 @@
+const {hasExactGeometry}=require('./sku-template-object-geometry.cjs');
 // Semantic roles are resolved from the current template, never from customer IDs or prices.
 const prefix=(a,b)=>a.length<=b.length&&a.every((v,i)=>v===b[i]);
 const contains=(a,b)=>a.steps.length===b.steps.length&&a.steps.slice(0,-1).every((s,i)=>JSON.stringify(s.path)===JSON.stringify(b.steps[i].path))&&prefix(a.steps.at(-1).path,b.steps.at(-1).path);
@@ -11,7 +12,7 @@ function priceStructure({objects,root,fields,approved,groups,removes=[],layout=[
  const allItems=[];
  for(const group of groups){const container=get(group.containerId);if(!['group','smart'].includes(container.kind)||!Array.isArray(group.items)||!group.items.length||!['horizontal','vertical'].includes(group.axis||'horizontal'))throw Error('价格组需明确容器、阅读轴及完整条目');
   const items=group.items.map(item=>{const role=fields.find(f=>f.field===item.field);if(!role||seenFields.has(item.field)||!Array.isArray(item.objectIds)||!item.objectIds.length)throw Error('价格语义字段缺失、重复或没有阅读组');seenFields.add(item.field);
-   const nodes=item.objectIds.map(get);for(const o of nodes){if(o.id===container.id||!contains(container,o)||owned.some(p=>contains(p,o)||contains(o,p)))throw Error('价格条目跨容器、嵌套文档或重复包含父子对象');owned.push(o);}
+   const nodes=item.objectIds.map(get);for(const o of nodes){if(!hasExactGeometry(o)||o.id===container.id||!contains(container,o)||owned.some(p=>contains(p,o)||contains(o,p)))throw Error('价格条目跨容器、嵌套文档或重复包含父子对象');owned.push(o);}
    if(!role.objectIds.every(id=>nodes.some(o=>contains(o,get(id)))))throw Error('价格阅读组必须包含该字段的全部金额与对应标签');
    if(fields.some(f=>f.field!==item.field&&f.objectIds.some(id=>nodes.some(o=>contains(o,get(id))))))throw Error('价格阅读组不能包含其他字段或主价容器');
    const box=union(nodes.map(o=>o.localBox||o.box));return {...item,nodes,box,missing:missing.has(item.field)};});

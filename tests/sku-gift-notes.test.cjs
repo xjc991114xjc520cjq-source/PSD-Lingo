@@ -70,3 +70,20 @@ test('generated Adobe caption creation applies exact pixels at non72 dpi, font s
 test('blank note creates no temporary caption; final glyph verification uses image alignment and explicit local region',()=>{
  const c=vm.createContext({bounds:o=>o.box});vm.runInContext(require('../sku-gift-native.cjs').giftNative,c);const image={box:[200,10,80,40]},p={noteGap:3,action:{frame:[0,0,400,100]},createdNotes:[{image,text:{box:[210,53,60,10]},box:[200,50,80,30]}]};assert.equal(c.giftAttachNote(null,null,null,image,{},0,0).unit,image);c.giftVerifyCaptions(p);p.createdNotes[0].text.box[0]=220;assert.throws(()=>c.giftVerifyCaptions(p),/视觉对齐/);p.createdNotes[0].text.box=[190,53,100,10];assert.throws(()=>c.giftVerifyCaptions(p),/批准局部区域/);
 });
+
+test('Adobe caption approval region follows approved reading translation without expanding or mutating the region',()=>{
+ const c=vm.createContext({bounds:o=>o.box});vm.runInContext(require('../sku-gift-native.cjs').giftNative,c);
+ for(const offset of [[0,0],[100,40],[-30,-20]]){
+  const box=[200,50,80,30],p={noteGap:3,action:{frame:[0,0,400,100],readingOffset:offset},createdNotes:[{image:{box:[200+offset[0],10+offset[1],80,40]},text:{box:[210+offset[0],53+offset[1],60,10]},box}]};
+  c.giftVerifyCaptions(p);assert.deepEqual(box,[200,50,80,30]);
+  // Still centered under the image, but wider than the approved note region.
+  p.createdNotes[0].text.box=[190+offset[0],53+offset[1],100,10];assert.throws(()=>c.giftVerifyCaptions(p),/批准局部区域/);
+  p.createdNotes[0].text.box=[210+offset[0],53+offset[1],60,10];p.createdNotes[0].image.box[0]+=2;assert.throws(()=>c.giftVerifyCaptions(p),/视觉对齐/);
+ }
+});
+
+test('Adobe approved removal closure uses layer identity, not shared smart-object contents or instance totals',()=>{
+ const c=vm.createContext({});vm.runInContext(require('../sku-template-native.cjs').templateNative,c);
+ const parent={layers:[]},shared={id:'same-embedded-content',instances:2},main={id:1,parent,grouped:false,smartContents:shared},old={id:2,parent,grouped:false,smartContents:shared},clipped={id:3,parent,grouped:true};parent.layers=[clipped,old,main];
+ const removal=c.tplRemovalClosure([old]);assert.deepEqual(Array.from(removal,l=>l.id),[3,2]);assert.equal(removal.includes(main),false);assert.equal(main.smartContents,shared);assert.equal(shared.instances,2);
+});

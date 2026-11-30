@@ -1,3 +1,4 @@
+const {hasExactGeometry}=require('./sku-template-object-geometry.cjs');
 const fs=require('node:fs/promises'),path=require('node:path'),crypto=require('node:crypto');
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 const normalize=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s「」『』“”"']/g,'');
@@ -45,7 +46,7 @@ function templateGiftSlots(container,objects,gifts,frame){
  // The action frame lives in the object's document, not its outer placement.
  // Normalize before every sort, cut, ownership test and emitted image rectangle.
  const direct=objects.filter(o=>o.steps.length===container.steps.length&&o.nativePath.length===container.nativePath.length+1&&container.nativePath.every((v,i)=>o.nativePath[i]===v)&&o.steps.slice(0,-1).every((s,i)=>JSON.stringify(s.path)===JSON.stringify(container.steps[i].path))).map(o=>({...o,box:o.localBox||o.box}));
- const images=direct.filter(o=>['smart','pixel'].includes(o.kind)&&o.box?.[2]>0&&o.box?.[3]>0).sort((a,b)=>a.box[0]-b.box[0]);
+ const images=direct.filter(o=>['smart','pixel'].includes(o.kind)&&hasExactGeometry(o)&&o.box?.[2]>0&&o.box?.[3]>0).sort((a,b)=>a.box[0]-b.box[0]);
  const separators=direct.filter(o=>o.kind==='text'&&/^[+＋]$/.test(o.original?.trim()));
  if(images.length!==gifts.length||separators.length!==gifts.length-1)return null;
  const cuts=separators.map(o=>o.box[0]+o.box[2]/2).sort((a,b)=>a-b);
@@ -81,9 +82,9 @@ function giftAction({config,approved,catalog,objects,priceFields}){
  if(imageNote&&(imageNote.kind!=='text'||imageNote.id===prototype.id||!contains(container,imageNote)||imageNote.steps.length!==prototype.steps.length||imageNote.nativePath.length!==container.nativePath.length+1||config.supportingTextObjectIds?.includes(imageNote.id)||config.readingObjectIds?.includes(imageNote.id)))throw Error('赠品下方说明需使用同组独立文字原型，不能引用名称、价格或保留标签');
  if(config.imageNote?.gap!==undefined&&(!Number.isFinite(config.imageNote.gap)||config.imageNote.gap<0||config.imageNote.gap>box[3]/2))throw Error('赠品小字间距需依据本模板给出有效局部间距');
  const content=config.contentObjectIds?.map(get);if(imageNote&&content&&!content.some(o=>o.id===imageNote.id))content.push(imageNote);if(content&&(!content.length||new Set(content.map(o=>o.id)).size!==content.length||!content.some(o=>o.id===prototype.id)||content.some(o=>o.id===container.id||!contains(container,o)||o.steps.length!==prototype.steps.length||o.nativePath.length!==container.nativePath.length+1)))throw Error('赠品内容需明确该组内直接子对象，包括名称原型，不含背景或价格');
- const alignment=config.alignmentReferenceId?get(config.alignmentReferenceId):null;if(alignment&&(contains(alignment,container)||!contains(container,alignment)||content?.some(o=>contains(o,alignment))))throw Error('赠品对齐参照必须是保留在赠品组内的标签或分隔线');
+ const alignment=config.alignmentReferenceId?get(config.alignmentReferenceId):null;if(alignment&&(!hasExactGeometry(alignment)||contains(alignment,container)||!contains(container,alignment)||content?.some(o=>contains(o,alignment))))throw Error('赠品对齐参照必须是保留在赠品组内的标签或分隔线');
  const common=(config.emptyRemoveObjectIds||[]).map(get);if(common.some(o=>contains(o,container)||contains(container,o)||priceFields.some(f=>f.objectIds.some(id=>contains(o,get(id))))))throw Error('空赠品附属清理不能删除价格区域');
- const reading=(config.readingObjectIds||[]).map(get);if(new Set(config.readingObjectIds||[]).size!==reading.length||reading.some(o=>!contains(container,o)||o.nativePath.length!==container.nativePath.length+1||content?.some(c=>c.id===o.id)&&!(o.kind==='text'&&/^[+＋]$/.test(o.original?.trim()))))throw Error('赠品阅读组需明确直接子层中的保留红标、标签、分割线或加号，不能混入被替换的图文或背景');
+ const reading=(config.readingObjectIds||[]).map(get);if(new Set(config.readingObjectIds||[]).size!==reading.length||reading.some(o=>!hasExactGeometry(o)||!contains(container,o)||o.nativePath.length!==container.nativePath.length+1||content?.some(c=>c.id===o.id)&&!(o.kind==='text'&&/^[+＋]$/.test(o.original?.trim()))))throw Error('赠品阅读组需明确直接子层中的保留红标、标签、分割线或加号，不能混入被替换的图文或背景');
  const offset=config.readingOffset||[0,0];if(!Array.isArray(offset)||offset.length!==2||!offset.every(Number.isFinite)||Math.abs(offset[0])>box[2]||Math.abs(offset[1])>box[3]||offset.some(Boolean)&&!reading.length)throw Error('整组视觉位移需列出保留阅读对象并给出有效局部偏移');
  const supporting=(config.supportingTextObjectIds||[]).map(get);if(new Set(config.supportingTextObjectIds||[]).size!==supporting.length||supporting.some(o=>o.kind!=='text'||o.id===prototype.id||!contains(container,o)||o.steps.length!==prototype.steps.length))throw Error('赠品附属说明必须是该赠品组内独立文字，不能重复或引用价格');
  const normalized=f=>Array.isArray(f)&&f.length===4&&f.every(Number.isFinite)&&f[0]>=0&&f[1]>=0&&f[2]>0&&f[3]>0&&f[0]+f[2]<=1&&f[1]+f[3]<=1;

@@ -20,7 +20,7 @@ test('scale consent identity changes with the actual template and target dimensi
  plan.productTemplate.requests[0].placement=[0,0,1500,1500];assert.deepEqual(scaleMismatches(plan),[]);
 });
 test('template verification checks group identity and real content geometry while ignoring automatic child names',()=>{
- const vm=require('node:vm'),context={};vm.runInNewContext(require('../sku-template-native.cjs').templateNative,context);
+ const vm=require('node:vm'),context={LayerKind:{}};vm.runInNewContext(require('../sku-template-native.cjs').templateNative,context);
  context.bounds=o=>o.box;context.tplLocate=(c,p)=>p.reduce((o,i)=>o.layers[i],c);
  const pixel={name:'Layer 26',box:[1,2,30,40]},group={name:'Footer',layers:[pixel]},container={layers:[group]};
  const checks=[{path:[0],name:'Footer',group:[{path:[0],name:'Layer 24',box:[1,2,30,40]}]}];
@@ -35,6 +35,10 @@ test('software asks the user about scaling and never treats manual adjustment as
  assert.equal(a.current.status,'waiting');a.answer({questionId:q.id,answers:{template_scale:q.items[0].options[accept?0:1]}});
  assert.equal(await waiting,accept);assert.equal(a.current.question,null);
  }
+});
+
+test('legacy adjustment envelopes never determine the bottom panel seam',()=>{
+ const effect={kind:'pixel',nativeKind:'LayerKind.CURVES',visible:true,steps:[{path:[0]}],box:[0,90,100,8]},p=footerPlacement([0,0,100,100],[0,0,100,100],[effect]);assert.equal(p.bottomSeam,0);assert.deepEqual(p.frame,[0,0,100,100]);
 });
 test('same document canvas and narrow footer content pasted at native size never require scale consent',()=>{
  for(const [frame,placement] of [[[0,1100,1440,340],[0,1100,1440,340]],[[80,1100,1200,220],[2480,500,1200,220]],[[-60,-20,1440,340],[500,2500,1440,340]]]){

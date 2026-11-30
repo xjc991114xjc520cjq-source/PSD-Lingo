@@ -54,15 +54,20 @@ const imported = new Map(),importedMetadata=new Map();
 const {ArtcraftWorkflow,selectedEngine}=require('./services/artcraft/workflow.cjs');
 const backendSettings=new (require('./services/artcraft/settings.cjs').BackendSettings)(app.getPath('userData'));
 let backendSelection=process.env.SPARKIT_BACKEND||'adobe';
-ipcMain.handle('load-backend-settings',safeOperation('load-backend-settings',()=>({backend:backendSelection})));
+let engineExecutables={};
+const engineInstaller=new (require('./services/artcraft/engine-installer.cjs').EngineInstaller)({settings:backendSettings,fetch:(...args)=>net.fetch(...args),assertIdle:()=>{if(psBusy||batchBusy||codexAbort||agentIntegration.active())throw Error('请等待当前制作任务结束后设置引擎');},onInstalled:executables=>{engineExecutables=executables;craftWorkflow=null;},onProgress:value=>{if(win&&!win.isDestroyed())win.webContents.send('engine-install-progress',value);}});
+ipcMain.handle('load-backend-settings',safeOperation('load-backend-settings',async()=>({...await engineInstaller.status(),backend:backendSelection})));
 ipcMain.handle('save-backend-settings',safeOperation('save-backend-settings',async value=>{
- if(psBusy||batchBusy||agentIntegration.active())throw Error('请等待当前制作任务结束后切换制作引擎');
+ if(psBusy||batchBusy||codexAbort||agentIntegration.active())throw Error('请等待当前制作任务结束后切换制作引擎');
  const {validateBackend}=require('./services/artcraft/settings.cjs');validateBackend(value?.backend);
- if(value.backend==='artcraft')for(const kind of ['photocraft','vectorcraft']){const file=require('./services/artcraft/executables.cjs').executableFor(kind);try{await fs.access(file);}catch{throw Error('未找到 '+(kind==='photocraft'?'PhotoCraft':'VectorCraft')+'，请先安装后再选择 ArtCraft');}}
- const saved=await backendSettings.save(value);backendSelection=saved.backend;return saved;
+ if(value.backend==='artcraft')for(const kind of ['photocraft','vectorcraft']){const file=require('./services/artcraft/executables.cjs').executableFor(kind,{executables:engineExecutables});try{await fs.access(file);}catch{throw Error('未找到 '+(kind==='photocraft'?'PhotoCraft':'VectorCraft')+'，请先下载或选择已安装的引擎');}}
+ const saved=await backendSettings.save({backend:value.backend});backendSelection=saved.backend;return saved;
 }));
 let craftWorkflow;
-function craft(){return craftWorkflow||(craftWorkflow=new ArtcraftWorkflow({directory:path.join(app.getPath('userData'),'artcraft'),nativeImage:require('electron').nativeImage}));}
+ipcMain.handle('download-craft-engine',safeOperation('download-craft-engine',async value=>{require('./services/artcraft/engine-installer.cjs').validateKind(value?.kind);const chosen=await dialog.showOpenDialog(win,{title:'选择 '+(value.kind==='photocraft'?'PhotoCraft':'VectorCraft')+' 安装文件夹',properties:['openDirectory','createDirectory']});if(chosen.canceled||!chosen.filePaths[0])return {cancelled:true};return engineInstaller.install(value.kind,chosen.filePaths[0]);}));
+ipcMain.handle('choose-craft-engine',safeOperation('choose-craft-engine',async value=>{require('./services/artcraft/engine-installer.cjs').validateKind(value?.kind);const chosen=await dialog.showOpenDialog(win,{title:'选择 '+value.kind+'-cli.exe',properties:['openFile'],filters:[{name:'引擎程序',extensions:['exe']}]});if(chosen.canceled||!chosen.filePaths[0])return {cancelled:true};return engineInstaller.register(value.kind,chosen.filePaths[0]);}));
+ipcMain.handle('cancel-craft-engine',safeOperation('cancel-craft-engine',value=>engineInstaller.cancel(value?.kind)));
+function craft(){return craftWorkflow||(craftWorkflow=new ArtcraftWorkflow({directory:path.join(app.getPath('userData'),'artcraft'),executables:{...engineExecutables},nativeImage:require('electron').nativeImage}));}
 async function importFilePath(value, extensions, label) {
   if(typeof value!=='string'||!value.trim()||value.includes('\0')||!path.isAbsolute(value))throw new Error(label+'路径无效，请拖入本机文件。');
   const selected=path.normalize(value),ext=path.extname(selected).toLowerCase();
@@ -123,7 +128,7 @@ async function checkPlan(plan) {
 }
 app.whenReady().then(async () => {
   if(!primaryInstance)return;
-  backendSelection=process.env.SPARKIT_BACKEND||(await backendSettings.get()).backend;
+  const savedBackend=await backendSettings.get();backendSelection=process.env.SPARKIT_BACKEND||savedBackend.backend;engineExecutables=savedBackend.executables;
   app.setAppUserModelId('PSDLingo');
   codexSettings=new CodexSettings({dataDir:app.getPath('userData'),helperPath});
   const options={config:productConfig,version:app.getVersion(),dataDir:app.getPath('userData'),fetch:(...args)=>net.fetch(...args),onChange:changed};
@@ -420,10 +425,6 @@ ipcMain.handle('restore-language-recipe',safeOperation('restore-language-recipe'
  if(!request?.source||!imported.has(request.source))throw Error('请先导入 AI 原稿');
  const flow=recipePlanOwners.get(request.planId)||languageRecipe(request.source),plan=await flow.restorePlan(request.planId,request.source);recipePlanOwners.set(plan.id,flow);return plan;
 })));
-ipcMain.handle('restore-language-recipe',safeOperation('restore-language-recipe',request=>bulkTask(async()=>{
- if(!request?.source||!imported.has(request.source))throw Error('请先导入 AI 原稿');
- return languageRecipe().restorePlan(request.planId,request.source);
-})));
 ipcMain.handle('run-language-recipe',safeOperation('run-language-recipe',request=>bulkTask(async()=>{
  protectedAction('psd-export');const flow=recipePlanOwners.get(request.planId);if(!flow)throw Error('关系排版方案尚未恢复，请重新载入方案');const choice=await dialog.showOpenDialog(win,{title:'选择新文件夹，保存关系排版AI副本和JPG',properties:['openDirectory','createDirectory']});if(choice.canceled)return null;
  return flow.run(request.planId,choice.filePaths[0],{exportJpg:request.exportJpg!==false});
@@ -436,10 +437,6 @@ ipcMain.handle('analyze-language-reference',safeOperation('analyze-language-refe
 ipcMain.handle('restore-language-reference',safeOperation('restore-language-reference',request=>bulkTask(async()=>{
  if(!request?.source||!imported.has(request.source))throw Error('请先导入 AI 原稿');
  const flow=referencePlanOwners.get(request.planId)||languageReference(request.source),plan=await flow.restorePlan(request.planId,request.source);referencePlanOwners.set(plan.id,flow);return plan;
-})));
-ipcMain.handle('restore-language-reference',safeOperation('restore-language-reference',request=>bulkTask(async()=>{
- if(!request?.source||!imported.has(request.source))throw Error('请先导入 AI 原稿');
- return languageReference().restorePlan(request.planId,request.source);
 })));
 ipcMain.handle('run-language-reference',safeOperation('run-language-reference',request=>bulkTask(async()=>{
  protectedAction('psd-export');const flow=referencePlanOwners.get(request.planId);if(!flow)throw Error('参考成稿计划尚未恢复，请重新打开项目或核对成稿');const choice=await dialog.showOpenDialog(win,{title:'另存多语言工作副本到新文件夹',properties:['openDirectory','createDirectory']});if(choice.canceled)return null;

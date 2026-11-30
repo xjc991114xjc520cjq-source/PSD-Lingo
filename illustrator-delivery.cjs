@@ -15,7 +15,7 @@ function deliveryJpegs(d,boards,output){
   if(found<0)throw Error('目标画板来源变化：'+spec.name);
   d.artboards.setActiveArtboardIndex(found);var of=new File(output),folder=new Folder(of.parent.fsName+'/'+of.name.replace(/\.[^.]+$/,'')+'-JPG');if(!folder.exists&&!folder.create())throw Error('无法创建JPG目录');var dest=new File(folder.fsName+'/'+deliveryJpegNames(boards)[i]);if(dest.exists)throw Error('目标JPG已存在，未覆盖');
   var o=new ExportOptionsJPEG();o.artBoardClipping=true;o.antiAliasing=true;o.qualitySetting=100;o.horizontalScale=100;o.verticalScale=100;o.optimization=true;
-  d.exportFile(dest,ExportType.JPEG,o);if(!dest.exists||dest.length<=0)throw Error('画板JPG未生成：'+spec.name);
+  var temp=new File(folder.fsName+'/sparkit-jpeg-'+(new Date().getTime())+'-'+i+'.jpg');if(temp.exists)throw Error('临时JPG已存在');d.exportFile(temp,ExportType.JPEG,o);temp=new File(temp.fsName);if(!temp.exists||temp.length<=0)throw Error('画板JPG未生成：'+spec.name);if(!temp.rename(decodeURI(dest.name)))throw Error('画板JPG原名恢复失败：'+spec.name);dest=new File(dest.fsName);if(!dest.exists||dest.length<=0)throw Error('画板JPG原名核验失败：'+spec.name);
   out.push({name:spec.name,boardKey:spec.boardKey,boardId:spec.boardId,index:found,crop:spec.crop,path:dest.fsName});
  }
  return {reopened:true,boards:out};

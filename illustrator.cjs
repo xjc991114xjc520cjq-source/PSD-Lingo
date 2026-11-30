@@ -57,10 +57,9 @@ if(t.kind===TextType.AREATEXT){t.textPath.width=Math.max(p.box[2]+2,p.size);t.te
 app.redraw();var b=inkBounds(t);t.translate(r[0]+p.box[0]-b[0],r[1]-p.box[1]-b[1]);if(text(t.contents)!==p.text)throw Error('写入后的文字校验失败');}
 `;
 function executeScript(directory,source){return enqueueScript(async()=>{
- await fs.mkdir(directory,{recursive:true});const jsx=path.join(directory,'illustrator.jsx');
- await fs.writeFile(jsx,'\uFEFF'+source,'utf8');
+ const staged=await require('./illustrator-script-path.cjs').prepareBridgeScript(directory,source),jsx=staged.file;
  const bridge=await fs.access(path.join(__dirname,'illustrator-bridge.exe')).then(()=>path.join(__dirname,'illustrator-bridge.exe'),()=>path.join(__dirname,'services/bin/illustrator-bridge.exe'));
- await new Promise((resolve,reject)=>{const child=spawn(bridge,[jsx],{windowsHide:true}),output=[];child.stdout.on('data',b=>output.push(b));child.stderr.on('data',b=>output.push(b));child.on('error',reject);child.on('close',code=>code===0?resolve():reject(bridgeError(Buffer.concat(output).toString('utf8'),code)));});
+ try{await new Promise((resolve,reject)=>{const child=spawn(bridge,[jsx],{windowsHide:true}),output=[];child.stdout.on('data',b=>output.push(b));child.stderr.on('data',b=>output.push(b));child.on('error',reject);child.on('close',code=>code===0?resolve():reject(bridgeError(Buffer.concat(output).toString('utf8'),code)));});}finally{await staged.cleanup();}
 });}
 function script(body,result){return '#target illustrator\n(function(){'+native+'\nvar d=null,previous=null,level=app.userInteractionLevel,coords=app.coordinateSystem;try{if(app.documents.length)previous=app.activeDocument;app.userInteractionLevel=UserInteractionLevel.DONTDISPLAYALERTS;app.coordinateSystem=CoordinateSystem.DOCUMENTCOORDINATESYSTEM;'+body+'}catch(e){write('+JSON.stringify(result)+',{error:String(e)+" (line "+e.line+")",nativeHost:nativeHost(),nativeCode:e.number});}finally{try{if(d)d.close(SaveOptions.DONOTSAVECHANGES);}catch(e){}try{if(previous)previous.activate();}catch(e){}app.userInteractionLevel=level;app.coordinateSystem=coords;}})();';}
 async function task(directory,input,body,expectedFingerprint){

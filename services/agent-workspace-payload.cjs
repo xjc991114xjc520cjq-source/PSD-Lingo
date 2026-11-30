@@ -12,7 +12,7 @@ function recordPage(records,args={}){
 function planSummary(plan){
  if(!plan)return null;
  return {summaryOnly:true,operation:plan.operation,outputFormat:plan.outputFormat,documentName:plan.documentName,nativeTextScanId:plan.nativeTextScanId,productCopyScanId:plan.productCopyScanId,
-  boardCount:plan.boards?.length||0,changeCount:(plan.boards||[]).reduce((n,b)=>n+(b.changes?.length||0),0),
+  ...(plan.imageReplacement?{imageReplacement:{sourceBoardId:plan.imageReplacement.sourceBoardId,objectId:plan.imageReplacement.objectId,copy:plan.imageReplacement.copy,fit:plan.imageReplacement.fit}}:{}),boardCount:plan.boards?.length||0,changeCount:(plan.boards||[]).reduce((n,b)=>n+(b.changes?.length||0),0),
   ...(plan.productTemplate?{productTemplate:{scanId:plan.productTemplate.scanId,templateCount:plan.productTemplate.templates?.length||1,requestCount:plan.productTemplate.requests?.length||0,skippedCleanupCount:plan.productTemplate.cleanupRequests?.length||0}}:{}),
   note:'制作使用软件中完整计划；此摘要不能作为新计划提交。需要检查具体计划时用workspace的fileIndex及includePlan:true，只读取回，不重做制作。'};
 }

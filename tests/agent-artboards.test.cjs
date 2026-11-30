@@ -64,3 +64,13 @@ test('template preview keeps source identity across output renumbering, cache an
   await assert.rejects(operate({...input,action:'visual',boardScope:'source',boardId:2},task),/输出画板身份/);
  }
 });
+test('native operation paths stay flat while task caches remain isolated and restorable',async()=>{
+ const root=path.resolve('work','long-profile-'+'x'.repeat(80),'artboard-compositions'),dirs=[];
+ const deps={directory:()=>root,visual:async()=>({}),run:async({directory,prepared})=>{dirs.push(directory);return prepared||{boards:[{name:'One',boardId:1,box:[0,0,10,10]}]};}};
+ let op=createArtboardOperations(deps);const input={source:{path:'source.ai',fingerprint:'hash'},plan:{},action:'preview'};
+ await op(input,{id:'first'});const saved=JSON.parse(JSON.stringify(op.capture('first')));await op(input,{id:'second'});
+ assert.equal(saved.cache.length,1);assert.equal(op.capture('second').cache.length,1);
+ op=createArtboardOperations(deps);op.restore(saved);await op(input,{id:'first'});
+ assert.equal(op.capture('first').cache.length,1);assert.equal(new Set(dirs).size,3);
+ for(const d of dirs){assert.equal(path.dirname(d),root);assert.match(path.basename(d),/^op-[a-f0-9-]{36}$/);assert(d.length<root.length+41);}
+});

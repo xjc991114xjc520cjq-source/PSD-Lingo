@@ -46,3 +46,9 @@ test('native operation paths stay flat while task caches remain isolated and res
  assert.equal(op.capture('first').cache.length,1);assert.equal(new Set(dirs).size,3);
  for(const d of dirs){assert.equal(path.dirname(d),root);assert.match(path.basename(d),/^op-[a-f0-9-]{36}$/);assert(d.length<root.length+41);}
 });
+test('image replacement cache upgrade does not reuse an older appearance result',async()=>{
+ const crypto=require('node:crypto'),scope='old-image-task',source={path:'source.ai',fingerprint:'h'},plan={imageReplacement:{}};
+ const oldKey=crypto.createHash('sha256').update(JSON.stringify([0,scope,source.path,source.fingerprint,plan])).digest('hex');let seen;
+ const op=createArtboardOperations({directory:()=>'.',visual:async()=>({}),run:async({prepared})=>{seen=prepared;return {boards:[{name:'One',boardId:1,box:[0,0,10,10]}]};}});
+ op.restore({schema:1,scope,cache:[[oldKey,{boards:[{name:'Old',boardId:1}],reused:true}]]});await op({source,plan,action:'preview'},{id:scope});assert.equal(seen,undefined);
+});

@@ -1,0 +1,4 @@
+const test=require('node:test'),assert=require('node:assert/strict'),{compareUnchangedPixels}=require('../services/image-replacement-appearance.cjs');
+function gradient(){const b=Buffer.alloc(80*60*4,255);for(let y=0;y<60;y++)for(let x=0;x<80;x++){const i=(y*80+x)*4;b[i]=x*3;b[i+1]=y*4;b[i+2]=40;}return b;}
+test('unchanged background comparison excludes only approved product and rejects lost gradient',()=>{const a=gradient(),b=Buffer.from(a),region=[20,20,20,15];for(let y=20;y<35;y++)for(let x=20;x<40;x++)b.fill(0,(y*80+x)*4,(y*80+x)*4+3);assert.equal(compareUnchangedPixels(a,b,[80,60],[region]).mismatched,0);for(let y=2;y<15;y++)for(let x=5;x<75;x++)b.fill(0,(y*80+x)*4,(y*80+x)*4+3);assert(compareUnchangedPixels(a,b,[80,60],[region]).mismatched>500);});
+test('appearance comparison rejects invalid bitmap dimensions',()=>assert.throws(()=>compareUnchangedPixels(Buffer.alloc(4),Buffer.alloc(4),[2,2],[])));

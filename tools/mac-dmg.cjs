@@ -9,7 +9,7 @@ async function buildDmg(app,out){
  await exec('/usr/bin/ditto',[app,path.join(staging,'Sparkit.app')],{timeout:180000});
  await fs.symlink('/Applications',path.join(staging,'Applications'));
  await require('./mac-startup-repair.cjs').generate(app,staging);
- await fs.writeFile(path.join(staging,'安装说明.txt'),'将 Sparkit.app 拖到 Applications，然后打开。首次安装若提示损坏，可使用本包绑定的“Sparkit-首次启动修复.command”，或联系开发人员处理。安装此版本后，后续更新会自动校验 DMG、退出、替换完整应用并重新打开。请先保存项目。当前为发布方签名的测试分发，尚无 Apple 公证。\n');
+ await fs.writeFile(path.join(staging,'安装说明.txt'),'将 Sparkit.app 拖到 Applications，然后打开。首次安装若提示损坏，请阅读“启动修复说明.txt”，按统一步骤通过终端运行本包绑定的首次启动助手，再在选择窗口中选择已复制到硬盘的 Sparkit.app。不需要输入固定磁盘或文件夹路径；不要反复双击可能被系统拦截的 .command。安装此版本后，后续更新会自动校验 DMG、退出、替换完整应用并重新打开。请先保存项目。当前为发布方签名的测试分发，尚无 Apple 公证。\n');
  const dmg=path.join(out,`Sparkit-${version}-Mac-arm64.dmg`);
  await exec('/usr/bin/hdiutil',['create','-volname','Sparkit '+version,'-srcfolder',staging,'-format','UDZO','-ov',dmg],{timeout:240000});
  await verifyDmgDistribution(dmg,version);

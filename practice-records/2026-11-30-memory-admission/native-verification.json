@@ -1,0 +1,132 @@
+{
+  "sourceCommit": "568c879b689b98f5ad382cb509c4a68f5be2ff75",
+  "deliveryCommit": "ebfdd94dc117084d917c79512e13e647d0c389a9",
+  "sharedZeroBudgetCommit": "372e42e",
+  "native": {
+    "command": "cargo +1.95.0-x86_64-pc-windows-gnu test -p photocraft-io -p photocraft-automation -p photocraft-cli --no-default-features --lib --tests",
+    "exitCode": 0,
+    "passed": 1670,
+    "failed": 0,
+    "ignored": 12,
+    "targets": 12
+  },
+  "corpus": {
+    "command": "xtask test-corpus -p photocraft-io",
+    "exitCode": 0,
+    "passed": 1329,
+    "failed": 0,
+    "ignored": 12,
+    "targets": 3,
+    "features": [
+      "corpus",
+      "heif"
+    ],
+    "profile": "release",
+    "allPinnedManifestsVerified": true
+  },
+  "perf": {
+    "command": "xtask perf --quick --bench flat_open_bench",
+    "exitCode": 0,
+    "mode": "quick",
+    "contended": false,
+    "failures": [],
+    "fixtureDimensions": [
+      1200,
+      800
+    ],
+    "baselineNote": "baseline is from machine class `macos-aarch64-apple-m4-pro-apple-m4-pro`, this is `windows-x86-64-intel64-family-6-model-191-stepping-2-genuineintel-amd-radeon-rx-6750-gre-10gb`: regression check skipped",
+    "dirtyFromPreexistingShellChanges": true,
+    "speedupClaim": false
+  },
+  "clippy": {
+    "packages": [
+      "photocraft-io",
+      "photocraft-automation",
+      "photocraft-cli"
+    ],
+    "allTargets": true,
+    "noDefaultFeatures": true,
+    "denyWarnings": true,
+    "exitCode": 0
+  },
+  "layers": {
+    "crates": 30,
+    "exitCode": 0
+  },
+  "wasm": {
+    "crates": 23,
+    "heif": true,
+    "exitCode": 0
+  },
+  "node": {
+    "beforeZeroBudgetCommit": {
+      "passed": 1427,
+      "failed": 0
+    },
+    "zeroBudgetFocused": {
+      "passed": 10,
+      "failed": 0
+    }
+  },
+  "smoke": {
+    "result": "native-smoke-verified.json",
+    "sourceUntouched": true,
+    "pngSha256Equal": true,
+    "scratchFileGrew": true
+  },
+  "replay": {
+    "patchCount": 19,
+    "result": "native-patch-replay.json",
+    "treesEqual": true
+  },
+  "notCovered": [
+    "customer large file",
+    "client scratch integration",
+    "macOS native validation",
+    "release packaging and fonts",
+    "installation",
+    "publication"
+  ],
+  "logs": [
+    {
+      "path": "work/evidence/photo-memory-20261130/native-tests-final.log",
+      "sha256": "d2d9e6bd3dccbab09a3a733cc7b1232c5fd255afdbac9c7aa995367a5401109b"
+    },
+    {
+      "path": "work/evidence/photo-memory-20261130/clippy.log",
+      "sha256": "fc948af792520b1dab06efe6d90d4d950437f7607c1648a64ad1bce23b75c87b"
+    },
+    {
+      "path": "work/evidence/photo-memory-20261130/layers-final.log",
+      "sha256": "f4589d7186662a89c60ffe0ebfd5eca6f2548b93cbf9664525230d791f1c026d"
+    },
+    {
+      "path": "work/evidence/photo-memory-20261130/wasm-final.log",
+      "sha256": "a799ef8e2225d9e7e8bdd4bb5b8722e7a8e564320b399043a7333c9723c26388"
+    },
+    {
+      "path": "work/evidence/photo-memory-20261130/node-tests.log",
+      "sha256": "b7e1842d1fdc8e52ae3c1f381150c96208b6b942c0ee6461cadefd7e05cfdb9a"
+    },
+    {
+      "path": "work/evidence/photo-memory-20261130/shared-zero-budget.log",
+      "sha256": "837cd8a290fee3b77b3e46c37e0dd8730c0406deb6dd4ed43a4c9f49afe9aecb"
+    },
+    {
+      "path": "work/evidence/photo-memory-20261130/corpus-manifests.log",
+      "sha256": "99f9477c5ec9a1a1952fc3c71fbd91100dbccd8c235ece1766f2828d2d8b82f4"
+    },
+    {
+      "path": "work/evidence/photo-memory-20261130/corpus-final.log",
+      "sha256": "2efb0c74bf5f4997ea9b8a235d605a6d91547429a958c5442b9266e3a4dd189b"
+    },
+    {
+      "path": "work/evidence/photo-memory-20261130/perf.log",
+      "sha256": "359f6397145c6055e17fdcbf386ae90f628f7521f0534faf7b85f8e33c2fdc4b"
+    },
+    {
+      "path": "work/evidence/photo-memory-20261130/smoke-growth-final.log",
+      "sha256": "67e48cc700137c430050f41c1773e097d3dbed7ba91ad44a890a88270d1504c2"
+    }
+  ]
+}

@@ -21,8 +21,8 @@ async function trial(scratch){
  const initial=await call('system.memory');assert.equal(initial.measurement,'probe-time');assert.equal(initial.scratchEnabled,scratch);
  assert.equal((await call('session.list')).documents.length,0);
  await call('doc.open',{path:'source.png',approveHighMemory:true});
- let status=await call('system.memory');if(scratch)for(let n=0;status.scratchBytes===0&&n<10;n++){await new Promise(r=>setTimeout(r,100));status=await call('system.memory');}
- if(scratch){assert.ok(status.scratchBytes>0,'real tile spill must occur');assert.equal(status.scratchPaused,false);}
+ let status=await call('system.memory');if(scratch)for(let n=0;status.scratchBytes<=initial.scratchBytes&&n<10;n++){await new Promise(r=>setTimeout(r,100));status=await call('system.memory');}
+ if(scratch){assert.ok(status.scratchBytes>initial.scratchBytes,'document tile spill must grow the scratch file');assert.equal(status.scratchPaused,false);}
  await assert.rejects(call('engine.execute',{command:'prefs.set',params:{scratchDisks:{disks:[{path:root,enabled:true}]}}}));
  const prefix=scratch?'scratch':'ram';await call('doc.save',{path:prefix+'.psb'});await call('doc.close');
  const estimate=await call('doc.memoryEstimate',{path:prefix+'.psb'});assert.equal(estimate.measurement,'probe-time');assert.equal(estimate.pixelDecode,false);assert.equal((await call('session.list')).documents.length,0);

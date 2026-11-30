@@ -4,9 +4,9 @@
   "sourceSha256": "6fed3cd085fe739905dc054c23ad3d18af3afc434f7d55f44565f8e907730cac",
   "off": {
     "initial": {
-      "availablePhysicalBytes": 37706424320,
-      "budgetBytes": 12404318208,
-      "commitHeadroomBytes": 12941189120,
+      "availablePhysicalBytes": 41862950912,
+      "budgetBytes": 12780220416,
+      "commitHeadroomBytes": 13317091328,
       "measurement": "probe-time",
       "scratchAvailableBytes": null,
       "scratchBudgetBytes": 0,
@@ -18,9 +18,9 @@
       "swapFreeBytes": null
     },
     "status": {
-      "availablePhysicalBytes": 37697536000,
-      "budgetBytes": 12408893440,
-      "commitHeadroomBytes": 12945764352,
+      "availablePhysicalBytes": 41858592768,
+      "budgetBytes": 12777742336,
+      "commitHeadroomBytes": 13314613248,
       "measurement": "probe-time",
       "scratchAvailableBytes": null,
       "scratchBudgetBytes": 0,
@@ -32,9 +32,9 @@
       "swapFreeBytes": null
     },
     "estimate": {
-      "availablePhysicalBytes": 37636927488,
-      "budgetBytes": 12403400704,
-      "commitHeadroomBytes": 12940271616,
+      "availablePhysicalBytes": 41849995264,
+      "budgetBytes": 12778127360,
+      "commitHeadroomBytes": 13314998272,
       "decision": "Automatic",
       "estimatedBytes": 18890788,
       "measurement": "probe-time",
@@ -50,9 +50,9 @@
   },
   "on": {
     "initial": {
-      "availablePhysicalBytes": 37603520512,
-      "budgetBytes": 12511686656,
-      "commitHeadroomBytes": 13048557568,
+      "availablePhysicalBytes": 41852489728,
+      "budgetBytes": 12775636992,
+      "commitHeadroomBytes": 13312507904,
       "measurement": "probe-time",
       "scratchAvailableBytes": 66028032,
       "scratchBudgetBytes": 1048576,
@@ -64,23 +64,23 @@
       "swapFreeBytes": null
     },
     "status": {
-      "availablePhysicalBytes": 37597458432,
-      "budgetBytes": 12507385856,
-      "commitHeadroomBytes": 13044256768,
+      "availablePhysicalBytes": 41847750656,
+      "budgetBytes": 12773015552,
+      "commitHeadroomBytes": 13309886464,
       "measurement": "probe-time",
       "scratchAvailableBytes": 63931392,
       "scratchBudgetBytes": 1048576,
       "scratchBytes": 2162688,
       "scratchEnabled": true,
       "scratchPaused": false,
-      "scratchResidentBytes": 262144,
+      "scratchResidentBytes": 1048576,
       "softLimitBytes": 8589934592,
       "swapFreeBytes": null
     },
     "estimate": {
-      "availablePhysicalBytes": 37583818752,
-      "budgetBytes": 12509237248,
-      "commitHeadroomBytes": 13044011008,
+      "availablePhysicalBytes": 41830756352,
+      "budgetBytes": 12774928384,
+      "commitHeadroomBytes": 13309702144,
       "decision": "Automatic",
       "estimatedBytes": 18890788,
       "measurement": "probe-time",

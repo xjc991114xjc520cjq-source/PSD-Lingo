@@ -3,6 +3,8 @@ const fs=require('node:fs/promises');
 const {hashFile}=require('./photoshop-file-io.cjs');
 // Run only on the application's freshly saved copy. Reopen before rasterizing.
 const nativeDelivery=String.raw`
+${require('./board-export-files.cjs').nativeJpegNames}
+
 function deliverySnapshot(d){var a=[];for(var i=0;i<d.textFrames.length;i++){var t=d.textFrames[i],b=t.geometricBounds;a.push({text:text(t.contents),font:t.textRange.characterAttributes.textFont.name,box:[b[0],b[1],b[2],b[3]],hidden:t.hidden});}return a;}
 function deliveryReopenCheck(d,expected){var actual=deliverySnapshot(d);if(actual.length!==expected.length)throw Error('保存重开后的文字对象数量变化');for(var i=0;i<actual.length;i++){var a=actual[i],e=expected[i];if(a.text!==e.text||a.font!==e.font||a.hidden!==e.hidden)throw Error('保存重开后的文字或字体变化：'+(i+1));for(var j=0;j<4;j++)if(Math.abs(a.box[j]-e.box[j])>.1)throw Error('保存重开后的文字位置变化：'+(i+1));}}
 function deliveryJpegs(d,boards,output){
@@ -11,7 +13,7 @@ function deliveryJpegs(d,boards,output){
   var spec=boards[i],found=-1;
   for(var k=0;k<d.artboards.length;k++){var b=d.artboards[k].artboardRect,c=[b[0]-r[0],r[1]-b[1],b[2]-b[0],b[1]-b[3]],same=d.artboards[k].name===spec.name;for(var j=0;j<4;j++)if(Math.abs(c[j]-spec.crop[j])>.1)same=false;if(same){if(found>=0)throw Error('目标画板身份不唯一');found=k;}}
   if(found<0)throw Error('目标画板来源变化：'+spec.name);
-  d.artboards.setActiveArtboardIndex(found);var dest=new File(output.replace(/\.ai$/i,'')+'-board-'+(found+1)+'.jpg');if(dest.exists)throw Error('目标JPG已存在，未覆盖');
+  d.artboards.setActiveArtboardIndex(found);var of=new File(output),folder=new Folder(of.parent.fsName+'/'+of.name.replace(/\.[^.]+$/,'')+'-JPG');if(!folder.exists&&!folder.create())throw Error('无法创建JPG目录');var dest=new File(folder.fsName+'/'+deliveryJpegNames(boards)[i]);if(dest.exists)throw Error('目标JPG已存在，未覆盖');
   var o=new ExportOptionsJPEG();o.artBoardClipping=true;o.antiAliasing=true;o.qualitySetting=100;o.horizontalScale=100;o.verticalScale=100;o.optimization=true;
   d.exportFile(dest,ExportType.JPEG,o);if(!dest.exists||dest.length<=0)throw Error('画板JPG未生成：'+spec.name);
   out.push({name:spec.name,boardKey:spec.boardKey,boardId:spec.boardId,index:found,crop:spec.crop,path:dest.fsName});

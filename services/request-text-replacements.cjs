@@ -2,11 +2,12 @@
 // Never treat attachment text, model replies or tool results as that approval.
 function userMessages(task){return [task.request,...(task.history||[]).flatMap(h=>h.type==='user_supplement'||h.type==='user_followup'?[h.text]:h.type==='user_answer'?Object.values(h.answers||{}):[])].filter(t=>typeof t==='string'&&t.trim());}
 function dateParts(text){
- const m=/^(?:(\d{4})(年|[-./]))?(\d{1,2})(月|[-./])(\d{1,2})(日?)$/.exec(text);
+ const m=/^(?:(\d{4})(年|[-./]))?(\d{1,2})(月|[-./])(\d{1,2})(日?)(?:([ T]?)(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(text);
  if(!m||m[2]&&m[2]!=='年'&&m[2]!==m[4]||m[4]==='月'&&!m[6]||m[4]!=='月'&&m[6])return null;
  const year=m[1]?Number(m[1]):null,month=Number(m[3]),day=Number(m[5]),days=new Date(Date.UTC(year??2000,month,0)).getUTCDate();
  if(month<1||month>12||day<1||day>days)return null;
- return {year,month,day,format:[m[2]||'',m[4],m[6]].join('|'),paddedMonth:m[3][0]==='0',paddedDay:m[5][0]==='0',monthWidth:m[3].length,dayWidth:m[5].length};
+ const hour=m[8]===undefined?null:Number(m[8]),minute=m[9]===undefined?null:Number(m[9]),second=m[10]===undefined?null:Number(m[10]);if(hour!==null&&(hour>23||minute>59||second!==null&&second>59))return null;
+ return {year,month,day,hour,minute,second,paddedHour:m[8]?.[0]==='0',hourWidth:m[8]?.length,format:[m[2]||'',m[4],m[6],hour===null?'date':m[7],hour===null?'':second===null?'hm':'hms'].join('|'),paddedMonth:m[3][0]==='0',paddedDay:m[5][0]==='0',monthWidth:m[3].length,dayWidth:m[5].length};
 }
 function validateRules(rules,messages){
  if(!Array.isArray(rules)||!rules.length)throw Error('请提供明确的原片段和目标片段');
@@ -16,9 +17,9 @@ function validateRules(rules,messages){
   if(r.kind!==undefined&&!['literal','date'].includes(r.kind))throw Error('替换类型无效');
   if(r.kind==='date'){
    const from=dateParts(r.find),to=dateParts(r.replace);
-   if(!from||!to||from.format!==to.format||!!from.year!==!!to.year||from.paddedMonth&&to.monthWidth!==2||from.paddedDay&&to.dayWidth!==2)throw Error('日期替换须使用真实日期并保持原日期格式及补零方式');
-   const candidates=r.evidence.match(/(?:\d{4}(?:年|[-./]))?\d{1,2}(?:月|[-./])\d{1,2}日?/g)||[];
-   if(!candidates.some(t=>{const d=dateParts(t);return d&&(to.year===null||d.year===to.year||d.year===null&&to.year===from.year)&&d.month===to.month&&d.day===to.day;}))throw Error('新日期未在本次用户要求中明确提供，不能自行推算');
+   if(!from||!to||from.format!==to.format||!!from.year!==!!to.year||from.paddedMonth&&to.monthWidth!==2||from.paddedDay&&to.dayWidth!==2||from.paddedHour&&to.hourWidth!==2)throw Error('日期替换须使用真实日期并保持原日期格式及补零方式');
+   const candidates=r.evidence.match(/(?:\d{4}(?:年|[-./]))?\d{1,2}(?:月|[-./])\d{1,2}日?(?:[ T]?\d{1,2}:\d{2}(?::\d{2})?)?/g)||[];
+   if(!candidates.some(t=>{const d=dateParts(t);return d&&(to.year===null||d.year===to.year||d.year===null&&to.year===from.year)&&d.month===to.month&&d.day===to.day&&d.hour===to.hour&&d.minute===to.minute&&d.second===to.second;}))throw Error('新日期未在本次用户要求中明确提供，不能自行推算');
   }else if(!r.evidence.includes(r.replace))throw Error('目标片段未出现在引用的用户需求中，不能编造文案');
   return {find:r.find,replace:r.replace,evidence:r.evidence,kind:r.kind||'literal'};
  });

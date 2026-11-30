@@ -6,6 +6,19 @@ const defer=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {pro
 test('unknown native result is recorded and stops the model before a repeated write',async()=>{let calls=0;const a=new AgentTask({think:async()=>{calls++;return {kind:'tool',message:'Export',tool:'export_files',arguments:'{}',questions:[]};},execute:async()=>({uncertain:true,failed:1,message:'RPC response lost; inspect output',results:[{pendingOutput:'copy.ai'}]})});a.start({request:'Export copy'});await a.runPromise;assert.equal(calls,1);assert.equal(a.current.status,'failed');assert.match(a.current.error,/inspect output/);assert.equal(a.current.history.find(h=>h.type==='tool_result').result.results[0].pendingOutput,'copy.ai');});
 const step=(kind,tool='',args={},questions=[])=>({kind,message:kind,tool,arguments:JSON.stringify(args),questions});
 
+test('corrected date preparation clears stale argument errors after continuation but never clears a native preview failure',async()=>{
+ for(const nativeFailure of [false,true]){
+  let n=0;const old=[{type:'tool_start',tool:'prepare_text_replacements',args:{fileIndex:0,rules:[{find:'bad'}]}},{type:'tool_error',tool:'prepare_text_replacements',error:'日期替换须使用真实日期并保持原日期格式及补零方式'}];
+  if(nativeFailure)old.push({type:'tool_start',tool:'preview',args:{fileIndex:0}},{type:'tool_error',tool:'preview',error:'源文字样式已变化：real-font-change'});
+  const steps=[step('tool','prepare_text_replacements',{fileIndex:0,rules:[{find:'11月30日23:59',replace:'12月31日23:59'}]}),step('complete')];
+  const a=new AgentTask({think:async()=>steps[n++],execute:async()=>({fileIndex:0,records:[],matchedLayers:1})});
+  a.restoreContinuation({id:'previous-date',mode:'local',status:'failed',request:'改日期',history:old});a.followUp('按已纠正的参数继续');await a.runPromise;
+  assert.equal(a.current.status,nativeFailure?'failed':'completed');assert.doesNotMatch(a.current.error||'',/日期替换须/);
+  assert.equal(a.current.history.filter(h=>h.type==='tool_error').length,nativeFailure?2:1);
+  if(nativeFailure)assert.match(a.current.error,/real-font-change/);
+ }
+});
+
 test('historical continuation restores unanswered question before spending another model call',async()=>{
  let calls=0;const q={id:'pending',items:[{id:'scope',title:'Which scope?',options:[]}]},a=new AgentTask({think:async()=>{calls++;return step('complete');}});
  a.restoreContinuation({id:'previous',mode:'local',status:'stopped',request:'Keep original',history:[{type:'question',question:q}]});a.followUp('Continue remaining work');await tick();assert.equal(calls,0);assert.equal(a.current.question.id,q.id);a.answer({questionId:q.id,answers:{scope:'Only selected boards'}});await a.runPromise;assert.equal(calls,1);assert.equal(a.current.status,'completed');

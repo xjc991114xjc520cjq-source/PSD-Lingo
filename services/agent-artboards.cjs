@@ -52,7 +52,7 @@ function createArtboardOperations({run,directory,requireOutput,visual=artboardVi
    const dest=path.join(task.outputDirectory,'Sparkit-'+scope,'artboards-'+key.slice(0,12));await fs.mkdir(dest,{recursive:true});
    const copy=async(from,to)=>{try{await fs.copyFile(from,to,require('node:fs').constants.COPYFILE_EXCL);}catch(e){if(e.code!=='EEXIST')throw e;if(await require('../photoshop-file-io.cjs').hashFile(from)!==await require('../photoshop-file-io.cjs').hashFile(to))throw Error('输出已有同名但不同的文件，未覆盖');}return to;};
    const output=await copy(entry.output,path.join(dest,(input.plan.documentName||'artboards')+'.'+entry.format.toLowerCase()));
-   const boards=[];for(const [i,b]of entry.boards.entries())boards.push({...b,image:await copy(b.image,path.join(dest,'board-'+i+'.jpg'))});
+   const boards=[];for(const [i,b]of require('../board-export-files.cjs').boardFiles(entry.boards).entries())boards.push({...b,image:await copy(b.image,path.join(dest,b.file))});
    const artifacts=[{path:output,hash:entry.fingerprint}];for(const [i,b]of boards.entries())artifacts.push({path:b.image,hash:await require('../photoshop-file-io.cjs').hashFile(entry.boards[i].image)});delivered.set(key,artifacts);
    const exported={...entry,output,boards,delivery:{...entry.delivery,boards},artifactFingerprints:[...(entry.artifactFingerprints||[]),...artifacts],exported:true,reused:!!result.reused};
    // Subsequent visual requests must read the actual delivered JPEG, not the temporary proof.

@@ -29,6 +29,7 @@ async function exportDelivery(doc,metadata,selection,{nativeImage,destination,st
  const outputs=await doc.exportBoards(path.join(doc.directory,'delivery-boards'),{format:'jpg'}),boards=[];
  require('./raster-warnings.cjs').assertRasterWarnings(doc.exportWarnings,'jpg');
  if(outputs.length!==metadata.artboards.length)throw Error('ArtCraft 交付图片数量不符');
+ const named=require('../../board-export-files.cjs').boardFiles(selection),jpgDirectory=path.join(destination,stem+'-JPG');await fs.mkdir(jpgDirectory,{recursive:true});
  for(let i=0;i<selection.length;i++){
   const selected=selection[i],output=outputs[selected.index];
   if(!output||output.id!==selected.boardId||!sameBox(output.box,selected.crop))throw Error('ArtCraft 交付画板身份或范围变化');
@@ -36,7 +37,7 @@ async function exportDelivery(doc,metadata,selection,{nativeImage,destination,st
   const size=image.getSize();if(image.isEmpty()||size.width!==Math.round(selected.crop[2])||size.height!==Math.round(selected.crop[3]))throw Error('ArtCraft 交付画板图片解码或原始尺寸不符：'+selected.name);
   const scale=Math.min(1,2400/Math.max(selected.crop[2],selected.crop[3]));
   if(scale<1)image=image.resize({width:Math.max(1,Math.round(selected.crop[2]*scale)),height:Math.max(1,Math.round(selected.crop[3]*scale)),quality:'best'});
-  const target=path.join(destination,stem+'.board-'+String(i+1).padStart(4,'0')+'.jpg');
+  const target=path.join(jpgDirectory,named[i].file);
   await fs.writeFile(target,scale<1?image.toJPEG(95):bytes,{flag:'wx'});
   boards.push({name:selected.name,...boardFields(selected),crop:[...selected.crop],path:target,scale});
  }

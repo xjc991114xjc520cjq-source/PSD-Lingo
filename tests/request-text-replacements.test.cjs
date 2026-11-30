@@ -2,6 +2,15 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),vm=requir
 const {userMessages,validateRules,replaceLayer}=require('../services/request-text-replacements.cjs');
 const evidence='把活动日期改为11月20日，中文和排版保持原样';
 const rules=[{find:'11.18',replace:'11.20',kind:'date',evidence}];
+
+test('date rules accept explicit approved timestamps while retaining time, year, format and zero padding safeguards',()=>{
+ const evidence='将11月30日23:59改为12月31日23:59，将2026年12月31日23:59改为2027年1月31日23:59';
+ const a={find:'11月30日23:59',replace:'12月31日23:59',kind:'date',evidence};
+ assert.deepEqual(validateRules([a],[evidence]),[a]);
+ assert.doesNotThrow(()=>validateRules([{...a,find:'2026年12月31日23:59',replace:'2027年1月31日23:59'}],[evidence]));
+ for(const replace of ['12月31日23:58','12月31日24:00','12月31日23:60','12月31日','12月31日23:59:00','12月32日23:59'])assert.throws(()=>validateRules([{...a,replace}],[evidence]));
+ assert.throws(()=>validateRules([{...a,find:'01月01日08:05',replace:'02月02日8:05',evidence:'改为02月02日8:05'}],['改为02月02日8:05']));
+});
 test('only actual user requests, supplements and answers approve replacement values',()=>{
  const messages=userMessages({request:evidence,history:[{type:'assistant',text:'改成11月30日'},{type:'tool_result',result:{text:'改成11月29日'}},{type:'user_supplement',text:'活动名称改为返场'},{type:'user_answer',answers:{date:'改为11月21日'}}]});
  assert.deepEqual(validateRules(rules,messages),rules);assert.equal(messages.length,3);

@@ -1,3 +1,4 @@
+const {boardFiles}=require('../board-export-files.cjs');
 // Reuse SKU's native recursive editing (including isolated shared smart objects).
 const crypto=require('node:crypto'),path=require('node:path');
 const {hashFile}=require('../photoshop-file-io.cjs');
@@ -20,7 +21,7 @@ function createProductCopyEngine({engine,helperPath=engine.helperPath,onIssue=()
   validateArtboardPlan(plan,scan.metadata);const format=path.extname(source.path).slice(1).toUpperCase();if(plan.outputFormat!=='auto'&&plan.outputFormat!==format)throw Error('嵌套智能对象改字保留原稿PSD/PSB格式；请选auto或原格式');
   const matches=plan.boards.flatMap(b=>b.changes.map(c=>{const e=scan.data.matches.find(e=>'sku:'+e.key===c.layerId);if(!e||e.original!==c.original||Number(e.board.id)!==b.templateId)throw Error('底部对象路径、产品画板或原文已变化');if(e.problems.length)throw Error(e.problems.join('；'));return {...e,target:c.target,count:1,productCopyAnchor:c.anchor,productCopySpans:c.spans};}));
   if(!matches.length)return require('../photoshop-artboards.cjs').composeArtboards({source,plan,metadata:scan.metadata,directory,helperPath,onProgress});
-  const id=crypto.randomUUID(),skuPlan={...scan.data,id,input:source.path,fingerprint:source.fingerprint,rule:scan.rule,matches,related:[],boards:plan.boards.map((b,i)=>({id:String(b.templateId),name:b.name,box:scan.metadata.artboards.find(a=>a.id===b.templateId).box,path:scan.metadata.artboards.find(a=>a.id===b.templateId).nativePath,file:'board-'+i+'.jpg'})),blockers:[]};
+  const id=crypto.randomUUID(),skuPlan={...scan.data,id,input:source.path,fingerprint:source.fingerprint,rule:scan.rule,matches,related:[],boards:boardFiles(plan.boards.map((b,i)=>({id:String(b.templateId),name:b.name,box:scan.metadata.artboards.find(a=>a.id===b.templateId).box,path:scan.metadata.artboards.find(a=>a.id===b.templateId).nativePath,file:'board-'+i+'.jpg'}))),blockers:[]};
   await require('node:fs/promises').mkdir(directory,{recursive:true});engine.plans.set(id,skuPlan);let r;try{onProgress({label:'定向修改底部文字与独立智能对象，保存重开并核验',indeterminate:true});r=await engine.run(id,directory,[],{enabled:true,items:{content:true,fonts:true,styles:true,geometry:true,reopen:true,jpg:true}});}finally{engine.plans.delete(id);}
   const layers=scan.metadata.layers.map(l=>{const c=plan.boards.flatMap(b=>b.changes).find(c=>c.layerId===l.id);return c?{...l,original:c.target,customText:c.target,recordId:c.recordIds[0],nativeVerifiedText:true,issues:[]}:l;});
   const boards=skuPlan.boards.map((b,i)=>({name:b.name,id:Number(b.id),boardId:Number(b.id),boardKey:'id:'+String(b.id),sourceBoardId:Number(b.id),box:b.box,sourceBox:b.box,crop:b.box,image:path.join(r.jpg,b.file),checks:plan.boards[i].changes})),artifacts=[];for(const b of boards)artifacts.push({path:b.image,hash:await hashFile(b.image)});

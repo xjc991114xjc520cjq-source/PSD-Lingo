@@ -2,11 +2,12 @@ param(
     [string]$ProfileRoot,
     [string]$TaskId = 'e281ef4a-76fa-4976-b559-6201c3499e8c',
     [string]$OutputRoot = $PSScriptRoot,
+    [string]$LogRoot = $PSScriptRoot,
     [switch]$NoDialog
 )
 $ErrorActionPreference = 'Stop'
 trap {
-    $_ | Out-String | Set-Content -LiteralPath (Join-Path $PSScriptRoot 'collector-error.txt') -Encoding utf8
+    $_ | Out-String | Set-Content -LiteralPath (Join-Path $LogRoot 'collector-error.txt') -Encoding utf8
     if (-not $NoDialog) { try { Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.MessageBox]::Show('取证未完成，请将脚本旁的 collector-error.txt 发给我。原软件及文件未被修改。','灵搭任务取证') | Out-Null } catch {} }
     exit 1
 }
@@ -160,6 +161,6 @@ $zip=$out+'.zip'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($out,$zip)
 $receipt=@{zip=$zip;sha256=(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash;files=$manifest.Count;warnings=$warnings.Count}
-$receipt | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $PSScriptRoot 'collector-result.json') -Encoding utf8
+$receipt | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $LogRoot 'collector-result.json') -Encoding utf8
 Write-Output ($receipt | ConvertTo-Json)
 if (-not $NoDialog) { Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.MessageBox]::Show("已完成。请把此ZIP私下发回：`n$zip`n记录数：$($manifest.Count)，未取得项：$($warnings.Count)（见清单）。",'灵搭任务取证') | Out-Null }

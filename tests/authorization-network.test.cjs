@@ -7,7 +7,7 @@ test('Mac proxy uses only a valid active local port; other platforms and malform
 });
 test('connection fallback stays isolated, retains exact signed body and signal, and never retries HTTP or TLS errors',async()=>{
  let direct=0,proxied=0,options;const session={fromPartition:name=>{assert.equal(name,'sparkit-authorization-route');return {setProxy:async v=>assert.equal(v.proxyRules,'http://127.0.0.1:7897'),fetch:async(u,o)=>{proxied++;assert.equal(o,options);return new Response('{}');}};}};
- const make=error=>createAuthorizationFetch({serverUrl:'https://service.invalid',session,discover:async()=> 'http://127.0.0.1:7897',fetch:async()=>{direct++;if(error)throw Error(error);return new Response('{}',{status:403});}});
+ const make=error=>createAuthorizationFetch({serverUrl:'https://service.invalid',session,createFetch:s=>(...args)=>s.fetch(...args),discover:async()=> 'http://127.0.0.1:7897',fetch:async()=>{direct++;if(error)throw Error(error);return new Response('{}',{status:403});}});
  options={method:'POST',body:'signed bytes',signal:AbortSignal.timeout(5000)};
  assert.equal((await make('net::ERR_CONNECTION_CLOSED')('https://service.invalid/v1/challenge',options)).status,200);assert.equal(proxied,1);
  await assert.rejects(make('net::ERR_CERT_AUTHORITY_INVALID')('https://service.invalid',options));

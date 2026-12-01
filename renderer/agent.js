@@ -51,7 +51,7 @@ export function installAgentUi({call,execute,openSettings,isBusy=()=>false}){
  let savedProject=null;
  let ignoredTaskId='',connectionKey='',workspaceMode='current',taskKind='production';
  let selectedOutput='',current=null,files=[],questionId='',opening=false,starting=false,lastModelRequest=0;
- const fail=e=>{error.textContent=e.message||String(e);if(dialog.classList.contains('is-completed'))completionError.textContent=error.textContent;};
+ const fail=e=>{error.textContent=(e.message||String(e))+(e.nativePhase==='authorization'?'（失败阶段：授权连接，任务尚未启动）':'')+(e.reportId?' · 错误编号：'+e.reportId:'');if(dialog.classList.contains('is-completed'))completionError.textContent=error.textContent;};
  const action=fn=>async()=>{error.textContent='';completionError.textContent='';try{await fn();}catch(e){fail(e);}};
  function showProject(p){savedProject=p;projectSummary.textContent='Codex 项目：'+p.name+' · 点击修改名称和位置';projectName.value=p.name;projectFolder.value=p.parentDirectory;projectStatus.textContent='任务目录：'+p.directory+'；继续同一任务会保留原对话与工作记录。';}
  async function loadProject(){showProject(await call('agentProject'));}

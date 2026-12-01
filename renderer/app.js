@@ -1,3 +1,4 @@
+import {installAdobeEngines} from './adobe-engines.js';
 import {typographyEditsFor,validateTypography} from '../services/typography.cjs';
 import {installAdvancedReview} from './advanced-review.js';
 import {installTypography} from './typography.js';
@@ -325,7 +326,8 @@ function updateAiMode(){const local=$('aiMode').value==='local';$('localSettings
 const apiModels=installApiModels({$,call,hasSavedKey:()=>!!state.settings.hasApiKey});
 import {installCodexLogin} from './codex-login.js';
 installCodexLogin({$,call});
-function showSettings(){apiModels.invalidate();const v=state.settings;$('aiMode').value=v.mode==='local'?'local':'api';$('codexPath').value=v.executable||'';$('apiKey').value='';$('apiKey').placeholder=v.hasApiKey?'已加密保存；留空继续使用，输入新值更换':'填写 API Key，保存后下次自动使用';$('apiBaseUrl').value=v.apiBaseUrl||'https://api.openai.com/v1';$('apiProtocol').value=v.apiProtocol||'auto';$('codexModel').value=v.apiModel??v.model??'';$('localCodexModel').value=v.localModel??'';$('codexDiscoveryState').textContent='';updateAiMode();if(!$('settingsDialog').open)$('settingsDialog').showModal();void apiModels.opened();}
+const adobeEngines=installAdobeEngines({call});
+function showSettings(){void adobeEngines.opened();apiModels.invalidate();const v=state.settings;$('aiMode').value=v.mode==='local'?'local':'api';$('codexPath').value=v.executable||'';$('apiKey').value='';$('apiKey').placeholder=v.hasApiKey?'已加密保存；留空继续使用，输入新值更换':'填写 API Key，保存后下次自动使用';$('apiBaseUrl').value=v.apiBaseUrl||'https://api.openai.com/v1';$('apiProtocol').value=v.apiProtocol||'auto';$('codexModel').value=v.apiModel??v.model??'';$('localCodexModel').value=v.localModel??'';$('codexDiscoveryState').textContent='';updateAiMode();if(!$('settingsDialog').open)$('settingsDialog').showModal();void apiModels.opened();}
 $('aiMode').onchange=()=>{updateAiMode();apiModels.modeChanged();};
 async function openSettings(){try{state.settings=await call('loadCodexSettings');}catch(e){showSettings();$('savedKeyState').textContent=e.message;return;}showSettings();}
 $('settings').onclick=openSettings;$('railSettings').onclick=openSettings;$('closeSettings').onclick=()=>{apiModels.invalidate();$('apiKey').value='';$('settingsDialog').close();};$('settingsDialog').addEventListener('cancel',()=>{$('apiKey').value='';});

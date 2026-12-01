@@ -2,13 +2,6 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {appleScript,runMacAdobeScript}=require('../services/macos-adobe.cjs');
 const io={stat:async()=>({isFile:()=>true})};
 const {prepareMacAdobe}=require('../services/macos-adobe.cjs');
-test('Mac application discovery spends only its remaining deadline on LaunchServices',async()=>{
- let time=0;const budgets=[];
- const exec=(file,args,options,cb)=>{budgets.push(options.timeout);if(file.endsWith('osascript')){time+=1200;cb(null,'{"running":false}','');}else cb(null,'','');};
- assert.equal((await require('../services/macos-adobe.cjs').findMacAdobe('photoshop',{exec,timeoutMs:2000,now:()=>time})).running,false);
- assert.deepEqual(budgets,[2000,800]);
- let dispatched=0;await assert.rejects(require('../services/macos-adobe.cjs').findMacAdobe('photoshop',{timeoutMs:100,now:()=>time,exec:(file,args,o,cb)=>{dispatched++;time+=100;cb(Object.assign(Error('timeout'),{killed:true}));}}),e=>e.code==='adobe_preflight_timeout');assert.equal(dispatched,1);
-});
 function executor(reply){const calls=[];return {calls,exec(file,args,options,callback){const call={file,args,options};calls.push(call);return {stdin:{on(){},end(source){call.source=source;setImmediate(()=>reply(callback));}}};}};}
 test('macOS dispatch keeps Chinese paths and shell metacharacters in argv',async()=>{
  const fake=executor(cb=>cb(null,'','')),jsx='/Users/test/中文 "$(touch nope)".jsx';
@@ -74,4 +67,11 @@ test('Photoshop waiting for Illustrator does not deadlock; same host remains ser
  await new Promise(r=>setImmediate(r));assert.deepEqual(started,['/tmp/ps.jsx','/tmp/ai.jsx']);
  pending[1](null,'','');await ai;pending[0](null,'','');await ps;
  await new Promise(r=>setImmediate(r));assert.equal(started[2],'/tmp/ps2.jsx');pending[2](null,'','');await ps2;
+});
+
+test('Mac launch, readiness and JSX all address the discovered app path, without an id-only launch',async()=>{
+ const selected={path:'/Volumes/设计 盘/Applications/Adobe Photoshop 2025.app',running:false},calls=[];
+ const prepared=await prepareMacAdobe('photoshop',{discover:async()=>selected,exec:(file,args,options,cb)=>{calls.push({file,args});cb(null,file.endsWith('osascript')?'sparkit-native-ready':'','');}});
+ assert.deepEqual(calls[0].args,['-g',selected.path]);assert(calls[1].args[1].includes(JSON.stringify(selected.path)));assert.equal(prepared.application.path,selected.path);
+ const fake=executor(cb=>cb(null,'',''));await runMacAdobeScript('photoshop','/tmp/job.jsx',{platform:'darwin',io,ready:async()=>prepared,exec:fake.exec});assert(fake.calls[0].source.includes('tell application '+JSON.stringify(selected.path)));assert(!fake.calls[0].source.includes('tell application id'));
 });

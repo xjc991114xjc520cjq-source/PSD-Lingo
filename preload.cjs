@@ -84,6 +84,8 @@ contextBridge.exposeInMainWorld('desktop', {
   saveCodexSettings:value=>ipcRenderer.invoke('save-codex-settings',value),
   clearCodexSettings:()=>ipcRenderer.invoke('clear-codex-settings'),
   listApiModels: value => ipcRenderer.invoke('list-api-models', value),
+  discoverAdobeEngines: () => ipcRenderer.invoke('discover-adobe-engines'),
+  chooseAdobeEngine: value => ipcRenderer.invoke('choose-adobe-engine',value),
   discoverCodex: () => ipcRenderer.invoke('discover-codex'),
   codexLoginStart: () => ipcRenderer.invoke('codex-login-start'),
   codexLoginStatus: () => ipcRenderer.invoke('codex-login-status'),

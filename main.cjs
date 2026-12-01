@@ -106,6 +106,7 @@ async function checkPlan(plan) {
 app.whenReady().then(async () => {
   if(!primaryInstance)return;
   app.setAppUserModelId('PSDLingo');
+  if(process.platform==='darwin')require('./services/macos-adobe-discovery.cjs').configureMacAdobe(app.getPath('userData'));
   codexSettings=new CodexSettings({dataDir:app.getPath('userData'),helperPath});
   const options={config:productConfig,version:app.getVersion(),dataDir:app.getPath('userData'),fetch:(...args)=>net.fetch(...args),onChange:changed};
   authorization=new Authorization({...options,helperPath,fetch:require('./services/authorization-network.cjs').createAuthorizationFetch({serverUrl:productConfig.serverUrl,fetch:options.fetch,session})});updates=new Updates(options);
@@ -434,6 +435,18 @@ ipcMain.handle('load-codex-settings',safeOperation('load-codex-settings',()=>cod
 ipcMain.handle('save-codex-settings',safeOperation('save-codex-settings',value=>codexSettings.save(value)));
 ipcMain.handle('clear-codex-settings',safeOperation('clear-codex-settings',()=>codexSettings.clear()));
 ipcMain.handle('list-api-models',safeOperation('list-api-models',input=>listApiModels(input,{settings:codexSettings,fetch:(...args)=>net.fetch(...args)})));
+ipcMain.handle('discover-adobe-engines',safeOperation('discover-adobe-engines',async()=>{
+ if(process.platform!=='darwin')return {platform:process.platform,engines:[],automatic:true};
+ return require('./services/macos-adobe-discovery.cjs').discoverMacAdobe();
+}));
+ipcMain.handle('choose-adobe-engine',safeOperation('choose-adobe-engine',async input=>{
+ if(process.platform!=='darwin')throw Error('Windows 使用系统注册的 Adobe 引擎自动连接');
+ if(!['photoshop','illustrator'].includes(input?.host))throw Error('请选择 Photoshop 或 Illustrator');
+ if(psBusy||batchBusy||agentIntegration.active())throw Error('请等待当前任务结束后再更换操作引擎');
+ const picked=await dialog.showOpenDialog(win,{title:'选择 '+(input.host==='photoshop'?'Photoshop':'Illustrator')+' 应用',properties:['openFile'],filters:[{name:'Adobe 应用',extensions:['app']}]});
+ if(picked.canceled)return null;
+ return require('./services/macos-adobe-discovery.cjs').chooseMacAdobe(input.host,picked.filePaths[0]);
+}));
 ipcMain.handle('discover-codex',safeOperation('discover-codex',async()=>{let savedPath='';try{savedPath=(await codexSettings.get()).executable;}catch{}return discoverCodex({savedPath});}));
 const codexLogin=new(require('./services/codex-login.cjs').CodexLogin)({credentials:()=>require('./services/assistant-connection.cjs').assistantCredentials(codexSettings),open:url=>require('electron').shell.openExternal(url),env:()=>withLocalCodexProxy(process.env,url=>session.defaultSession.resolveProxy(url))});
 ipcMain.handle('codex-login-start',safeOperation('codex-login-start',()=>codexLogin.start()));

@@ -18,6 +18,52 @@ test('follow-up checks output again before appending attachments or user history
  const result=await f.invoke('agent-followup',{text:'Continue',fileIds:[]});assert.equal(result.ok,false);assert.match(result.error,/不存在或不可写/);assert.equal(JSON.stringify(f.last.history),before);
 });
 async function finished(f){for(let n=0;n<600;n++){if(f.last&&['completed','failed','stopped'].includes(f.last.status))return;await new Promise(r=>setTimeout(r,5));}throw Error('task did not finish');}
+
+test('image preparation imports once, uses returned file identity, reads both visuals and keeps metadata IPC restricted',async t=>{
+ const calls=[];let source;
+ const f=await fixture(t,{onCommand:async(data,invoke)=>{
+  calls.push(data.tool);
+  if(data.tool==='import_source')return {ok:true,value:{files:[{fileIndex:4,path:source}],images:['data:image/png;base64,c291cmNl']}};
+  assert.equal(data.tool,'inspect_images');assert.equal(data.args.fileIndex,4);
+  const denied=await invoke('agent-artboards',{action:'preview',source:{path:source},imageObjects:true});assert.equal(denied.ok,false);
+  const allowed=await invoke('agent-artboards',{action:'metadata',source:{path:source},imageObjects:true});assert.equal(allowed.ok,true,allowed.error);
+  return {ok:true,value:{fileIndex:4,objects:[{objectId:'image:256'}]}};
+ },runArtboards:async input=>{assert.equal(input.metadataOnly,true);assert.equal(input.imageObjects,true);return {imageObjects:[]};}});
+ source=path.join(f.directory,'source.ai');const image=path.join(f.directory,'asset.png');await fs.writeFile(source,'fixture AI');await fs.writeFile(image,'small image fixture');
+ const picked=(await f.invoke('agent-files',{paths:[source,image]})).value;
+ f.steps.push({kind:'tool',tool:'import_source',message:'Prepare',arguments:JSON.stringify({fileId:picked[0].id,imageFileId:picked[1].id}),questions:[]});
+ await f.invoke('agent-start',{request:'Prepare product image replacement',fileIds:picked.map(v=>v.id)});await finished(f);
+ assert.equal(f.last.status,'completed',f.last.error);assert.deepEqual(calls,['import_source','inspect_images']);
+ const result=f.last.history.find(h=>h.type==='tool_result'&&h.tool==='import_source').result;
+ assert.equal(result.imageInspection.objects[0].objectId,'image:256');assert.deepEqual(result.replacementImage.imageIndices,[1]);assert.equal(result.images.length,2);
+ assert.equal(JSON.stringify(result).includes('c291cmNl'),false);assert.equal(f.last.sourcePaths[0],source);
+});
+
+test('invalid replacement attachment fails before importing and failed inspection is retained as a tool failure',async t=>{
+ for(const invalid of [true,false])await t.test(String(invalid),async t=>{
+  const f=await fixture(t,{onCommand:async data=>({ok:true,value:data.tool==='import_source'?{files:[{fileIndex:0,path:source}]}:{error:'native inspection failed'}})});
+  const source=path.join(f.directory,'source.ai'),image=path.join(f.directory,invalid?'asset.txt':'asset.png');await fs.writeFile(source,'AI');await fs.writeFile(image,'fixture');
+  const picked=(await f.invoke('agent-files',{paths:[source,image]})).value;f.steps.push({kind:'tool',tool:'import_source',message:'Prepare',arguments:JSON.stringify({fileId:picked[0].id,imageFileId:picked[1].id}),questions:[]});
+  await f.invoke('agent-start',{request:'Prepare',fileIds:picked.map(v=>v.id)});await finished(f);assert.equal(f.last.status,'failed');assert.equal(f.commands.filter(v=>v.tool==='import_source').length,invalid?0:1);assert.equal(f.commands.filter(v=>v.tool==='inspect_images').length,invalid?0:1);
+ });
+});
+
+test('configure and preview share one planning step, target the copy and propagate preview failure without configuring twice',async t=>{
+ for(const fail of [false,true])await t.test(String(fail),async t=>{
+  const f=await fixture(t,{onCommand:async data=>{
+   if(data.tool==='configure_image_replacement')return {ok:true,value:{changed:true,fileIndex:2,artboardPlan:{imageReplacement:{copy:{name:'Copy'}}}}};
+   assert.equal(data.tool,'preview');assert.deepEqual(data.args,{fileIndex:2,boardName:'Copy'});
+   return {ok:true,value:fail?{error:'preview failed'}:{images:['data:image/png;base64,Y29weQ=='],evidence:[{stage:'current'}],fileIndex:2}};
+  }});
+  const image=path.join(f.directory,'asset.png');await fs.writeFile(image,'image');const picked=(await f.invoke('agent-files',{paths:[image]})).value;
+  f.steps.push({kind:'tool',tool:'configure_image_replacement',message:'Make preview',arguments:JSON.stringify({fileIndex:2,imageFileId:picked[0].id,preview:true}),questions:[]});
+  await f.invoke('agent-start',{request:'Replace',fileIds:picked.map(v=>v.id)});await finished(f);
+  assert.deepEqual(f.commands.map(v=>v.tool),['configure_image_replacement','preview']);
+  const result=f.last.history.find(h=>h.type==='tool_result'&&h.tool==='configure_image_replacement').result;
+  assert.equal(result.changed,true);assert.equal(result.preview.images,undefined);if(fail)assert.equal(result.error,'preview failed');else{assert.equal(result.images.length,1);assert.equal(JSON.stringify(result).includes('Y29weQ=='),false);}
+  assert.equal(f.last.status,'failed','preview alone must not count as final delivery');
+ });
+});
 test('attachment typo is rejected before renderer; exact suggested ID imports once and retires pre-execution errors',async t=>{
  const f=await fixture(t),source=path.join(f.directory,'source.ai');await fs.writeFile(source,'not opened by renderer fixture');
  const picked=await f.invoke('agent-files',{paths:[source]});const correct=picked.value[0].id,typo='wrong-'+correct;

@@ -75,3 +75,5 @@
 .agent-dialog::backdrop{backdrop-filter:none;background:#101114b8}
 .agent-dialog[data-motion-shell]> *{visibility:hidden}
 .agent-dialog[data-motion-shell]{box-shadow:none!important;background:#393638!important}
+
+.agent-dialog>.agent-report-status{margin:0;padding:12px 28px;border-bottom:1px solid #ffffff18;color:#efc7a7;font-size:13px;line-height:1.65;text-align:left}.agent-dialog.has-error-report .agent-body{max-height:calc(92vh - 145px)}

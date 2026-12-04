@@ -1,11 +1,25 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
 const {installAgent}=require('../services/agent-integration.cjs');
-async function fixture(t,{output=true,importWorkbook,onCommand,onThink,productMappings,runArtboards,shell,cancelAi,guard=()=>{}}={}){const directory=await fs.mkdtemp(path.join(os.tmpdir(),'agent-integration-')),handlers={},events={};const file=path.join(directory,'copy.txt');await fs.writeFile(file,'Approved');let selected=[file],steps=[],last,exported=[],commands=[];
+
+test('combined image configuration renews nested preview RPC despite outer currentTool identity',async t=>{
+ let now=0,next=0;const timers=new Map();
+ const f=await fixture(t,{rpcOptions:{now:()=>now,setTimer:(fn,delay)=>{timers.set(++next,{fn,at:now+delay});return next;},clearTimer:id=>timers.delete(id)},onCommand:async(data,invoke)=>{
+  if(data.tool==='configure_image_replacement')return {ok:true,value:{changed:true,fileIndex:0}};
+  assert.equal(data.tool,'preview');
+  for(let current=1;current<=5;current++){now+=10*60000;const r=await invoke('agent-tool-progress',{commandId:data.id,taskId:data.taskId,label:'Native preview',current,total:5});assert.equal(r.value,true);for(const [id,timer]of [...timers])if(timer.at<=now){timers.delete(id);timer.fn();}}
+  return {ok:true,value:{evidence:[{stage:'current'}],images:['data:image/png;base64,YQ==']}};
+ }});
+ const image=path.join(f.directory,'asset.png');await fs.writeFile(image,'fixture');const files=(await f.invoke('agent-files',{paths:[image]})).value;
+ f.steps.push({kind:'tool',tool:'configure_image_replacement',arguments:JSON.stringify({fileIndex:0,imageFileId:files[0].id,preview:true}),message:'Prepare copy preview',questions:[]});
+ await f.invoke('agent-start',{request:'Replace image',fileIds:files.map(f=>f.id)});await finished(f);
+ assert.equal(now,50*60000);assert.ok(!f.last.error.includes('长时间未返回'));assert.ok(f.last.history.some(h=>h.type==='tool_result'&&h.tool==='configure_image_replacement'&&h.result.preview));assert.equal(timers.size,0);
+});
+async function fixture(t,{output=true,importWorkbook,onCommand,onThink,productMappings,runArtboards,rpcOptions,shell,cancelAi,guard=()=>{}}={}){const directory=await fs.mkdtemp(path.join(os.tmpdir(),'agent-integration-')),handlers={},events={};const file=path.join(directory,'copy.txt');await fs.writeFile(file,'Approved');let selected=[file],steps=[],last,exported=[],commands=[];
  const settings={credentials:async()=>({mode:'api',apiModel:'test',apiKey:'fixture-secret',apiProtocol:'responses',apiBaseUrl:'https://example.invalid/v1'}),get:async()=>({mode:'api',apiModel:'test',executable:'C:/codex.exe',localModel:'local-test'})};
  const safe=fn=>async(_,v)=>{try{return {ok:true,value:await fn(v)}}catch(e){return {ok:false,error:e.message}}};
  const invoke=(name,value)=>handlers[name]({},value);
  const webContents={send:(channel,data)=>{if(channel==='agent-state')last=require('../services/agent-state-publication.cjs').restoreStateFrame(data,last);if(channel==='agent-command'){commands.push(data);queueMicrotask(async()=>{let value;if(onCommand)value=await onCommand(data,invoke);else if(data.tool==='prepare_independent_task')value={ok:true,value:{prepared:true}};else if(data.tool==='export_files')value=await invoke('agent-export',{files:[]});else value={ok:true,value:{files:[]}};events['agent-command-result']({sender:webContents},{id:data.id,ok:value.ok,value:value.value,error:value.error,errorCode:value.errorCode,fileIndex:value.fileIndex});});}}};
- const service=installAgent({shell,cancelAi,importWorkbook,productMappings,runArtboards,ipcMain:{handle:(n,f)=>handlers[n]=f,on:(n,f)=>events[n]=f},dialog:{showOpenDialog:async()=>({canceled:false,filePaths:selected})},window:()=>({webContents}),dataDirectory:()=>directory,settings:()=>settings,guard,isBusy:()=>false,localEnv:()=>process.env,safe,runPhotoshop:async(plan,dir)=>{exported.push(dir);return {saved:1,failed:0};},fetch:()=>assert.fail('Assistant cannot use API'),think:async (task,deps,options)=>{assert.equal(task.mode,'local');onThink?.(task,deps,options);return steps.shift()||{kind:'complete',message:'done',tool:'',arguments:'{}',questions:[]};}});t.after(async()=>{await service.close();await fs.rm(directory,{recursive:true,force:true,maxRetries:3,retryDelay:20});});
+ const service=installAgent({rpcOptions,shell,cancelAi,importWorkbook,productMappings,runArtboards,ipcMain:{handle:(n,f)=>handlers[n]=f,on:(n,f)=>events[n]=f},dialog:{showOpenDialog:async()=>({canceled:false,filePaths:selected})},window:()=>({webContents}),dataDirectory:()=>directory,settings:()=>settings,guard,isBusy:()=>false,localEnv:()=>process.env,safe,runPhotoshop:async(plan,dir)=>{exported.push(dir);return {saved:1,failed:0};},fetch:()=>assert.fail('Assistant cannot use API'),think:async (task,deps,options)=>{assert.equal(task.mode,'local');onThink?.(task,deps,options);return steps.shift()||{kind:'complete',message:'done',tool:'',arguments:'{}',questions:[]};}});t.after(async()=>{await service.close();await fs.rm(directory,{recursive:true,force:true,maxRetries:3,retryDelay:20});});
  if(output){selected=[directory];await invoke('agent-output');selected=[file];}
  return {directory,file,invoke,exported,steps,commands,get last(){return last},select:paths=>selected=paths};}
 test('missing or vanished output directory is rejected before task creation or model execution',async t=>{

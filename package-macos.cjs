@@ -22,7 +22,7 @@ async function main(){
  await fs.copyFile(path.join(root,'services/bin/sparkit-device'),path.join(payload,'bin/sparkit-device'));await fs.chmod(path.join(payload,'bin/sparkit-device'),0o755);
  const codexRoot=path.join(root,'node_modules/@openai/codex-darwin-arm64'),codexSource=path.join(codexRoot,'vendor/aarch64-apple-darwin/bin/codex');
  await fs.cp(path.join(codexRoot,'vendor/aarch64-apple-darwin'),path.join(payload,'bin/codex'),{recursive:true});await fs.chmod(path.join(payload,'bin/codex/bin/codex'),0o755);
- const codexMinimum=execFileSync('/usr/bin/otool',['-l',codexSource],{encoding:'utf8'}).match(/minos[ ]+([0-9.]+)/)?.[1]||'13.0';
+ const codexMinimum=require('./services/macho-version.cjs').minimumMacOS(await fs.readFile(codexSource));
  const minimumMacOS=parseFloat(codexMinimum)>13?codexMinimum:'13.0';execFileSync(pb,['-c','Set :LSMinimumSystemVersion '+minimumMacOS,plist]);
  await fs.copyFile(path.join(root,'preload.cjs'),path.join(payload,'preload.cjs'));
  for(const folder of ['design-skills','design-plugins'])await fs.cp(path.join(root,'services',folder),path.join(payload,folder),{recursive:true});

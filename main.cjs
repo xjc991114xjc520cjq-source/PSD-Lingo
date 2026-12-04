@@ -61,7 +61,7 @@ async function importFilePath(value, extensions, label) {
   return selected;
 }
 function safeOperation(operation,handler){return safe(handler,operation);}
-function safe(handler,operation='ipc') { return async (_, ...args) => { try { return {ok: true, value: await handler(...args)}; } catch (e) { const reportId=e.diagnosticId||await captureDiagnostic({operation,error:e,environment:e.nativeEnvironment});return {ok: false, error: String(e.message || e),reportId,...require('./services/operation-error.cjs').errorDetails(e)}; } }; }
+function safe(handler,operation='ipc') { return async (_, ...args) => { try { const value=await handler(...args);for(const issue of require('./services/diagnostic-policy.cjs').resultFailures(value))void captureDiagnostic({operation,...issue});return {ok:true,value}; } catch (e) { const reportId=e.diagnosticId||await captureDiagnostic({operation,error:e,environment:e.nativeEnvironment});return {ok: false, error: String(e.message || e),reportId,...require('./services/operation-error.cjs').errorDetails(e)}; } }; }
 async function readPsd(filePath,{preview=true}={}) {
   if(illustrator.isIllustrator(filePath)){
     if(psBusy||batchBusy)throw Error('原生文件任务正在运行，请稍后导入 AI');
@@ -519,6 +519,7 @@ const typographyWorkflow=require('./services/typography-workflow.cjs').createTyp
 ipcMain.handle('typography-workflow',safeOperation('typography-workflow',input=>{protectedAction('psd-export');return typographyWorkflow(input);}));
 
 ipcMain.handle('diagnostic-status',safeOperation('diagnostic-status',()=>diagnostics.status(),'diagnostic-status'));
+ipcMain.handle('diagnostic-settings',safeOperation('diagnostic-settings',v=>diagnostics.setEnabled(v?.enabled),'diagnostic-settings'));
 ipcMain.handle('diagnostic-flush',safeOperation('diagnostic-flush',()=>diagnostics.flush(),'diagnostic-flush'));
 ipcMain.handle('diagnostic-copy',safeOperation('diagnostic-copy',async()=>{const status=await diagnostics.status();require('electron').clipboard.writeText(status.lastId||'暂无错误记录');return status.lastId;},'diagnostic-copy'));
 ipcMain.handle('diagnostic-renderer',safeOperation('diagnostic-renderer',value=>captureDiagnostic({kind:'renderer',operation:typeof value?.operation==='string'?value.operation:'renderer',message:value?.message,stack:value?.stack,code:value?.code}),'diagnostic-renderer'));

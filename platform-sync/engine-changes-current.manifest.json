@@ -1,0 +1,205 @@
+{
+  "schema": 1,
+  "asOf": "2026-12-07",
+  "windowsHostBaseline": "c3bd99a",
+  "upstreamBaselines": {
+    "photocraft": "0.23.1",
+    "vectorcraft": "0.24.1"
+  },
+  "report": {
+    "path": "platform-sync/engine-changes-current.md",
+    "sha256": "d38013d81b45a8d6e9d043f02413e35ec9ed8ca22e80b54ceb9012b605e428cd"
+  },
+  "patchCounts": {
+    "photocraft": 25,
+    "vectorcraft": 12
+  },
+  "patches": [
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0001-inspect-locks.patch",
+      "sha256": "6651abe13d4828758b80350111522b2c256890d3d76ee4137e628724ba482aff"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0002-scoped-artboards.patch",
+      "sha256": "6c6f945ecccc919d79a23dbda297db2dc91c478960edf0391460b6dc5ba8d821"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0003-font-style-roundtrip.patch",
+      "sha256": "dcb88a78347b476b3d54605902ba1aa26c17ceae565622bb62aeb8488e20ca59"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0004-persistent-layer-identity.patch",
+      "sha256": "dfa3a8588d883fdd1e6e51496ef2bcb772ab981125db627dac48355f0bec6c3f"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0005-font-style-test-weight.patch",
+      "sha256": "980e52ad84c0ae08f0682a3f1d0778817492f67e6ce4cc3dc1cd083437e61ef2"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0006-cancellation-test-memory.patch",
+      "sha256": "1f53c6a8e154983b658a48f65c0404e02aa0168b477c93705dd7677a30c15f2a"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0007-format-predicate-lints.patch",
+      "sha256": "0c7ea93697e2d4d95faf60c74be31dfcdfb9a94eb425a0a0557bf4c83d12f06b"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0008-command-match-guards.patch",
+      "sha256": "926da38febc467ab6c0e3ed3231b3b496d7a25f6724acb199088b66ce1663f81"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0009-windows-read-root-junction-test.patch",
+      "sha256": "b215c1fbf26164f8da7ddf66918fd51ee7175d840affe5d4b57be4dc5162ce20"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0010-cancellation-start-boundary.patch",
+      "sha256": "9830817692d1a12cff418424a67b44501faf8d4ca4447109ea98eb090f44da7f"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0011-smart-canvas-type-origin.patch",
+      "sha256": "a8a2a6538704c8b6b42127f6f5072a44d459ededb20e3c5d3a37ded3ab0e8ade"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0012-smart-placement-inspection.patch",
+      "sha256": "17131e00e87cf1f3c3108ad6d08538117bb20bdf310e7f28c0810d137cf68b90"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0013-fix-carry-embedded-smart-source-bytes-across-documen.patch",
+      "sha256": "08c050d090bdb89bfb198c7154608c606d479e233b32b782f31fb0e3f47cd3f2"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0014-fix-recover-proved-exact-live-shape-paths-on-PSD-imp.patch",
+      "sha256": "625c3f5bc2ac5bdcf6e31767cbdbe597362d4460483815b4c2c1cea1958925a9"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0015-fix-reserve-imported-embedded-source-uuids.patch",
+      "sha256": "6168e49b451e4ccbad1967549660370eda3a9c7c1333f3f40a1b8d3b0b66ccce"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0016-fix-allow-in-memory-independent-smart-copies.patch",
+      "sha256": "0b2243165354ec46996a7b31ce2b8e79dc2ce8949b63e606c9836a2d05c50c8f"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0017-fix-preserve-quantized-live-shape-vector-blocks.patch",
+      "sha256": "d65fae726344241b1d0b7e94987025da0ffa8cfddb8a3b9c493191b977f6123d"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0018-exact-opentype-features.patch",
+      "sha256": "09bb132417459f15c9b12f483a292e7c4cf9a77410469821a8ef48b703dcdc47"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0019-scoped-stream-scratch-memory-probes.patch",
+      "sha256": "9feff6880c3a24aca931e50ec36bec30dc8ad2f2b4b4cc57d966debb250ea1cd"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0020-memory-launch-capability.patch",
+      "sha256": "0bb29ca86edb39613787fe9fe30971fce090db66fe68894d7739095354b2053a"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0021-native-fidelity-regressions.patch",
+      "sha256": "e6ed4c349a1537d40ac2525a6f613d24d35fbe5fe637f3156b98be468b8d5d99"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0022-native-text-projections-and-recursive-index.patch",
+      "sha256": "93a2b025ea7ac42e0c27bb29a7d9c86dbfea4ff272c71b9c57bb676fa3a81c39"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0023-native-indexed-nested-text-query.patch",
+      "sha256": "b365def8058392e14a1d7250c01c99d3d5a4b3762a47b360092ef34b7a6d84cf"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0024-persistent-text-target-resolver.patch",
+      "sha256": "a0d36a5f4db3d2c50346edac21abfa854fa3be9b21c343187b93389c3ea1c65a"
+    },
+    {
+      "engine": "photocraft",
+      "path": "docs/artcraft/patches/photocraft/0025-targeted-native-text-patch.patch",
+      "sha256": "8ffe60cdc7a145db61498bf062bfb4826692cd15ae17552a61bd4c9897cc3c93"
+    },
+    {
+      "engine": "vectorcraft",
+      "path": "docs/artcraft/patches/vectorcraft/0001-empty-whitespace-native-text.patch",
+      "sha256": "b6bf745b148198976ae066c4547e9027fa4ea3368a2151aa21b10f8f8613aba0"
+    },
+    {
+      "engine": "vectorcraft",
+      "path": "docs/artcraft/patches/vectorcraft/0002-baseless-reencoding-font-name.patch",
+      "sha256": "c3f8d7c1046d192317498149c6865e4af8025775ffe0fcaf267d1cbd527872f1"
+    },
+    {
+      "engine": "vectorcraft",
+      "path": "docs/artcraft/patches/vectorcraft/0003-complete-native-layer-copy.patch",
+      "sha256": "0b6de10c4fa9e2fbe8d459d4eb6e85b09187ffa6b1f680572f688082e0f22b87"
+    },
+    {
+      "engine": "vectorcraft",
+      "path": "docs/artcraft/patches/vectorcraft/0004-equivalent-lint-guards.patch",
+      "sha256": "8e861a0566279f7041b52bfe3c1b4961864961f6b04235aab4dada977aa5c5e2"
+    },
+    {
+      "engine": "vectorcraft",
+      "path": "docs/artcraft/patches/vectorcraft/0005-deterministic-japanese-composition-tests.patch",
+      "sha256": "b1187dad3f5c5c5329bb0c411472165f2ca3339c7952ff5d126204bda1d7e649"
+    },
+    {
+      "engine": "vectorcraft",
+      "path": "docs/artcraft/patches/vectorcraft/0006-platform-independent-rounding-oracle.patch",
+      "sha256": "2722ff7f3a01bf2cbecfdaccf33a7fa0c4707234d73dc1c0ffe945d019ade068"
+    },
+    {
+      "engine": "vectorcraft",
+      "path": "docs/artcraft/patches/vectorcraft/0007-native-faux-italic.patch",
+      "sha256": "45efb4fd4f4af04221a6559095359f3f03673f361a6521681396e0c783f80a9d"
+    },
+    {
+      "engine": "vectorcraft",
+      "path": "docs/artcraft/patches/vectorcraft/0008-lossless-large-images-native-knockout.patch",
+      "sha256": "a1ce5850382e9499e338c6228233f440377dfe342c686f3941417e13d42dceec"
+    },
+    {
+      "engine": "vectorcraft",
+      "path": "docs/artcraft/patches/vectorcraft/0009-native-text-projections-and-content-index.patch",
+      "sha256": "4b6ac60fb33f39e7f2daba4e20e4c3e2c8142944665eb03f53e9561cab3490bf"
+    },
+    {
+      "engine": "vectorcraft",
+      "path": "docs/artcraft/patches/vectorcraft/0010-native-indexed-symbol-text-query.patch",
+      "sha256": "0b85bce5adf25909bc7146fa49569dfe520ee775b53acd4b62881b222b1927cf"
+    },
+    {
+      "engine": "vectorcraft",
+      "path": "docs/artcraft/patches/vectorcraft/0011-persistent-text-target-resolver.patch",
+      "sha256": "f39358b4c98a6a7d327ffc52f3ed3b183ecdca423ab237785060beb1dda2c5d3"
+    },
+    {
+      "engine": "vectorcraft",
+      "path": "docs/artcraft/patches/vectorcraft/0012-targeted-native-text-patch.patch",
+      "sha256": "f5ca7d9660fedbf9f3920daf3e9ebf0e89585498179503241b290a098398f117"
+    }
+  ],
+  "scope": "Current cumulative source behavior; runtime validation and publication are separate evidence."
+}
